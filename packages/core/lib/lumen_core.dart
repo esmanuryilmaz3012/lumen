@@ -1,0 +1,30 @@
+/// Lumen ortak çekirdeği.
+///
+/// Hub (Dart shelf), mobil ve web (Flutter) bu paketi kullanır. Paket
+/// Flutter'a bağımlı değildir; böylece aynı olay seti her platformda aynı
+/// sonucu üretir (ADR-001).
+library;
+
+export 'src/attendance/attendance.dart';
+export 'src/events/event.dart';
+export 'src/events/event_log.dart';
+export 'src/events/hlc.dart';
+export 'src/events/projection.dart';
+export 'src/exams/exams.dart';
+export 'src/i18n/keys.dart';
+export 'src/i18n/locales.dart';
+export 'src/meetings/meetings.dart';
+export 'src/risk/risk_config.dart';
+export 'src/risk/risk_engine.dart';
+export 'src/risk/risk_models.dart';
+export 'src/risk/student_risk_status.dart';
+export 'src/roster/roster.dart';
+export 'src/roster/roster_signer.dart';
+export 'src/sms/sms_length.dart';
+export 'src/sms/sms_policy.dart';
+export 'src/sms/sms_templates.dart';
+export 'src/util/canonical_json.dart';
+export 'src/util/dates.dart';
+
+/// `packages/core` sürümü. Hub `/health` uç noktasında yayınlar.
+const String lumenCoreVersion = '0.1.0';

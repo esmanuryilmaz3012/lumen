@@ -1,0 +1,90 @@
+import 'package:lumen_core/lumen_core.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('dil butonu: üç dil, kendi adlarıyla, Türkçe varsayılan', () {
+    expect([for (final l in supportedLocales) l.code], ['tr', 'ar', 'en']);
+    expect([
+      for (final l in supportedLocales) l.nativeName
+    ], [
+      'Türkçe',
+      'العربية',
+      'English',
+    ]);
+    expect(defaultLocale.code, 'tr');
+  });
+
+  test('yalnızca Arapça sağdan sola', () {
+    expect(localeFor('ar').isRtl, isTrue);
+    expect(localeFor('tr').isRtl, isFalse);
+    expect(localeFor('en').isRtl, isFalse);
+  });
+
+  test('her dilin çeviri tablosu var ve fazladan dil yok', () {
+    expect(translations.keys.toSet(), {
+      for (final l in supportedLocales) l.code,
+    });
+  });
+
+  test('her anahtar üç dilde de var ve boş değil', () {
+    final reference = translations['tr']!.keys.toSet();
+    for (final l in supportedLocales) {
+      final table = translations[l.code]!;
+      expect(
+        table.keys.toSet(),
+        reference,
+        reason: '${l.code} anahtar kümesi Türkçe ile aynı olmalı',
+      );
+      for (final entry in table.entries) {
+        expect(entry.value.trim(), isNotEmpty,
+            reason: '${l.code}/${entry.key}');
+      }
+    }
+  });
+
+  test('parametre yer tutucuları her dilde aynı', () {
+    final placeholder = RegExp(r'\{(\w+)\}');
+    Set<String> params(String s) => {
+          for (final m in placeholder.allMatches(s)) m.group(1)!,
+        };
+    for (final key in translations['tr']!.keys) {
+      final expected = params(translations['tr']![key]!);
+      for (final l in supportedLocales) {
+        expect(
+          params(translations[l.code]![key]!),
+          expected,
+          reason: '${l.code}/$key',
+        );
+      }
+    }
+  });
+
+  test('bilinmeyen dil ve bölge kodu', () {
+    expect(localeFor('ar-SA').code, 'ar');
+    expect(localeFor('en_US').code, 'en');
+    expect(localeFor('ku').code, 'tr'); // Kürtçe kaldırıldı → varsayılan
+    expect(localeFor(null).code, 'tr');
+  });
+
+  test('eksik çeviri Türkçeye, o da yoksa anahtara düşer', () {
+    expect(translate(I18nKeys.sync, 'xx'), 'Eşitle');
+    expect(translate('yok.boyle.bir.anahtar', 'en'), 'yok.boyle.bir.anahtar');
+  });
+
+  test('parametreli çeviri', () {
+    expect(
+      translate(
+        I18nKeys.syncLast,
+        'tr',
+        params: {'date': '19.12.2026', 'path': 'QR'},
+      ),
+      'Son eşitleme: 19.12.2026 (QR)',
+    );
+  });
+
+  test('skor biçimi dile göre', () {
+    expect(formatScore(4, 3, 'tr'), '1,33');
+    expect(formatScore(4, 3, 'en'), '1.33');
+    expect(formatScore(1, 2, 'ar'), '0.50');
+  });
+}
