@@ -72,6 +72,31 @@ class AttendanceView {
         : AttendanceStatus.parse(e.data['status'] as String);
   }
 
+  /// Bir günün tüm kayıtları: öğrenci id → durum. Kaydı olmayan öğrenci yoktur.
+  Map<String, AttendanceStatus> dayStatuses(String day) => {
+        for (final e in _winners.values)
+          if (e.data['date'] == day)
+            e.studentId!: AttendanceStatus.parse(e.data['status'] as String),
+      };
+
+  /// "Geçen haftadan kopyala" (ADR-018): [day]'den 7 gün önceki kayıtlar.
+  Map<String, AttendanceStatus> sameDayLastWeek(String day) => dayStatuses(
+        formatDay(parseDay(day).subtract(const Duration(days: 7))),
+      );
+
+  /// Öğrencinin kayıtları, en yeni gün önce.
+  List<(String day, AttendanceStatus status)> recordsOf(String studentId) {
+    final out = [
+      for (final e in _winners.values)
+        if (e.studentId == studentId)
+          (
+            e.data['date'] as String,
+            AttendanceStatus.parse(e.data['status'] as String),
+          ),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    return out;
+  }
+
   /// [from]–[to] arasında (dahil) devamsız gün sayısı.
   int absentDays(String studentId, DateTime from, DateTime to) {
     var count = 0;

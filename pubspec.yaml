@@ -11,6 +11,7 @@ workspace:
   - packages/core
   - apps/hub
   - apps/mobile
+  - packages/lumen_ui
   # [A] apps/web buraya eklenir.
   # ---
   # [Ş] apps/sms_gateway buraya eklenir.

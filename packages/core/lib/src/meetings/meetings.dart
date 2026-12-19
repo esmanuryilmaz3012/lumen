@@ -20,3 +20,13 @@ int meetingCount(
   }
   return count;
 }
+
+/// Öğrencinin silinmemiş veli görüşmeleri, en yeni önce.
+List<Event> meetingsOf(EventLog log, String studentId) => [
+      for (final e in log.live(EventTypes.meeting))
+        if (e.studentId == studentId) e,
+    ]..sort((a, b) {
+        final byDate =
+            (b.data['date'] as String).compareTo(a.data['date'] as String);
+        return byDate != 0 ? byDate : b.compareOrder(a);
+      });

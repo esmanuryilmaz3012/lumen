@@ -218,6 +218,12 @@ class LocalStore {
   void saveDeviceCertificate(String accountId, SignedDeviceCertificate c) =>
       setSetting('deviceCert:$accountId', jsonEncode(c.toJson()));
 
+  /// Öğretmenin sınıf adı (hub `/classes`); bilinmiyorsa `null`.
+  String? className(String classId) => setting('className:$classId');
+
+  void saveClassName(String classId, String name) =>
+      setSetting('className:$classId', name);
+
   /// Bir eşitleme tamamlandı.
   void markSynced(DateTime at, SyncPath path) {
     lastSync = at;

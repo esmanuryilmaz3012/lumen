@@ -40,6 +40,9 @@ jobs:
       - name: Hub testleri
         working-directory: apps/hub
         run: dart test
+      - name: Paylaşılan arayüz testleri (lumen_ui)
+        working-directory: packages/lumen_ui
+        run: flutter test
       - name: Mobil testleri (gerçek şifreli SQLite ve gerçek hub ile)
         working-directory: apps/mobile
         run: flutter test

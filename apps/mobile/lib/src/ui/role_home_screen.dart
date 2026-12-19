@@ -1,5 +1,5 @@
-/// Geçici rol ana ekranı: kim, hangi sınıf, son eşitleme, oturum uyarısı.
-/// Gerçek öğretmen ekranları Adım 6'da, öğrenci/veli ekranları Adım 10'da.
+/// Rol ana ekranı: kim, oturum uyarısı, eşitleme. Öğretmen burada sınıflarını
+/// görür (Adım 6); öğrenci/veli ekranları Adım 10'da gelir.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,7 @@ import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
 import 'common.dart';
 import 'home_screen.dart';
+import 'teacher/class_screen.dart';
 import 'transfer_screen.dart';
 
 class RoleHomeScreen extends StatelessWidget {
@@ -60,7 +61,10 @@ class RoleHomeScreen extends StatelessWidget {
                 : Text(context.t(I18nKeys.roleClass, {'name': a.className!})),
           ),
           const SizedBox(height: 8),
-          Text(context.t(I18nKeys.rolePlaceholder)),
+          if (a.role == MemberRole.teacher)
+            const TeacherClassList()
+          else
+            Text(context.t(I18nKeys.rolePlaceholder)),
           const SizedBox(height: 16),
           const NetworkStatus(),
           const SizedBox(height: 8),

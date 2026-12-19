@@ -1,0 +1,24 @@
+name: lumen_ui
+description: >-
+  Lumen'in paylaşılan Flutter bileşenleri: trafik ışığı ve öğrenci risk
+  görünümü. Mobil ve web aynı bileşeni kullanır; risk her ekranda aynı renk,
+  aynı biçim ve aynı metinle görünür (§5.1, ADR-018).
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  lumen_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

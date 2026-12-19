@@ -9,6 +9,7 @@
 # E: mobil uygulama ve core'un ortak kısmı
 /apps/mobile/                                   @esmanuryilmaz3012
 /packages/core/                                 @esmanuryilmaz3012
+/packages/lumen_ui/                             @esmanuryilmaz3012
 /docs/architecture.md                           @esmanuryilmaz3012
 
 # A: web uygulaması, web metinleri, hub'ın web sunma klasörü, sahte veri

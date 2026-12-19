@@ -43,3 +43,24 @@ class Term {
 /// [from] ile [to] arasındaki (ikisi dahil) günde mi?
 bool dayInRange(DateTime day, DateTime from, DateTime to) =>
     !day.isBefore(from) && !day.isAfter(to);
+
+/// [day] gününün içinde bulunduğu dönem (ADR-018).
+///
+/// Hub'da dönem ayarı yokken en güvenli varsayım MEB takvimidir:
+/// 1. dönem 1 Eylül – 31 Ocak, 2. dönem 1 Şubat – 30 Haziran. Yaz tatili
+/// (Temmuz–Ağustos) bir önceki döneme sayılır; böylece tatilde açılan ekran
+/// biten dönemin sonucunu gösterir.
+Term termFor(DateTime day) {
+  final y = day.year;
+  final m = day.month;
+  if (m >= 9) {
+    return Term(start: DateTime.utc(y, 9, 1), end: DateTime.utc(y + 1, 1, 31));
+  }
+  if (m == 1) {
+    return Term(start: DateTime.utc(y - 1, 9, 1), end: DateTime.utc(y, 1, 31));
+  }
+  return Term(start: DateTime.utc(y, 2, 1), end: DateTime.utc(y, 6, 30));
+}
+
+/// Bugünün UTC gece yarısı (yerel takvim günü).
+DateTime dayOf(DateTime t) => DateTime.utc(t.year, t.month, t.day);
