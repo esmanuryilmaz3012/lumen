@@ -195,6 +195,29 @@ class LocalStore {
     return v == null ? null : SyncPath.values.asNameMap()[v];
   }
 
+  /// Cihazın Ed25519 imza anahtarının tohumu (QR ve dosya aktarımı,
+  /// ADR-016). Veritabanı şifreli olduğu için burada durur (ADR-015).
+  List<int>? get deviceSignerSeed {
+    final v = setting('deviceSignerSeed');
+    return v == null ? null : base64Decode(v);
+  }
+
+  set deviceSignerSeed(List<int>? seed) =>
+      setSetting('deviceSignerSeed', seed == null ? null : base64Encode(seed));
+
+  /// Hesabın hub imzalı cihaz sertifikası; her LAN eşitlemesinde yenilenir.
+  SignedDeviceCertificate? deviceCertificate(String accountId) {
+    final v = setting('deviceCert:$accountId');
+    return v == null
+        ? null
+        : SignedDeviceCertificate.fromJson(
+            jsonDecode(v) as Map<String, Object?>,
+          );
+  }
+
+  void saveDeviceCertificate(String accountId, SignedDeviceCertificate c) =>
+      setSetting('deviceCert:$accountId', jsonEncode(c.toJson()));
+
   /// Bir eşitleme tamamlandı.
   void markSynced(DateTime at, SyncPath path) {
     lastSync = at;
@@ -413,7 +436,8 @@ class LocalStore {
       final gone = account(id);
       _db.db
         ..execute('delete from local_accounts where id = ?', [id])
-        ..execute('delete from slices where person_id = ?', [id]);
+        ..execute('delete from slices where person_id = ?', [id])
+        ..execute('delete from settings where key = ?', ['deviceCert:$id']);
       if (gone != null) dropUnusedClasses(gone.classIds);
       _db.db.execute('commit');
     } catch (_) {

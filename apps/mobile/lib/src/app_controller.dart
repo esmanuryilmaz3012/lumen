@@ -10,16 +10,22 @@ import 'package:lumen_core/lumen_core.dart';
 import 'auth/sign_in.dart';
 import 'hub/pairing.dart';
 import 'storage/local_store.dart';
+import 'sync/transfer_service.dart';
 
 class AppController extends ChangeNotifier {
   AppController({
     required this.store,
     required this.access,
     HubClientFactory? clientFactory,
-  }) : _clientFactory = clientFactory ?? defaultClientFactory;
+    TransferService? transfer,
+  }) : _clientFactory = clientFactory ?? defaultClientFactory,
+       transfer = transfer ?? TransferService(store);
 
   final LocalStore store;
   final AccessService access;
+
+  /// Hub olmadan aktarım: QR ve `.lumen` (ADR-016).
+  final TransferService transfer;
   final HubClientFactory _clientFactory;
 
   ActiveSession? _session;
@@ -151,6 +157,18 @@ class AppController extends ChangeNotifier {
   void open(ActiveSession s) {
     _session = s;
     notifyListeners();
+  }
+
+  /// Onaylanan aktarımı açık öğretmen oturumuna uygular.
+  TransferApplied applyTransfer(TransferImport imp, SyncPath path) {
+    final s = _session!;
+    final applied = transfer.apply(s.account, imp, path);
+    final fresh = store.account(s.account.id);
+    _session = fresh == null
+        ? null
+        : ActiveSession(fresh, access.tokenState(fresh));
+    notifyListeners();
+    return applied;
   }
 
   void signOut() {

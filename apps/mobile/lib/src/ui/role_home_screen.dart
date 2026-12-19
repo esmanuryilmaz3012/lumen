@@ -9,6 +9,7 @@ import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
 import 'common.dart';
 import 'home_screen.dart';
+import 'transfer_screen.dart';
 
 class RoleHomeScreen extends StatelessWidget {
   const RoleHomeScreen({super.key});
@@ -69,6 +70,19 @@ class RoleHomeScreen extends StatelessWidget {
             label: Text(context.t(I18nKeys.sync)),
             onPressed: app.syncing ? null : () => syncNow(context),
           ),
+          if (a.role == MemberRole.teacher) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('transfer'),
+              icon: const Icon(Icons.qr_code_2),
+              label: Text(context.t(I18nKeys.transferTitle)),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TransferMenuScreen(),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('sign-out'),

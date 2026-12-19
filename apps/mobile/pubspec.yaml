@@ -25,6 +25,10 @@ dependencies:
   # SQLite'ı kendisi paketler. Kök pubspec'teki hooks.user_defines ile
   # SQLite3MultipleCiphers (şifreli) derlenir: ADR-015.
   sqlite3: ^3.9.3
+  qr: ^4.0.1
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:

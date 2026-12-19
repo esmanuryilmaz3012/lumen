@@ -42,7 +42,7 @@ Bu klasör repoya girmez.
 | `POST /auth/login` | — | `username`, `password`, `pin` → belirteç (30 gün). Hatalı: 401; 5 hata sonrası: 423 |
 | `POST /activate` | — | öğrenci/veli: `code`, `deviceId` → üye belirteci, imzalı roster kesiti, imzalı olay kesiti. Hatalı: 400; sınır aşımı: 429 (ADR-007) |
 | `POST /me/sync` | üye oturumu | şifreli zarf (ADR-016). Yanıt: güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
-| `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir |
+| `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir. İstek `devicePublicKey` (Ed25519) taşırsa yanıt hub imzalı cihaz sertifikası döner; QR ve `.lumen` göndermek için gerekir |
 | `GET /me`, `POST /auth/logout` | oturum | |
 | `GET /admin/teachers` | admin | öğretmen hesapları (özetsiz) |
 | `POST /admin/teachers` | admin | öğretmen hesabı; kullanıcı adı alınmışsa 409 `username_taken` |

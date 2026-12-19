@@ -14,6 +14,7 @@ import 'package:meta/meta.dart';
 
 import '../events/event.dart';
 import '../roster/roster_signer.dart';
+import 'device_cert.dart';
 
 /// Hub bir yanıtta sınıf başına en fazla bu kadar olay döner; fazlası için
 /// cihaz isteği tekrarlar ([ClassPull.hasMore]).
@@ -49,7 +50,11 @@ class ClassPush {
 
 @immutable
 class HubSyncRequest {
-  const HubSyncRequest({required this.deviceId, required this.classes});
+  const HubSyncRequest({
+    required this.deviceId,
+    required this.classes,
+    this.devicePublicKey,
+  });
 
   factory HubSyncRequest.fromJson(Map<String, Object?> j) {
     if (j['kind'] != kind) throw const FormatException('eşitleme isteği değil');
@@ -59,6 +64,7 @@ class HubSyncRequest {
         for (final c in j['classes']! as List<Object?>)
           ClassPush.fromJson(c! as Map<String, Object?>),
       ],
+      devicePublicKey: j['devicePublicKey'] as String?,
     );
   }
 
@@ -67,10 +73,15 @@ class HubSyncRequest {
   final String deviceId;
   final List<ClassPush> classes;
 
+  /// Cihazın Ed25519 açık anahtarı (base64). Verilirse hub yanıtta imzalı
+  /// cihaz sertifikası döner (QR ve dosya aktarımı için, ADR-016).
+  final String? devicePublicKey;
+
   Map<String, Object?> toJson() => {
         'kind': kind,
         'deviceId': deviceId,
         'classes': [for (final c in classes) c.toJson()],
+        if (devicePublicKey != null) 'devicePublicKey': devicePublicKey,
       };
 }
 
@@ -146,7 +157,11 @@ class ClassPull {
 
 @immutable
 class HubSyncResponse {
-  const HubSyncResponse({required this.classes, this.dropped = const []});
+  const HubSyncResponse({
+    required this.classes,
+    this.dropped = const [],
+    this.certificate,
+  });
 
   factory HubSyncResponse.fromJson(Map<String, Object?> j) {
     if (j['kind'] != kind) {
@@ -161,6 +176,11 @@ class HubSyncResponse {
         for (final id in (j['dropped'] as List<Object?>?) ?? const [])
           id! as String,
       ],
+      certificate: j['certificate'] == null
+          ? null
+          : SignedDeviceCertificate.fromJson(
+              j['certificate']! as Map<String, Object?>,
+            ),
     );
   }
 
@@ -173,9 +193,13 @@ class HubSyncResponse {
   /// bunların verisini siler; gönderilen olayları da kabul edilmemiştir.
   final List<String> dropped;
 
+  /// İstekte cihaz anahtarı varsa: hub imzalı cihaz sertifikası.
+  final SignedDeviceCertificate? certificate;
+
   Map<String, Object?> toJson() => {
         'kind': kind,
         'classes': [for (final c in classes) c.toJson()],
         'dropped': dropped,
+        if (certificate != null) 'certificate': certificate!.toJson(),
       };
 }

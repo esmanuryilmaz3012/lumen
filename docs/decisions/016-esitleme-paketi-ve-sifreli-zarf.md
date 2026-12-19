@@ -1,6 +1,6 @@
 # ADR-016: LAN eşitlemesi, şifreli zarf ve mDNS ile hub bulma
 
-- **Durum:** Kabul edildi (Adım 5a; QR ve `.lumen` bölümleri Adım 5b'de eklenecek)
+- **Durum:** Kabul edildi (Adım 5a: LAN ve mDNS; Adım 5b: QR ve `.lumen`)
 - **Tarih:** 2026-12-19
 - **İlgili spesifikasyon:** §2.2, §2.3, §2.4, §16
 
@@ -82,6 +82,45 @@ hub'ı yeniden bulması gerekir.
   - **İlk eşleşmede:** "Ağdaki hub'ları ara" yalnızca adresi doldurur. Parmak izini kullanıcı hub
     ekranıyla karşılaştırıp girer. Listedeki kısa parmak izi yalnızca doğru satırı seçmeye yarar.
 
+### Hub olmadan aktarım: animasyonlu QR ve `.lumen` (Adım 5b)
+Yalnızca **öğretmen telefonları** arasında çalışır: paket sınıfın tam günlüğünü taşır (ADR-010).
+Öğretmen ana ekranındaki "Hub olmadan eşitle" dört seçenek sunar: QR ile al, QR ile gönder, dosyaya
+aktar, dosyadan al. Kurallar `packages/core/lib/src/sync/` içindedir (`device_cert`, `transfer`,
+`qr_frames`, `lumen_file`).
+
+- **Gönderen kim? Cihaz sertifikası.** Her LAN eşitlemesinde telefon Ed25519 açık anahtarını gönderir;
+  hub `{deviceId, accountId, ad, sınıflar, anahtar, süre}` belgesini roster anahtarıyla imzalar.
+  Süre belirteç ömrüdür (30 gün). Anahtarın tohumu telefonun şifreli veritabanında durur (ADR-015).
+  Plan `flutter_secure_storage` diyordu; veritabanı anahtarı zaten orada olduğundan tek bir sır
+  yeterli görüldü. Sertifikası olmayan ya da süresi dolmuş telefon **gönderemez**, alabilir.
+- **Paket:** `{v, cert, sig, data}`. `data` = zlib(kanonik JSON); `sig` gönderen telefonun `data`
+  üzerindeki imzası. Alıcı açmadan önce sertifikayı (hub imzası, süre) ve imzayı doğrular; böylece
+  sertifikasız biri sıkıştırma bombası gönderemez. Açılmış boyut en fazla 32 MiB.
+- **Alıcının kuralları:**
+  - Yalnızca alıcının da sınıfı olan sınıflar alınır.
+  - Gelen roster yereldekinden yeniyse doğrulanıp uygulanır; eskiyse yereldeki kalır (geri alma yok).
+    Yeni roster'da alıcı öğretmen yoksa o sınıfın verisi silinir (§3.2).
+  - Gönderen, kullanılan roster'da o sınıfın öğretmeni olmalı ve sınıf sertifikasında yazmalı.
+    Sınıftan çıkarılmış öğretmenin paketi, yeni roster'ı bilen telefonda reddedilir.
+  - Olaylar hub ile aynı kurallarla (`clientEventProblem`) tek tek denetlenir; uymayan atlanır.
+    Aynı id farklı içerik sessizce ezilmez. Hub'ın kendi olayları (`roster_change`) pakete girmez.
+  - Alıcı ekranda göndereni ve yeni kayıt sayısını görür, onaylarsa alınır. Alınan olaylar
+    "bekliyor" işaretlenir ve ilk LAN eşitlemesinde hub'a gider.
+- **Yalnızca eksikler: sürüm özeti.** Alıcının QR'ı tek kullanımlık X25519 anahtarının yanında sınıf
+  başına `{cihaz: en büyük HLC}` özetini taşır; gönderen yalnızca bunlardan sonraki olayları yollar.
+  QR metni 1800 karakteri aşarsa özet atılır ve tam paket gider. Dosya her zaman tam pakettir.
+- **QR:** paket alıcının anahtarına şifreli zarfla (yukarıdaki X25519 zarfı) kapatılır ve 400 baytlık
+  karelere bölünür: `LMN1:<paketId>:<sıra>/<toplam>:<crc32>:<base64>`. Gönderen saniyede ~5 kare
+  döngüyle gösterir; alıcı sıradan bağımsız toplar, bozuk ve başka pakete ait kareyi atar. 150 kareyi
+  (~30 sn) aşınca ekran dosya yolunu önerir. QR'ı `qr` paketiyle uygulama kendisi çizer:
+  `qr_flutter`, hub'ın kullandığı `qr` 4 sürümüyle çakışıyor.
+- **`.lumen`:** `LUMEN1\n` + parolalı zarf: Argon2id (64 MiB, 3 tur; parametreler başlıkta) +
+  AES-256-GCM. Bilgisayarda ~0,8 sn sürer; telefonda ekran donmasın diye ayrı isolate'te çalışır.
+  Açarken 256 MiB'tan fazla bellek ya da 10'dan çok tur isteyen dosya reddedilir. Parola en az 10
+  karakter (kullanıcı kararı); tek karakter tekrarı ve `1234567890`, `qwertyuiop` gibi diziler
+  reddedilir. Ekran parolanın dosyayla aynı yoldan gönderilmemesini söyler. Paylaşım işletim
+  sisteminin menüsüyle (`share_plus`), seçim dosya seçiciyle (`file_picker`) yapılır.
+
 ## Sonuçlar
 - Telefonun yerel veritabanı sürüm 2'ye geçer:
   - `events` tablosu; hub'a gitmemiş olaylar `pending` ile işaretlenir.
@@ -109,4 +148,9 @@ hub'ı yeniden bulması gerekir.
   TLS'siz çalışır; tek bir zarf biçimi üç yolu da kapsar.
 - **Statik–statik X25519** (telefonun da kalıcı anahtarı olsun). Her istekte tek kullanımlık anahtar,
   ileri gizlilik sağlar ve telefonda ek bir sır saklamayı gerektirmez. Göndereni doğrulama ise oturum
-  belirteciyle yapılıyor; QR ve dosya yolu için cihaz sertifikası Adım 5b'de geliyor.
+  belirteciyle yapılıyor; QR ve dosya yolunda cihaz sertifikasıyla (yukarıda).
+- **QR ve dosyada göndereni doğrulamamak** (yalnızca şifreleme). Parolayı ya da QR'ı ele geçiren
+  herkes sınıfa sahte yoklama yazabilirdi; kullanıcı sorusu üzerine sertifika eklendi.
+- **Telefonun çalınması** sertifikayla tam çözülmez: kilit açılırsa telefon 30 gün gönderebilir.
+  Karşı önlemler PIN, 5 hatada kilit ve öğretmenin roster'dan çıkarılması (alıcı yeni roster'ı
+  bildiği anda paket reddedilir).

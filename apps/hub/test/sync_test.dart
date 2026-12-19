@@ -1,6 +1,9 @@
 /// Öğretmen cihazlarının şifreli LAN eşitlemesi: `POST /api/v1/sync`.
 library;
 
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
 import 'package:lumen_core/lumen_core.dart';
 import 'package:test/test.dart';
 
@@ -196,5 +199,51 @@ void main() {
     await hub.start();
     final (_, after) = await hub.api.call('GET', '/api/v1/hub-info');
     expect(after['syncPublicKey'], before['syncPublicKey']);
+  });
+
+  test('cihaz anahtarı gönderilirse hub imzalı cihaz sertifikası döner',
+      () async {
+    final (_, info) = await hub.api.call('GET', '/api/v1/hub-info');
+    final hubKey = SimplePublicKey(
+      base64.decode(info['rosterPublicKey']! as String),
+      type: KeyPairType.ed25519,
+    );
+    final device = await DeviceSigner.generate();
+    final (s, b) = await hub.api.sealed(
+      '/api/v1/sync',
+      token: teacher,
+      body: HubSyncRequest(
+        deviceId: 'tablet-a',
+        classes: const [],
+        devicePublicKey: device.publicKeyBase64,
+      ).toJson(),
+    );
+    expect(s, 200, reason: '$b');
+    final res = HubSyncResponse.fromJson(b);
+    final cert = await res.certificate!.verify(
+      hubKey,
+      now: DateTime.now().toUtc(),
+    );
+    expect(cert.deviceId, 'tablet-a');
+    expect(cert.displayName, 'Ayşe Öğretmen');
+    expect(cert.classIds, [classId]);
+    expect(cert.publicKey, device.publicKeyBase64);
+    expect(
+      cert.expiresAt.difference(cert.issuedAt),
+      const Duration(days: 30),
+    );
+
+    // anahtarsız eşitlemede sertifika yok; bozuk anahtar reddedilir
+    expect((await sync('tablet-a', const [])).$2!.certificate, isNull);
+    final (bad, _) = await hub.api.sealed(
+      '/api/v1/sync',
+      token: teacher,
+      body: HubSyncRequest(
+        deviceId: 'tablet-a',
+        classes: const [],
+        devicePublicKey: base64.encode([1, 2, 3]),
+      ).toJson(),
+    );
+    expect(bad, 400);
   });
 }

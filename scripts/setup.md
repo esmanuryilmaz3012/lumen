@@ -111,6 +111,15 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 - **Emülatör:** Android emülatörünün NAT ağı çok noktaya yayını geçirmez. Emülatörde hub arama boş
   döner, `adb reverse` ile 127.0.0.1 kullanılır. mDNS gerçek telefonla aynı Wi-Fi'da denenir.
 
+### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
+1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).
+2. Alıcı: "Hub olmadan eşitle → QR ile al". Ekrandaki kodu gönderen okur.
+3. Gönderen: "QR ile gönder" → alıcının kodunu okut → kareler döner. Alıcı "Kareleri oku"ya basıp
+   kamerayı tutar; ilerleme dolunca göndereni ve kayıt sayısını gösterir, "İçe aktar".
+4. Dosya: "Dosyaya aktar" → parola (en az 10 karakter) → paylaşım menüsü. Diğer telefonda
+   "Dosyadan al" → dosya + parola. Emülatöre dosya `adb push lumen-*.lumen /sdcard/Download/` ile
+   konabilir.
+
 Hub internet gerektirmez.
 
 ## Sahte veri

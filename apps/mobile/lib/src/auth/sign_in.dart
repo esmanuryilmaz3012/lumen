@@ -14,6 +14,7 @@ import 'package:lumen_core/lumen_core.dart';
 import '../hub/hub_client.dart';
 import '../hub/hub_discovery.dart';
 import '../storage/local_store.dart';
+import '../sync/transfer_service.dart' show loadDeviceSigner;
 import 'admin_session.dart';
 import 'local_auth.dart';
 
@@ -481,6 +482,9 @@ class AccessService {
     final before = {...a.classIds};
     var classes = {...a.classIds};
     final allowed = <String>{};
+    // QR ve dosya aktarımı için cihaz sertifikası her LAN eşitlemesinde
+    // yenilenir (ADR-016).
+    final deviceKey = (await loadDeviceSigner(store)).publicKeyBase64;
     // Sonsuz döngüye karşı üst sınır: 100 × 1000 olay.
     for (var round = 0; round < 100; round++) {
       var budget = hubSyncPageSize;
@@ -498,8 +502,15 @@ class AccessService {
       final res = await client.sync(
         token,
         key,
-        HubSyncRequest(deviceId: store.deviceId, classes: pushes),
+        HubSyncRequest(
+          deviceId: store.deviceId,
+          classes: pushes,
+          devicePublicKey: round == 0 ? deviceKey : null,
+        ),
       );
+      if (res.certificate case final cert?) {
+        store.saveDeviceCertificate(a.id, cert);
+      }
       var more = false;
       for (final pull in res.classes) {
         final v = await _acceptRoster(verifier, pull.roster);
