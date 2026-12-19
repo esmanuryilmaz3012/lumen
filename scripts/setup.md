@@ -115,7 +115,51 @@ gider. Risk bileşenleri `packages/lumen_ui`'dadır, testleri: `cd packages/lume
 
 ## Web (A)
 
-Adım 7'de eklenecek.
+Öğretmen masaüstü (`apps/web`) hub'ın kendisinden sunulur; ayrı bir sunucu yoktur (ADR-030).
+
+### Derleme
+```powershell
+cd apps/web
+flutter build web --wasm --no-web-resources-cdn
+```
+- `--no-web-resources-cdn` zorunludur: CanvasKit ve yazı tipleri internetten değil hub'dan gelir.
+- Çıktı `apps/web/build/web/` klasörüdür ve repoya girmez. Hub bu klasörü kendisi bulur (komut repo
+  kökünden çalıştırıldığında). Başka bir yerdeyse `LUMEN_WEB_DIR` ile gösterilir:
+  `$env:LUMEN_WEB_DIR = "C:\...\build\web"`.
+- Derleme yoksa hub kök adreste "web arayüzü derlenmemiş" sayfasını gösterir; API etkilenmez.
+
+### Açma
+1. Hub'ı çalıştırın (aşağıdaki "Hub'ı yerelde çalıştırma").
+2. Tarayıcıda `https://<hub-ip>:8443/` adresini açın. Chrome veya Edge önerilir; gizli pencerede
+   çevrimdışı mod çalışmaz.
+3. İlk giriş: hub'daki öğretmen kullanıcı adı, şifresi ve bir PIN. Sonraki girişler hub kapalıyken de
+   yalnızca PIN'le yapılır.
+
+### Okul CA'sına güven (bilgisayar başına bir kez)
+Çevrimdışı mod (service worker) yalnızca güvenilen HTTPS'te çalışır (ADR-009). Sertifika uyarısını
+geçmek yetmez; CA'nın Windows'a eklenmesi gerekir.
+1. `http://<hub-ip>:8080/` adresinden **Android / Windows (.crt)** düğmesiyle `lumen-ca.crt` dosyasını indirin.
+2. Parmak izini denetleyin. Çıkan değer, `serve` çıktısındaki ve CA sayfasındaki
+   `CA parmak izi` ile aynı olmalı (iki nokta üst üste olmadan):
+   ```powershell
+   (Get-FileHash .\lumen-ca.crt -Algorithm SHA256).Hash
+   ```
+3. Yalnızca kendi Windows hesabınız için ekleyin (yönetici yetkisi gerekmez; Windows bir onay
+   penceresi gösterir):
+   ```powershell
+   Import-Certificate -FilePath .\lumen-ca.crt -CertStoreLocation Cert:\CurrentUser\Root
+   ```
+4. Tarayıcıyı tamamen kapatıp açın. Durum çubuğunda "Çevrimdışı kullanıma hazır" görünmelidir.
+
+Geliştirmede `http://localhost:<port>/` de güvenli bağlam sayılır; CA eklemeden denenebilir.
+
+### Testler
+```powershell
+cd apps/web
+flutter test
+```
+Testler gerçek hub API'siyle süreç içinde (ağsız) konuşur: giriş, roster kuralları, PIN kilidi,
+toplu yoklama, eşitleme ve risk tablosunun core ile aynı sonucu vermesi.
 
 ### Sahte veri
 `scripts/seed-data/` — bkz. oradaki README.

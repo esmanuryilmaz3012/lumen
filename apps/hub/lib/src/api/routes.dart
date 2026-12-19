@@ -13,6 +13,7 @@ import '../auth/auth_service.dart';
 import '../hub_runtime.dart';
 import '../hub_service.dart';
 import '../store/hub_state.dart';
+import '../web/web_handler.dart';
 
 /// İstek gövdesi üst sınırı.
 const maxBodyBytes = 1024 * 1024;
@@ -332,7 +333,8 @@ Handler createApiHandler(HubRuntime hub) {
 
   final api = Cascade().add(public.call).add(authed).handler;
 
-  final root = Router(notFoundHandler: _notFound)
+  // [A] Web öğretmen masaüstü (ADR-030): API dışı yollar web dosyalarıdır.
+  final root = Router(notFoundHandler: createWebHandler(fallback: _notFound))
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
     ..mount('/api/v1/', api);
 

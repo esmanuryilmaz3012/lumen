@@ -51,6 +51,36 @@ jobs:
         run: flutter build apk --debug
 
   # [A] Web derleme işi (Adım 7) buraya, ayrı bir iş olarak eklenir.
+  web:
+    name: Web testleri ve derlemesi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - name: Bağımlılıklar
+        run: flutter pub get
+      # Testler gerçek hub API'siyle süreç içinde (ağsız) konuşur.
+      - name: Web testleri
+        working-directory: apps/web
+        run: flutter test
+      # CDN'siz: CanvasKit ve yazı tipleri hub'dan gelir; internet gerekmez
+      # (ADR-030).
+      - name: Web derlemesi (wasm, CDN'siz)
+        working-directory: apps/web
+        run: flutter build web --wasm --no-web-resources-cdn
+      - name: CanvasKit yerel, service worker lumen_sw.js
+        working-directory: apps/web/build/web
+        run: |
+          grep -q "register('lumen_sw.js')" flutter_bootstrap.js || { echo "lumen_sw.js kaydedilmiyor (ADR-030)."; exit 1; }
+          if grep -q 'serviceWorkerVersion: "' flutter_bootstrap.js; then
+            echo "flutter_bootstrap.js Flutter'ın service worker'ını kaydediyor (ADR-030)."; exit 1
+          fi
+          grep -q '"useLocalCanvasKit":true' flutter_bootstrap.js || { echo "CanvasKit CDN'den yükleniyor."; exit 1; }
+          test -f lumen_sw.js
 
   # ---
 

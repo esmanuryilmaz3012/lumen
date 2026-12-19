@@ -1,0 +1,348 @@
+/// Sınıf ekranı: öğrenci risk tablosu (üç ayrı ışık, genel ışık, skor) ve
+/// toplu yoklama. Dil "öneri" üslubundadır; son karar öğretmenindir (§10).
+library;
+
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:lumen_core/lumen_core.dart';
+import 'package:lumen_ui/lumen_ui.dart';
+
+import '../attendance_sheet.dart';
+import '../auth/web_access.dart';
+import '../class_overview.dart';
+import '../i18n.dart';
+import 'common.dart';
+
+class ClassScreen extends StatelessWidget {
+  const ClassScreen({super.key, required this.classId});
+
+  final String classId;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final cd = app.data.classData(classId);
+    return DefaultTabController(
+      length: 2,
+      child: LumenScaffold(
+        title: isolated(cd?.name ?? classId),
+        bottom: TabBar(
+          tabs: [
+            Tab(key: const Key('tab-risk'), text: context.t(WebKeys.tabRisk)),
+            Tab(
+              key: const Key('tab-attendance'),
+              text: context.t(WebKeys.tabAttendance),
+            ),
+          ],
+        ),
+        body: FutureBuilder(
+          future: app.access.verifiedRoster(classId),
+          builder: (context, snap) {
+            // Yeniden çizimde (dil, hub durumu) önceki sonuç gösterilmeye
+            // devam eder; böylece kaydedilmemiş yoklama seçimleri kaybolmaz.
+            if (snap.connectionState != ConnectionState.done && !snap.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final roster = snap.data;
+            if (cd == null || roster == null) {
+              return Center(child: Text(context.t(WebKeys.rosterInvalid)));
+            }
+            return TabBarView(
+              children: [
+                _RiskTab(roster: roster.roster, classId: classId),
+                _AttendanceTab(roster: roster.roster, classId: classId),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _RiskTab extends StatelessWidget {
+  const _RiskTab({required this.roster, required this.classId});
+
+  final Roster roster;
+  final String classId;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final code = app.languageCode;
+    final cd = app.data.classData(classId)!;
+    final now = app.access.today();
+    final term = termFor(now);
+    final rows = classRiskRows(roster, cd.log, asOf: now);
+    String average(double v) =>
+        v.toStringAsFixed(1).replaceAll('.', localeFor(code).decimalSeparator);
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          context.t(WebKeys.termInfo, {
+            'start': dayText(formatDay(term.start)),
+            'end': dayText(formatDay(term.end)),
+          }),
+        ),
+        Text(context.t(WebKeys.pendingCount, {'count': cd.pending.length})),
+        const SizedBox(height: 12),
+        WideTable(
+          child: DataTable(
+            key: const Key('risk-table'),
+            dataRowMinHeight: 64,
+            dataRowMaxHeight: 72,
+            columns: [
+              DataColumn(label: Text(context.t(WebKeys.colStudent))),
+              DataColumn(label: Text(context.t(I18nKeys.riskParamAbsence))),
+              DataColumn(label: Text(context.t(I18nKeys.riskParamExam))),
+              DataColumn(label: Text(context.t(I18nKeys.riskParamMeeting))),
+              DataColumn(label: Text(context.t(WebKeys.colOverall))),
+              DataColumn(label: Text(context.t(WebKeys.colScore))),
+              DataColumn(label: Text(context.t(WebKeys.colReason))),
+            ],
+            rows: [
+              for (final r in rows)
+                DataRow(
+                  key: ValueKey('risk-${r.member.id}'),
+                  cells: [
+                    DataCell(
+                      Text(
+                        isolated(r.member.displayName),
+                        key: Key('student-${r.member.id}'),
+                        style: const TextStyle(
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                      onTap: () => _showStudent(context, r, code),
+                    ),
+                    DataCell(
+                      RiskCell(
+                        light: r.status.absenceLight,
+                        value: context.t(WebKeys.absenceDays, {
+                          'days': r.status.inputs.absenceDays,
+                        }),
+                      ),
+                    ),
+                    DataCell(
+                      RiskCell(
+                        light: r.status.examLight,
+                        value: r.examAverage == null
+                            ? null
+                            : context.t(WebKeys.examAverage, {
+                                'average': average(r.examAverage!),
+                              }),
+                      ),
+                    ),
+                    DataCell(
+                      RiskCell(
+                        light: r.status.meetingLight,
+                        value: context.t(WebKeys.meetingCount, {
+                          'count': r.status.inputs.meetingCount,
+                        }),
+                      ),
+                    ),
+                    DataCell(RiskCell(light: r.status.overall)),
+                    DataCell(Text(r.status.scoreText(code))),
+                    DataCell(
+                      Text(
+                        [for (final k in r.status.reasonKeys) context.t(k)]
+                            .join(' · '),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.t(I18nKeys.riskDisclaimer),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  /// Öğrenci risk görünümü: öğretmen, veli ve müdür aynı bileşeni görür
+  /// (ADR-018).
+  void _showStudent(BuildContext context, StudentRow r, String code) =>
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(isolated(r.member.displayName)),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: StudentRiskView(status: r.status, languageCode: code),
+              ),
+            ),
+            actions: [
+              TextButton(
+                key: const Key('student-close'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _AttendanceTab extends StatefulWidget {
+  const _AttendanceTab({required this.roster, required this.classId});
+
+  final Roster roster;
+  final String classId;
+
+  @override
+  State<_AttendanceTab> createState() => _AttendanceTabState();
+}
+
+class _AttendanceTabState extends State<_AttendanceTab> {
+  late String _day;
+  Map<String, AttendanceStatus?> _saved = {};
+  Map<String, AttendanceStatus?> _edited = {};
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    _day = formatDay(AppScope.of(context).access.today());
+    _load();
+  }
+
+  void _load() {
+    final cd = AppScope.of(context).data.classData(widget.classId)!;
+    _saved = attendanceOn(cd.log, [
+      for (final m in studentsOf(widget.roster)) m.id,
+    ], _day);
+    _edited = {..._saved};
+  }
+
+  Future<void> _pickDay() async {
+    final current = parseDay(_day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(current.year - 1),
+      lastDate: DateTime(current.year + 1, 12, 31),
+    );
+    if (picked == null) return;
+    setState(() {
+      _day = formatDay(DateTime.utc(picked.year, picked.month, picked.day));
+      _load();
+    });
+  }
+
+  Future<void> _save() async {
+    final app = AppScope.of(context);
+    final items = attendanceChanges(_saved, _edited, _day);
+    if (items.isEmpty) {
+      showMessage(context, context.t(WebKeys.attNothing));
+      return;
+    }
+    try {
+      await app.access.recordEvents(
+        app.session!.account,
+        widget.classId,
+        items,
+      );
+      if (!mounted) return;
+      setState(_load);
+      app.dataChanged();
+      showMessage(
+        context,
+        context.t(WebKeys.attSaved, {'count': items.length}),
+      );
+    } on SignInError catch (e) {
+      if (mounted) showMessage(context, signInMessage(context, e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cd = AppScope.of(context).data.classData(widget.classId)!;
+    final students = studentsOf(widget.roster);
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('att-date'),
+              onPressed: _pickDay,
+              icon: const Icon(Icons.calendar_month),
+              label: Text(context.t(WebKeys.attDate, {'date': dayText(_day)})),
+            ),
+            OutlinedButton(
+              key: const Key('att-all-present'),
+              onPressed: () =>
+                  setState(() => _edited = allPresent(_edited.keys)),
+              child: Text(context.t(WebKeys.attAllPresent)),
+            ),
+            OutlinedButton(
+              key: const Key('att-copy-last-week'),
+              onPressed: () => setState(
+                () => _edited = copyFromLastWeek(cd.log, _edited, _day),
+              ),
+              child: Text(context.t(WebKeys.attCopyLastWeek)),
+            ),
+            FilledButton.icon(
+              key: const Key('att-save'),
+              onPressed: _save,
+              icon: const Icon(Icons.save),
+              label: Text(context.t(WebKeys.attSave)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        WideTable(
+          child: DataTable(
+            key: const Key('attendance-table'),
+            columns: [
+              DataColumn(label: Text(context.t(WebKeys.colStudent))),
+              DataColumn(label: Text(context.t(WebKeys.tabAttendance))),
+            ],
+            rows: [
+              for (final m in students)
+                DataRow(
+                  cells: [
+                    DataCell(Text(isolated(m.displayName))),
+                    DataCell(
+                      SegmentedButton<AttendanceStatus>(
+                        key: Key('att-${m.id}'),
+                        emptySelectionAllowed: true,
+                        showSelectedIcon: false,
+                        selected: {?_edited[m.id]},
+                        onSelectionChanged: (s) => setState(
+                          () => _edited[m.id] = s.isEmpty ? null : s.first,
+                        ),
+                        segments: [
+                          ButtonSegment(
+                            value: AttendanceStatus.present,
+                            label: Text(context.t(WebKeys.attPresent)),
+                          ),
+                          ButtonSegment(
+                            value: AttendanceStatus.absent,
+                            label: Text(context.t(WebKeys.attAbsent)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
