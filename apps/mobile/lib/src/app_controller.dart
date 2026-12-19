@@ -1,0 +1,133 @@
+/// Uygulama durumu: dil, hub eşleşmesi, açık oturum, eşitleme.
+/// Bağımlılık az kalsın diye `ChangeNotifier` kullanılır (ADR-015).
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:lumen_core/lumen_core.dart';
+
+import 'auth/sign_in.dart';
+import 'hub/pairing.dart';
+import 'storage/local_store.dart';
+
+class AppController extends ChangeNotifier {
+  AppController({
+    required this.store,
+    required this.access,
+    HubClientFactory? clientFactory,
+  }) : _clientFactory = clientFactory ?? defaultClientFactory;
+
+  final LocalStore store;
+  final AccessService access;
+  final HubClientFactory _clientFactory;
+
+  ActiveSession? _session;
+  bool? _hubReachable;
+  bool _syncing = false;
+
+  // ------------------------------------------------------------------ dil
+
+  String get languageCode => localeFor(store.language).code;
+
+  void setLanguage(String code) {
+    store.language = localeFor(code).code;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------ hub
+
+  HubPairing? get pairing => store.pairing;
+
+  /// `null`: henüz denenmedi.
+  bool? get hubReachable => _hubReachable;
+  DateTime? get lastSync => store.lastSync;
+  bool get syncing => _syncing;
+
+  Future<void> checkHub() async {
+    final p = store.pairing;
+    if (p == null) {
+      _hubReachable = false;
+      notifyListeners();
+      return;
+    }
+    final client = _clientFactory(p);
+    try {
+      await client.hubInfo();
+      _hubReachable = true;
+    } on Object {
+      _hubReachable = false;
+    } finally {
+      client.close();
+    }
+    notifyListeners();
+  }
+
+  /// Eşleşir ama kaydetmez: başka bir okulun hub'ıysa önce kullanıcıya
+  /// sorulur ([replacesOtherHub]).
+  Future<HubPairing> fetchPairing(PairingCode code) => pairWithHub(code);
+
+  /// Yeni hub başka bir okula aitse, bu cihazdaki hesaplar onunla
+  /// doğrulanamaz ve silinmesi gerekir.
+  bool replacesOtherHub(HubPairing p) {
+    final current = store.pairing;
+    return current != null &&
+        current.hubId != p.hubId &&
+        store.accounts().isNotEmpty;
+  }
+
+  void commitPairing(HubPairing p) {
+    final current = store.pairing;
+    if (current != null && current.hubId != p.hubId) {
+      for (final a in store.accounts()) {
+        store.wipeAccount(a.id);
+      }
+      _session = null;
+    }
+    store.savePairing(p);
+    _hubReachable = true;
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------- oturum
+
+  ActiveSession? get session => _session;
+
+  List<LocalAccount> accountsFor(MemberRole role) => [
+    for (final a in store.accounts())
+      if (a.role == role) a,
+  ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+
+  void open(ActiveSession s) {
+    _session = s;
+    notifyListeners();
+  }
+
+  void signOut() {
+    _session = null;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ eşitleme
+
+  Future<SyncReport> sync() async {
+    _syncing = true;
+    notifyListeners();
+    try {
+      final report = await access.sync();
+      _hubReachable = report.reachedHub || store.accounts().isEmpty;
+      final s = _session;
+      if (s != null) {
+        final fresh = store.account(s.account.id);
+        _session = fresh == null
+            ? null
+            : ActiveSession(fresh, access.tokenState(fresh));
+      }
+      return report;
+    } on SignInError catch (e) {
+      if (e.problem == SignInProblem.unreachable) _hubReachable = false;
+      rethrow;
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
+}

@@ -1,0 +1,37 @@
+name: lumen_mobile
+description: Lumen mobil uygulaması (Android ve iOS).
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  # sqlite3 3.x ve path_provider 2.1.7 bunu gerektirir. Diğer paketler ^3.6.0'da kalır.
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cryptography: ^2.9.0
+  flutter_secure_storage: ^11.2.0
+  # Flutter 3.47'den beri Material ayrı pakettir (flutter.dev).
+  material_ui: ^1.14.0
+  lumen_core:
+    path: ../../packages/core
+  mobile_scanner: ^7.5.1
+  path_provider: ^2.1.7
+  # SQLite'ı kendisi paketler. Kök pubspec'teki hooks.user_defines ile
+  # SQLite3MultipleCiphers (şifreli) derlenir: ADR-015.
+  sqlite3: ^3.9.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  lumen_hub:
+    path: ../hub
+
+flutter:
+  uses-material-design: true
