@@ -16,6 +16,7 @@ erişildiği için genel bir sertifika alamaz.
   Hakkında → Sertifika Güven Ayarları*'nda tam güven açılmalıdır; bu adım kullanıcı belgesinde anlatılır.
 - Anahtarlar hub'da parolayla türetilmiş anahtarla (Argon2id) şifreli saklanır; repoya girmez.
 - Cihaz–hub yükleri ayrıca X25519 + AES-GCM ile şifrelenir (QR ve dosya yolları aynı paket biçimini kullanır).
+  Zarf biçimi ve anahtar türetme: ADR-016.
 - **Yerel veritabanı:** mobilde SQLCipher; **web'de SQLCipher yoktur**, IndexedDB + WebCrypto AES-GCM kullanılır.
 
 ## Sonuçlar

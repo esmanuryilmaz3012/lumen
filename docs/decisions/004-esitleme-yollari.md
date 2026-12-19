@@ -17,4 +17,5 @@ bir eşler arası radyo API'si yoktur (Google Nearby iOS'ta sınırlı, web'de y
 
 ## Sonuçlar
 - Taşıma katmanı yalnızca bayt taşır; anlam ve çakışma kuralları tek yerdedir.
+- LAN yolunun ayrıntıları, şifreli zarf ve mDNS güven modeli: ADR-016.
 - Her eşitlemeden sonra "Son eşitleme: <tarih> (<yol>)" gösterilir (i18n anahtarı `sync.last`).
