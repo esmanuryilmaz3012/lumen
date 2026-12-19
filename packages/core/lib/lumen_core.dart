@@ -5,6 +5,7 @@
 /// sonucu üretir (ADR-001).
 library;
 
+export 'src/ai/ai.dart';
 export 'src/attendance/attendance.dart';
 export 'src/events/event.dart';
 export 'src/events/event_log.dart';
@@ -12,8 +13,11 @@ export 'src/events/hlc.dart';
 export 'src/events/projection.dart';
 export 'src/exams/exams.dart';
 export 'src/i18n/keys.dart';
+export 'src/i18n/keys_sms_ai.dart';
+export 'src/i18n/keys_web.dart';
 export 'src/i18n/locales.dart';
 export 'src/meetings/meetings.dart';
+export 'src/net/dns_message.dart';
 export 'src/risk/risk_config.dart';
 export 'src/risk/risk_engine.dart';
 export 'src/risk/risk_models.dart';
@@ -21,10 +25,7 @@ export 'src/risk/student_risk_status.dart';
 export 'src/roster/member_slice.dart';
 export 'src/roster/roster.dart';
 export 'src/roster/roster_signer.dart';
-export 'src/sms/sms_length.dart';
-export 'src/sms/sms_policy.dart';
-export 'src/net/dns_message.dart';
-export 'src/sms/sms_templates.dart';
+export 'src/sms/sms.dart';
 export 'src/sync/device_cert.dart';
 export 'src/sync/event_rules.dart';
 export 'src/sync/hub_sync.dart';

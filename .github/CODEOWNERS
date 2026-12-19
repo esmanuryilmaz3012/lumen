@@ -1,15 +1,30 @@
-# Modül sahipliği (§12.3). Kullanıcı adlarını ekip üyeleriyle değiştirin.
-# Geliştirici A: Mobil, Geliştirici B: Web, Geliştirici C: Hub/SMS/Güvenlik.
-# Şimdilik tüm modüller depo sahibine atanmıştır.
+# Modül sahipliği: E, A ve Ş bilgisayarları.
+# Not: spesifikasyon §12.3'teki "Geliştirici A/B/C" adları bu bölüşümle aynı değildir.
+# Üç bilgisayar da aynı GitHub hesabını kullandığı için tüm satırlar depo sahibine
+# atanır; hangi bilgisayarın sahip olduğu yorumlarda yazar. Birleştirme kararı
+# kullanıcınındır.
 
-*                       @esmanuryilmaz3012
+*                                               @esmanuryilmaz3012
 
-/apps/mobile/           @esmanuryilmaz3012
-/apps/web/              @esmanuryilmaz3012
-/apps/hub/              @esmanuryilmaz3012
+# E: mobil uygulama ve core'un ortak kısmı
+/apps/mobile/                                   @esmanuryilmaz3012
+/packages/core/                                 @esmanuryilmaz3012
+/docs/architecture.md                           @esmanuryilmaz3012
 
-# Ortak sorumluluk: en az iki modül sahibi listelenmeli (iki onay kuralı CONTRIBUTING.md'de).
-/packages/core/         @esmanuryilmaz3012
+# A: web uygulaması, web metinleri, hub'ın web sunma klasörü, sahte veri
+/apps/web/                                      @esmanuryilmaz3012
+/packages/core/lib/src/i18n/keys_web.dart       @esmanuryilmaz3012
+/apps/hub/lib/src/web/                          @esmanuryilmaz3012
+/scripts/seed-data/                             @esmanuryilmaz3012
 
-/docs/decisions/        @esmanuryilmaz3012
-/.github/               @esmanuryilmaz3012
+# Ş: hub, SMS gateway, yapay zeka, SMS/YZ metinleri, model betiği
+/apps/hub/                                      @esmanuryilmaz3012
+/apps/sms_gateway/                              @esmanuryilmaz3012
+/packages/core/lib/src/sms/                     @esmanuryilmaz3012
+/packages/core/lib/src/ai/                      @esmanuryilmaz3012
+/packages/core/lib/src/i18n/keys_sms_ai.dart    @esmanuryilmaz3012
+/scripts/download-model.*                       @esmanuryilmaz3012
+
+# Ortak: ADR'ler (numara aralığı: E 018–029, A 030–039, Ş 040–049) ve CI
+/docs/decisions/                                @esmanuryilmaz3012
+/.github/                                       @esmanuryilmaz3012

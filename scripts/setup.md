@@ -76,7 +76,13 @@ Yalnızca komut satırı araçları yeterlidir (≈ 4–6 GB):
    yalnızca hub'ın kendi adlarını (127.0.0.1, localhost ve LAN IP'leri) içerir, uygulama da başka
    adla sunulan sertifikayı reddeder. Bu, araya girme saldırısına karşı korumanın ta kendisidir.
 
-## Mobil uygulamayı çalıştırma
+Aşağıdaki üç bölüm üç bilgisayara aittir (bkz. `.github/CODEOWNERS`). Her bilgisayar yalnızca
+kendi bölümünü düzenler. Önerilen araç sürümü: Flutter 3.50.3 / Dart 3.14.3; repo kısa bir yola
+klonlanır (ör. `C:\lumen`).
+
+## Mobil (E)
+
+### Mobil uygulamayı çalıştırma
 ```bash
 cd apps/mobile
 flutter run            # bağlı telefon veya emülatör
@@ -92,7 +98,25 @@ cd C:\lw; flutter pub get; cd apps\mobile; flutter build apk --debug
 ```
 İş bitince `git worktree remove C:\lw` ile kaldırın.
 
-## Hub'ı yerelde çalıştırma
+### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
+1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).
+2. Alıcı: "Hub olmadan eşitle → QR ile al". Ekrandaki kodu gönderen okur.
+3. Gönderen: "QR ile gönder" → alıcının kodunu okut → kareler döner. Alıcı "Kareleri oku"ya basıp
+   kamerayı tutar; ilerleme dolunca göndereni ve kayıt sayısını gösterir, "İçe aktar".
+4. Dosya: "Dosyaya aktar" → parola (en az 10 karakter) → paylaşım menüsü. Diğer telefonda
+   "Dosyadan al" → dosya + parola. Emülatöre dosya `adb push lumen-*.lumen /sdcard/Download/` ile
+   konabilir.
+
+## Web (A)
+
+Adım 7'de eklenecek.
+
+### Sahte veri
+`scripts/seed-data/` — bkz. oradaki README.
+
+## Hub, SMS, YZ (Ş)
+
+### Hub'ı yerelde çalıştırma
 ```bash
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data setup
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
@@ -111,21 +135,9 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 - **Emülatör:** Android emülatörünün NAT ağı çok noktaya yayını geçirmez. Emülatörde hub arama boş
   döner, `adb reverse` ile 127.0.0.1 kullanılır. mDNS gerçek telefonla aynı Wi-Fi'da denenir.
 
-### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
-1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).
-2. Alıcı: "Hub olmadan eşitle → QR ile al". Ekrandaki kodu gönderen okur.
-3. Gönderen: "QR ile gönder" → alıcının kodunu okut → kareler döner. Alıcı "Kareleri oku"ya basıp
-   kamerayı tutar; ilerleme dolunca göndereni ve kayıt sayısını gösterir, "İçe aktar".
-4. Dosya: "Dosyaya aktar" → parola (en az 10 karakter) → paylaşım menüsü. Diğer telefonda
-   "Dosyadan al" → dosya + parola. Emülatöre dosya `adb push lumen-*.lumen /sdcard/Download/` ile
-   konabilir.
-
 Hub internet gerektirmez.
 
-## Sahte veri
-`scripts/seed-data/` — bkz. oradaki README.
-
-## Hub modeli (opsiyonel, Katman 2a)
+### Hub modeli (opsiyonel, Katman 2a)
 ```powershell
 ./scripts/download-model.ps1
 ```

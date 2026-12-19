@@ -28,8 +28,10 @@ jobs:
           cache: true
       - name: Bağımlılıklar
         run: flutter pub get
+      # Repodaki tüm Dart dosyaları; yeni uygulamalar (web, sms_gateway) için bu
+      # satır değişmez. Üretilmiş dosyalar repoya girmediği için dışarıda kalır.
       - name: Format kontrolü
-        run: dart format --output=none --set-exit-if-changed packages apps/hub apps/mobile/lib apps/mobile/test
+        run: dart format --output=none --set-exit-if-changed $(git ls-files '*.dart')
       - name: Statik analiz
         run: flutter analyze --fatal-infos
       - name: packages/core testleri
@@ -45,7 +47,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter build apk --debug
 
-  # Adım 7 (web) tamamlandığında web derlemesi eklenecek.
+  # [A] Web derleme işi (Adım 7) buraya, ayrı bir iş olarak eklenir.
+
+  # ---
+
+  # [Ş] SMS gateway derleme işi (Adım 8) buraya, ayrı bir iş olarak eklenir.
 
   secrets-guard:
     name: Sır ve model dosyası kontrolü
@@ -58,6 +64,6 @@ jobs:
           if [ -n "$found" ]; then echo "Yasaklı dosyalar:"; echo "$found"; exit 1; fi
       - name: İstemci kodunda API anahtarı olmamalı
         run: |
-          if git grep -nE 'AIza[0-9A-Za-z_-]{35}' -- apps/mobile apps/web packages; then
+          if git grep -nE 'AIza[0-9A-Za-z_-]{35}' -- apps/mobile apps/web apps/sms_gateway packages; then
             echo "Gemini/Google API anahtarı istemci koduna girmemeli (§16)."; exit 1
           fi

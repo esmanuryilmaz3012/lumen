@@ -1,5 +1,6 @@
 # Lumen monorepo — Dart pub workspace kökü.
-# apps/web (Flutter) Adım 7'de workspace'e eklenecek.
+# Yeni uygulamalar yalnızca kendi işaret satırının altına eklenir
+# (bkz. CODEOWNERS); işaret satırlarını silmeyin.
 name: lumen_workspace
 publish_to: none
 
@@ -10,6 +11,9 @@ workspace:
   - packages/core
   - apps/hub
   - apps/mobile
+  # [A] apps/web buraya eklenir.
+  # ---
+  # [Ş] apps/sms_gateway buraya eklenir.
 
 # sqlite3 paketi SQLite'ı derleme kancasıyla kendisi paketler. Mobil uygulama
 # şifreli veritabanı için SQLite3MultipleCiphers kullanır (ADR-015).
