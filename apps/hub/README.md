@@ -1,12 +1,69 @@
 # apps/hub — Lumen Hub (Dart shelf)
 
 Okul bilgisayarında (Windows, macOS, Linux) çalışan yerel sunucu; tüm verinin ana kaynağı.
+İnternet gerektirmez.
 
+## Komutlar
 ```bash
-dart run bin/lumen_hub.dart     # http://127.0.0.1:8080/health
+dart run bin/lumen_hub.dart setup     # ilk kurulum: okul adı, admin hesabı, anahtar deposu parolası
+dart run bin/lumen_hub.dart serve     # parola sorar; HTTPS 8443, CA indirme sayfası HTTP 8080
+dart run bin/lumen_hub.dart pairing   # cihaz eşleşmesi için QR içeriği (JSON)
 dart test
 ```
+Ortak seçenek: `--data-dir <klasör>`. Varsayılan veri klasörü:
 
-Adım 3'te eklenecekler: ilk kurulum (admin hesabı), yerel CA (ECDSA P-256), Ed25519 roster imza
-anahtarı, şifreli anahtar deposu, HTTPS, mDNS duyurusu, olay deposu, roster yayını ve web uygulamasını sunma.
-Anahtarlar `apps/hub/secrets/` altında tutulur ve repoya girmez.
+| İşletim sistemi | Klasör |
+|---|---|
+| Windows | `%LOCALAPPDATA%\LumenHub` |
+| macOS | `~/Library/Application Support/LumenHub` |
+| Linux | `$XDG_DATA_HOME/lumen-hub` veya `~/.local/share/lumen-hub` |
+
+`serve` ve `pairing` için `--advertise <ip>`: QR'da gösterilecek birincil LAN adresi (otomatik seçim
+sanal bir bağdaştırıcıyı seçerse).
+
+**Anahtar deposu parolası unutulursa veri açılamaz.** Parola diskte tutulmaz (ADR-014).
+`LUMEN_HUB_PASSPHRASE` ortam değişkeni yalnızca geliştirme içindir.
+
+## Veri klasörü
+```
+keystore.json       şifreli sırlar: roster imza tohumu, CA ve TLS anahtarları, veri anahtarı
+hub.json            açık bilgiler: hub id, okul adı, CA parmak izi, roster açık anahtarı
+state.enc           şifreli: hesaplar, oturumlar, sınıflar, imzalı roster'lar, davet kodları
+pki/ca.pem          CA sertifikası (açık; cihazlara dağıtılır)
+pki/server.pem      sunucu sertifikası (397 gün; gerektiğinde açılışta yenilenir)
+events/<sınıf>.log  şifreli, salt-eklemeli, hash zincirli olay günlüğü (ADR-013)
+```
+Bu klasör repoya girmez.
+
+## API (`/api/v1`, yalnızca HTTPS)
+| Uç nokta | Yetki | İş |
+|---|---|---|
+| `GET /health`, `GET /hub-info` | herkes | sürüm, okul, CA parmak izi, roster açık anahtarı |
+| `POST /auth/login` | — | `username`, `password`, `pin` → belirteç (30 gün). Hatalı: 401; 5 hata sonrası: 423 |
+| `GET /me`, `POST /auth/logout` | oturum | |
+| `POST /admin/teachers` | admin | öğretmen hesabı |
+| `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
+| `POST /classes` | admin | `name`, `teacherIds` |
+| `GET /classes/{id}/roster` | sınıfın öğretmeni | Ed25519 imzalı roster |
+| `POST /classes/{id}/members` | sınıfın öğretmeni | öğrenci/veli ekler; yeni roster sürümü; 6 haneli davet kodu |
+| `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
+| `POST /classes/{id}/events` | sınıfın öğretmeni | `{"events": [...]}`; aynı id farklı içerik: 409 |
+| `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
+
+Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini görmez (KVKK).
+
+Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
+
+## Kod
+```
+lib/hub.dart                 setupHub, HubRuntime, startHub
+lib/src/pki/                 DER kodlayıcı, X.509 üreticisi, yerel CA (ADR-009)
+lib/src/crypto/              anahtar deposu, AES-GCM yardımcıları, şifre/PIN özetleri
+lib/src/store/               şifreli olay günlüğü, hub durumu
+lib/src/auth/                giriş, kilit, oturumlar
+lib/src/hub_service.dart     sınıf, roster ve olay kuralları
+lib/src/api/routes.dart      HTTP uç noktaları
+```
+
+Sonraki adımlar: davet kodu aktivasyonu ve öğrenci/veli kesiti (Adım 4), mDNS ve LAN eşitlemesi (Adım 5),
+web uygulamasını sunma (Adım 7).

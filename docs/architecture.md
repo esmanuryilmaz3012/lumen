@@ -78,6 +78,8 @@ sequenceDiagram
 |---|---|---|
 | Roster imzası | Ed25519 | Hub özel anahtarı; cihazlar açık anahtarla doğrular |
 | HTTPS | Yerel CA, ECDSA P-256 sertifikalar | Hub; CA ilk eşleşmede QR ile yüklenir (ADR-009) |
+| Hub deposu | Şifreli, salt-eklemeli, hash zincirli dosyalar | Hub (ADR-013) |
+| Hub anahtarları | Her açılışta parola → Argon2id → AES-256-GCM | Hub (ADR-014) |
 | Cihaz–hub oturum anahtarı | X25519 + AES-GCM | Eşitleme yükleri |
 | `.lumen` dosyası | Argon2id → AES-GCM | Parola tabanlı |
 | Yerel veritabanı | SQLCipher (mobil), IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
