@@ -215,7 +215,10 @@ class AccessService {
       );
       store.transaction(() {
         verifiedRosters.forEach(store.saveRoster);
-        store.saveAccount(account);
+        store
+          ..saveAccount(account)
+          // Giriş, hub'dan güncel imzalı roster'ı da indirir: bir eşitlemedir.
+          ..lastSync = _clock();
       });
       return ActiveSession(account, tokenState(account));
     } on HubApiError catch (e) {
@@ -274,7 +277,9 @@ class AccessService {
         store
           ..saveRoster(signedRoster)
           ..saveSlice(id, signedSlice)
-          ..saveAccount(account);
+          ..saveAccount(account)
+          // Aktivasyon roster ve olay kesitini indirir: bir eşitlemedir.
+          ..lastSync = _clock();
       });
       return ActiveSession(account, tokenState(account));
     } on HubApiError catch (e) {

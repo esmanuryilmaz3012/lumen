@@ -62,6 +62,7 @@ void main() {
       expect(s.account.classIds, [classId]);
       expect(s.tokenState, isA<TokenValid>());
       expect(dev.store.roster(classId), isNotNull);
+      expect(dev.store.lastSync, now, reason: 'giriş bir eşitlemedir');
       expect(dev.store.account(s.account.id)!.pinHash, isNot(contains('1234')));
 
       await offline();
@@ -119,6 +120,7 @@ void main() {
     final s = await dev.access.activate(code!, '2468');
     expect(s.account.role, MemberRole.student);
     expect(s.account.className, '3-A');
+    expect(dev.store.lastSync, now, reason: 'aktivasyon bir eşitlemedir');
 
     // Cihazda yalnızca kendi kesiti var (KVKK, ADR-010).
     final roster = dev.store.roster(classId)!;
