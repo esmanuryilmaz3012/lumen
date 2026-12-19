@@ -20,3 +20,13 @@ zorunlu kılıyor. Öğrenci telefonunda tüm sınıfın notları ve devamsızl�
 ## Sonuçlar
 - Öğrenci/veli cihazındaki risk sonucu, öğretmen cihazındakiyle aynıdır (aynı girdiler kesitte bulunur).
 - Kesit üretimi `core` içindedir (`projectForMember`), hub ve öğretmen cihazı aynı kodu kullanır.
+
+## İmzalı kesit biçimi (Adım 4, 2026-12-19)
+- Olay kesiti `MemberSlice` olarak taşınır:
+  `{kind: "lumen.member-slice.v1", classId, personId, rosterVersion, issuedAt, events}`.
+- Hub kesiti roster ile **aynı Ed25519 anahtarıyla**, kanonik JSON üzerinden imzalar (`SignedSlice`).
+  `kind` alanı imzalanan baytların içindedir; bu yüzden bir roster imzası kesit olarak, bir kesit
+  imzası roster olarak kullanılamaz.
+- Cihaz kesiti `RosterVerifier.verifySlice` ile doğrular. Denetimler: anahtar kimliği, imza, aynı sınıf,
+  `rosterVersion` doğrulanmış roster sürümüyle aynı, kişi roster'da var.
+- Kesit `projectForMember` ile üretilir; hub ve (Adım 6'dan sonra) öğretmen cihazı aynı kodu kullanır.

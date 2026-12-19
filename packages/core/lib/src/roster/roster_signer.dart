@@ -62,17 +62,16 @@ class RosterSigner {
   final SimplePublicKey publicKey;
   final String keyId;
 
-  Future<SignedRoster> sign(Roster roster) async {
-    final signature = await _ed25519.sign(
-      roster.canonicalBytes,
-      keyPair: _keyPair,
-    );
-    return SignedRoster(
-      roster: roster,
-      signature: signature.bytes,
-      keyId: keyId,
-    );
-  }
+  Future<SignedRoster> sign(Roster roster) async => SignedRoster(
+        roster: roster,
+        signature: await signBytes(roster.canonicalBytes),
+        keyId: keyId,
+      );
+
+  /// Ham imza. Yalnızca tür etiketi taşıyan kanonik baytlar için kullanılır
+  /// (roster, üye kesiti); böylece bir imza başka türde yeniden kullanılamaz.
+  Future<List<int>> signBytes(List<int> bytes) async =>
+      (await _ed25519.sign(bytes, keyPair: _keyPair)).bytes;
 }
 
 /// Roster doğrulanamadığında fırlatılır.

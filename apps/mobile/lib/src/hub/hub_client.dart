@@ -1,0 +1,132 @@
+/// Hub API istemcisi. Yalnızca eşleşmede sabitlenen yerel CA'ya güvenir:
+/// işletim sisteminin sertifika deposuna dokunmaz ve onu kullanmaz (ADR-009).
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:lumen_core/lumen_core.dart';
+
+/// Hub'ın döndürdüğü hata (`{"error": {"code", "message"}}`).
+class HubApiError implements Exception {
+  HubApiError(this.status, this.code, this.message, [this.extra = const {}]);
+  final int status;
+  final String code;
+  final String message;
+  final Map<String, Object?> extra;
+  @override
+  String toString() => 'HubApiError($status $code: $message)';
+}
+
+/// Hub'a ulaşılamadı (ağ yok, adres yanlış, zaman aşımı, TLS reddi).
+class HubUnreachable implements Exception {
+  HubUnreachable(this.cause);
+  final Object cause;
+  @override
+  String toString() => 'HubUnreachable($cause)';
+}
+
+class HubClient {
+  HubClient(
+    this.baseUrl, {
+    required String caPem,
+    this.timeout = const Duration(seconds: 8),
+  }) : _http = HttpClient(
+         context: SecurityContext(withTrustedRoots: false)
+           ..setTrustedCertificatesBytes(utf8.encode(caPem)),
+       )..connectionTimeout = timeout;
+
+  final Uri baseUrl;
+  final Duration timeout;
+  final HttpClient _http;
+
+  void close() => _http.close(force: true);
+
+  Future<Map<String, Object?>> hubInfo() => _send('GET', '/api/v1/hub-info');
+
+  /// Öğretmen girişi: `{token, expiresAt, account}`.
+  Future<Map<String, Object?>> login(
+    String username,
+    String password,
+    String pin,
+  ) => _send(
+    'POST',
+    '/api/v1/auth/login',
+    body: {'username': username, 'password': password, 'pin': pin},
+  );
+
+  Future<List<Map<String, Object?>>> classes(String token) async {
+    final b = await _send('GET', '/api/v1/classes', token: token);
+    return [
+      for (final c in b['classes']! as List<Object?>)
+        c! as Map<String, Object?>,
+    ];
+  }
+
+  Future<SignedRoster> roster(String token, String classId) async =>
+      SignedRoster.fromJson(
+        await _send('GET', '/api/v1/classes/$classId/roster', token: token),
+      );
+
+  /// Öğrenci/veli aktivasyonu: `{token, expiresAt, person, roster, slice}`.
+  Future<Map<String, Object?>> activate(String code, String deviceId) => _send(
+    'POST',
+    '/api/v1/activate',
+    body: {'code': code, 'deviceId': deviceId},
+  );
+
+  /// Öğrenci/veli eşitlemesi: `{roster, slice, expiresAt}`.
+  Future<Map<String, Object?>> memberSync(String token) =>
+      _send('GET', '/api/v1/me/sync', token: token);
+
+  Future<Map<String, Object?>> _send(
+    String method,
+    String path, {
+    String? token,
+    Map<String, Object?>? body,
+  }) async {
+    try {
+      final req = await _http.openUrl(method, baseUrl.resolve(path));
+      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (token != null) {
+        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(body)));
+      }
+      final res = await req.close().timeout(timeout);
+      final text = await utf8.decodeStream(res).timeout(timeout);
+      final decoded = text.isEmpty ? <String, Object?>{} : jsonDecode(text);
+      if (decoded is! Map<String, Object?>) {
+        throw HubApiError(res.statusCode, 'bad_response', 'beklenmeyen yanıt');
+      }
+      if (res.statusCode >= 400) {
+        final err = decoded['error'];
+        if (err is Map<String, Object?>) {
+          throw HubApiError(
+            res.statusCode,
+            err['code'] as String? ?? 'error',
+            err['message'] as String? ?? '',
+            err,
+          );
+        }
+        throw HubApiError(res.statusCode, 'error', text);
+      }
+      return decoded;
+    } on HubApiError {
+      rethrow;
+    } on SocketException catch (e) {
+      throw HubUnreachable(e);
+    } on HandshakeException catch (e) {
+      throw HubUnreachable(e);
+    } on TimeoutException catch (e) {
+      throw HubUnreachable(e);
+    } on HttpException catch (e) {
+      throw HubUnreachable(e);
+    } on FormatException catch (e) {
+      throw HubUnreachable(e);
+    }
+  }
+}

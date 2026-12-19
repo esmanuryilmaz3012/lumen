@@ -8,6 +8,7 @@ import 'package:lumen_core/lumen_core.dart';
 
 import 'auth/auth_service.dart';
 import 'crypto/keystore.dart' show randomBytes;
+import 'auth/activation_limiter.dart';
 import 'crypto/secret_hash.dart';
 import 'store/encrypted_log.dart';
 import 'store/hub_state.dart';
@@ -66,6 +67,38 @@ class AddMemberResult {
   final DateTime? inviteExpiresAt;
 }
 
+class ActivationGrant {
+  ActivationGrant({
+    required this.token,
+    required this.expiresAt,
+    required this.member,
+    required this.classInfo,
+    required this.roster,
+    required this.slice,
+  });
+
+  final String token;
+  final DateTime expiresAt;
+  final RosterMember member;
+  final ClassInfo classInfo;
+
+  /// Kişinin göreceği üyeler, imzalı (Roster.sliceFor).
+  final SignedRoster roster;
+  final SignedSlice slice;
+
+  Map<String, Object?> toJson() => {
+        'token': token,
+        'expiresAt': expiresAt.toIso8601String(),
+        'person': {
+          ...member.toJson(),
+          'classId': classInfo.id,
+          'className': classInfo.name,
+        },
+        'roster': roster.toJson(),
+        'slice': slice.toJson(),
+      };
+}
+
 class AppendSummary {
   AppendSummary(this.added, this.duplicates, this.lastSeq);
 
@@ -84,7 +117,9 @@ class HubService {
     required Future<EncryptedEventStore> Function(String classId) openStore,
     required this.writer,
     DateTime Function()? clock,
-  })  : _stateStore = stateStore,
+    ActivationLimiter? limiter,
+  })  : limiter = limiter ?? ActivationLimiter(clock: clock),
+        _stateStore = stateStore,
         _dataKey = dataKey,
         _stores = eventStores,
         _openStore = openStore,
@@ -97,6 +132,7 @@ class HubService {
   final Map<String, EncryptedEventStore> _stores;
   final Future<EncryptedEventStore> Function(String) _openStore;
   final EventWriter writer;
+  final ActivationLimiter limiter;
   final DateTime Function() _clock;
 
   HubState get state => _stateStore.state;
@@ -242,11 +278,12 @@ class HubService {
     String? code;
     DateTime? expiresAt;
     if (!(role == MemberRole.guardian && contactMode == ContactMode.sms)) {
-      code = _inviteCode();
+      final (newCode, codeHash) = await _uniqueInviteCode();
+      code = newCode;
       expiresAt = _clock().add(inviteLifetime);
       state.invites.add(
         Invite(
-          codeHash: await keyedHash(_dataKey, '$classId|$code'),
+          codeHash: codeHash,
           classId: classId,
           personId: member.id,
           expiresAt: expiresAt,
@@ -291,6 +328,9 @@ class HubService {
     state.invites.removeWhere(
       (i) => i.classId == classId && i.personId == personId,
     );
+    // Çıkarılan kişinin oturumu silinmez: her istekte roster denetlenir ve
+    // 403 `not_in_roster` döner. Böylece cihaz bu sinyali kaçırsa bile bir
+    // sonraki eşitlemede yine alır ve yerel veriyi siler (§3.2, ADR-007).
     return _publishRoster(classId, members, version: current.version + 1);
   }
 
@@ -316,8 +356,117 @@ class HubService {
     return signed;
   }
 
-  String _inviteCode() =>
-      Random.secure().nextInt(1000000).toString().padLeft(6, '0');
+  Future<String> _inviteHash(String code) =>
+      keyedHash(_dataKey, 'invite|$code');
+
+  /// Davet kodu sınıf bağımsız tekildir: kişi kodu girerken sınıfını bilmez.
+  /// Aktif bir davetle çakışırsa yeni kod çekilir.
+  Future<(String, String)> _uniqueInviteCode() async {
+    final now = _clock();
+    final active = {
+      for (final i in state.invites)
+        if (i.isActive(now)) i.codeHash,
+    };
+    final rnd = Random.secure();
+    while (true) {
+      final code = rnd.nextInt(1000000).toString().padLeft(6, '0');
+      final hash = await _inviteHash(code);
+      if (!active.contains(hash)) return (code, hash);
+    }
+  }
+
+  // ----------------------------------------------------- öğrenci ve veli
+
+  /// Davet koduyla aktivasyon (§3.3). Kod tek kullanımlıktır. Hatalı
+  /// denemeler [limiter] ile sınırlanır; 6 haneli kod tahmin edilemez hâle gelir.
+  Future<ActivationGrant> activate(String code,
+      {required String clientIp}) async {
+    limiter.check(clientIp);
+    final now = _clock();
+    final normalized = code.trim();
+    Invite? invite;
+    if (RegExp(r'^\d{6}$').hasMatch(normalized)) {
+      final hash = await _inviteHash(normalized);
+      for (final i in state.invites) {
+        if (i.codeHash == hash && i.isActive(now)) invite = i;
+      }
+    }
+    final member = invite == null
+        ? null
+        : state.rosters[invite.classId]?.roster.member(invite.personId);
+    if (invite == null || member == null) {
+      limiter.fail(clientIp);
+      throw HubError(
+        400,
+        'invalid_invite',
+        'davet kodu geçersiz, kullanılmış veya süresi dolmuş',
+      );
+    }
+    limiter.succeed(clientIp);
+    if (member.role == MemberRole.guardian &&
+        member.contactMode == ContactMode.sms) {
+      throw HubError(
+          403, 'sms_only', 'bu veli yalnızca SMS ile bilgilendirilir');
+    }
+
+    invite.usedAt = now;
+    final (token, expiresAt) = await auth.createMemberSession(
+      MemberSubject(
+        classId: invite.classId,
+        personId: member.id,
+        role: member.role,
+      ),
+    );
+    final (rosterSlice, slice) = await memberSync(invite.classId, member.id);
+    return ActivationGrant(
+      token: token,
+      expiresAt: expiresAt,
+      member: member,
+      classInfo: state.classById(invite.classId)!,
+      roster: rosterSlice,
+      slice: slice,
+    );
+  }
+
+  /// Üyenin hâlâ roster'da ve giriş hakkıyla olduğunu denetler. Değilse
+  /// 403 `not_in_roster` (§3.2). Oturum bilerek silinmez: sinyal her
+  /// istekte tekrarlanır; belirteç süresi dolunca oturum kendiliğinden düşer.
+  Future<RosterMember> requireActiveMember(Session session) async {
+    final subject = session.member!;
+    final member =
+        state.rosters[subject.classId]?.roster.member(subject.personId);
+    final allowed = member != null &&
+        member.role == subject.role &&
+        !(member.role == MemberRole.guardian &&
+            member.contactMode == ContactMode.sms);
+    if (!allowed) {
+      throw HubError(
+        403,
+        'not_in_roster',
+        'bu kişi artık sınıf listesinde değil',
+      );
+    }
+    return member;
+  }
+
+  /// Üyenin güncel imzalı roster kesiti ve olay kesiti (ADR-010).
+  Future<(SignedRoster, SignedSlice)> memberSync(
+    String classId,
+    String personId,
+  ) async {
+    final roster = this.roster(classId).roster;
+    return (
+      await signer.sign(roster.sliceFor(personId)),
+      await signer.signSlice(
+        MemberSlice.project(
+          log: _stores[classId]!.log,
+          roster: roster,
+          personId: personId,
+          issuedAt: _clock().toIso8601String(),
+        ),
+      ),
+    );
+  }
 
   // ------------------------------------------------------------------ olaylar
 

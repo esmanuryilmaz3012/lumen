@@ -10,46 +10,7 @@ import 'package:lumen_core/lumen_core.dart';
 import 'package:lumen_hub/hub.dart';
 import 'package:test/test.dart';
 
-const passphrase = 'test-anahtar-deposu-parolasi';
-
-class Api {
-  Api(this.client, this.base);
-
-  final HttpClient client;
-  final Uri base;
-
-  Future<(int, Map<String, Object?>)> call(
-    String method,
-    String path, {
-    Object? body,
-    String? token,
-  }) async {
-    final req = await client.openUrl(method, base.resolve(path));
-    if (token != null) req.headers.set('authorization', 'Bearer $token');
-    if (body != null) {
-      req.headers.contentType = ContentType.json;
-      req.write(jsonEncode(body));
-    }
-    final res = await req.close();
-    final text = await res.transform(utf8.decoder).join();
-    return (
-      res.statusCode,
-      text.isEmpty
-          ? <String, Object?>{}
-          : jsonDecode(text) as Map<String, Object?>,
-    );
-  }
-
-  Future<String> login(String user, String password, String pin) async {
-    final (status, body) = await call(
-      'POST',
-      '/api/v1/auth/login',
-      body: {'username': user, 'password': password, 'pin': pin},
-    );
-    expect(status, 200, reason: '$body');
-    return body['token']! as String;
-  }
-}
+import 'support.dart';
 
 void main() {
   late Directory dir;

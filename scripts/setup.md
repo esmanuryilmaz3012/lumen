@@ -3,7 +3,7 @@
 ## Gereksinimler
 - Git
 - Flutter (stable). Dart SDK Flutter ile birlikte gelir (Dart ≥ 3.6, pub workspaces için).
-- Android geliştirme için Android Studio + SDK (Adım 4'ten itibaren).
+- Android geliştirme için Android SDK + Java 17 veya üstü (Adım 4'ten itibaren; aşağıya bakın).
 - iOS derlemesi için macOS + Xcode (Adım 12).
 
 ## Flutter kurulumu (Windows)
@@ -18,12 +18,79 @@ macOS / Linux için: https://docs.flutter.dev/get-started/install
 ## Repo
 ```bash
 git clone <repo-url> lumen && cd lumen
-dart pub get
+flutter pub get
 (cd packages/core && dart test)
 (cd apps/hub && dart test)
+(cd apps/mobile && flutter test)
 ```
+Workspace'te Flutter paketi (`apps/mobile`) olduğu için `dart pub get` değil `flutter pub get` kullanılır.
 Windows'ta repoyu kısa bir yola klonlayın (ör. `C:\src\lumen`); çok derin yollarda `dart test`
 `MAX_PATH` sınırı yüzünden SDK'yı bulamayabilir.
+
+## Android SDK (Android Studio olmadan)
+Yalnızca komut satırı araçları yeterlidir (≈ 4–6 GB):
+
+1. https://developer.android.com/studio#command-line-tools-only adresinden Windows için
+   "command line tools" arşivini indirin ve `%USERPROFILE%\Android\Sdk\cmdline-tools\latest`
+   klasörüne açın (içinde `bin\sdkmanager.bat` olmalı).
+2. Paketleri kurun. Bu sürümde `sdkmanager` yerini `android` aracına bıraktı. Kurulum sırasında
+   lisans metinleri gösterilir; bunları **kendiniz** okuyup kabul edin:
+   ```powershell
+   $a = "$env:USERPROFILE\Android\Sdk\cmdline-tools\latest\bin\android.exe"
+   & $a --sdk="$env:USERPROFILE\Android\Sdk" sdk install platform-tools "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" emulator "system-images;android-36;google_apis;x86_64"
+   ```
+   `android.exe` kendi Java'sıyla gelir; Gradle derlemesi ise `JAVA_HOME` ister (aşağıda).
+3. Lisansların Flutter tarafından da görüldüğünü doğrulayın:
+   ```powershell
+   flutter doctor --android-licenses
+   ```
+4. **Boşluksuz yollar.** Kullanıcı klasörünüzün adında boşluk varsa (ör. `C:\Users\Ad Soyad`)
+   Flutter Android SDK'yı reddeder. SDK'ya ve JDK'ya boşluksuz birer bağlantı (junction) açın.
+   JDK, Android Studio veya IntelliJ'nin indirdiği klasör olabilir (`%USERPROFILE%\.jdks\...`);
+   `bin\java.exe` içeren **klasörü** gösterin, yanındaki `.intellij` dosyasını değil:
+   ```powershell
+   New-Item -ItemType Directory -Force C:\Android
+   cmd /c mklink /J C:\Android\Sdk "%USERPROFILE%\Android\Sdk"
+   cmd /c mklink /J C:\Android\jdk "%USERPROFILE%\.jdks\openjdk-25"
+   ```
+5. Flutter'a yerleri gösterin ve denetleyin. Gradle'ı çalıştıran her terminalde de aynı
+   değişkenler tanımlı olmalı:
+   ```powershell
+   flutter config --android-sdk C:\Android\Sdk --jdk-dir C:\Android\jdk
+   $env:ANDROID_HOME = "C:\Android\Sdk"; $env:JAVA_HOME = "C:\Android\jdk"
+   flutter doctor
+   ```
+6. Emülatör (isteğe bağlı):
+   ```powershell
+   & C:\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat create avd -n lumen -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+   & C:\Android\Sdk\emulator\emulator.exe -avd lumen
+   ```
+   Emülatörü bilgisayardaki hub'a bağlamak için portları `adb reverse` ile aktarın ve
+   `127.0.0.1` adresini kullanın:
+   ```powershell
+   & C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8443 tcp:8443
+   & C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8080 tcp:8080
+   ```
+   "Okul kurulumu (Hub)" → "Elle gir": adres `127.0.0.1`, parmak izi `lumen_hub pairing`
+   çıktısındaki `caFingerprint`. Emülatörün `10.0.2.2` adresi **çalışmaz**: hub sertifikası
+   yalnızca hub'ın kendi adlarını (127.0.0.1, localhost ve LAN IP'leri) içerir, uygulama da başka
+   adla sunulan sertifikayı reddeder. Bu, araya girme saldırısına karşı korumanın ta kendisidir.
+
+## Mobil uygulamayı çalıştırma
+```bash
+cd apps/mobile
+flutter run            # bağlı telefon veya emülatör
+flutter build apk --debug
+```
+
+Windows'ta repo uzun bir yoldaysa APK derlemesi `native_assets` klasöründe `MAX_PATH` sınırına
+takılabilir (`subst` de yardımcı olmaz; Gradle gerçek yolu çözer). Derlemeyi kısa bir yoldaki
+çalışma ağacından yapın:
+```powershell
+git worktree add --detach C:\lw HEAD
+cd C:\lw; flutter pub get; cd apps\mobile; flutter build apk --debug
+```
+İş bitince `git worktree remove C:\lw` ile kaldırın.
 
 ## Hub'ı yerelde çalıştırma
 ```bash
@@ -32,6 +99,7 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 ```
 - `setup` okul adını, admin kullanıcısını, şifre ve PIN'i ve anahtar deposu parolasını sorar.
 - `serve` her açılışta parolayı sorar. HTTPS API 8443'te, CA indirme sayfası `http://<ip>:8080/` adresindedir.
+- `serve` ve `pairing` eşleşme QR'ını terminale çizer; mobil uygulama bunu "Okul kurulumu (Hub)" ekranında tarar.
 - `hub-data/` `.gitignore`'dadır. Ayrıntılar: `apps/hub/README.md`, ADR-009, ADR-013, ADR-014.
 - Windows `curl` okul CA'sında iptal denetimi yapamaz: `curl --ssl-no-revoke --cacert ca.pem https://127.0.0.1:8443/health`.
 

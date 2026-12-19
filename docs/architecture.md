@@ -82,7 +82,9 @@ sequenceDiagram
 | Hub anahtarları | Her açılışta parola → Argon2id → AES-256-GCM | Hub (ADR-014) |
 | Cihaz–hub oturum anahtarı | X25519 + AES-GCM | Eşitleme yükleri |
 | `.lumen` dosyası | Argon2id → AES-GCM | Parola tabanlı |
-| Yerel veritabanı | SQLCipher (mobil), IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
+| Yerel veritabanı | SQLite3MultipleCiphers, anahtar Keystore/Keychain'de (mobil, ADR-015); IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
+| Çevrimdışı PIN | Argon2id özeti, 5 hata → 5 dk kilit | Mobil (ADR-015) |
+| Öğrenci/veli kesiti | Ed25519 imzalı `MemberSlice` | Hub imzalar, cihaz doğrular (ADR-010) |
 
 Giriş kuralı: **roster'da olmayan kişi giriş yapamaz** (çevrimdışı dahil). `core` bunu tür düzeyinde
 zorlar: giriş kontrolü yalnızca imzası doğrulanmış `VerifiedRoster` nesnesi kabul eder (ADR-007).

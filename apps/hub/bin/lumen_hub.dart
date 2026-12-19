@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:lumen_hub/hub.dart';
+import 'package:lumen_hub/src/pairing_qr.dart';
 import 'package:lumen_hub/src/pki/local_ca.dart' show hubIpAddresses;
 
 /// Yalnızca geliştirme ve CI içindir; üretimde parola her açılışta sorulur (ADR-014).
@@ -150,7 +151,7 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
       'Bu yalnızca geliştirme içindir.',
     );
   }
-  final hub = await HubRuntime.open(paths, passphrase);
+  final hub = await HubRuntime.open(paths, passphrase, warn: stderr.writeln);
   final httpsPort = _port(cmd, 'https-port');
   final httpPort = _port(cmd, 'http-port');
   final addresses = await hubIpAddresses();
@@ -169,6 +170,10 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     advertise: advertise,
   );
   stdout
+    ..writeln(renderQr(pairingQrData(pairing)))
+    ..writeln(
+        'Cihaz eşleşmesi: Lumen uygulamasında "Okul kurulumu (Hub)" → QR kodu tara.')
+    ..writeln()
     ..writeln('Lumen Hub çalışıyor — ${hub.info.schoolName}')
     ..writeln('  API (HTTPS):        ${pairing['url']}/api/v1/')
     ..writeln(
@@ -198,7 +203,9 @@ Future<void> _pairing(HubPaths paths, ArgResults cmd) async {
     httpPort: _port(cmd, 'http-port'),
     advertise: _advertise(cmd, addresses),
   );
-  stdout.writeln(const JsonEncoder.withIndent('  ').convert(payload));
+  stdout
+    ..writeln(renderQr(pairingQrData(payload)))
+    ..writeln(const JsonEncoder.withIndent('  ').convert(payload));
 }
 
 /// Sertifikada olmayan bir adres QR'a yazılırsa TLS kırılır; bu yüzden
