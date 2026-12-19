@@ -121,6 +121,30 @@ class HubService {
 
   HubState get state => _stateStore.state;
 
+  DateTime now() => _clock();
+
+  Future<void> saveState() => _stateStore.save();
+
+  /// Sınıfın olay günlüğü (salt okunur kullanım için).
+  EventLog classLog(String classId) {
+    final store = _stores[classId];
+    if (store == null) throw HubError.notFound('sınıf bulunamadı');
+    return store.log;
+  }
+
+  /// Hub'ın kendi ürettiği olayı (ör. `sms_approval`) sınıf günlüğüne yazar.
+  Future<Event> appendHubEvent(
+    String classId,
+    String type,
+    Map<String, Object?> data,
+  ) async {
+    final store = _stores[classId];
+    if (store == null) throw HubError.notFound('sınıf bulunamadı');
+    final event = writer.create(type, data);
+    await store.append(event);
+    return event;
+  }
+
   // ---------------------------------------------------------------- hesaplar
 
   Future<Account> createTeacher({
@@ -348,6 +372,8 @@ class HubService {
     state.invites.removeWhere(
       (i) => i.classId == classId && i.personId == personId,
     );
+    // Veli numarası roster'dan çıkınca tutulmaz (KVKK, ADR-040).
+    state.contacts.remove(contactKey(classId, personId));
     // Çıkarılan kişinin oturumu silinmez: her istekte roster denetlenir ve
     // 403 `not_in_roster` döner. Böylece cihaz bu sinyali kaçırsa bile bir
     // sonraki eşitlemede yine alır ve yerel veriyi siler (§3.2, ADR-007).
