@@ -26,6 +26,23 @@ void main() {
     });
   });
 
+  test('metin dosyaları birleşik tabloya eksiksiz girer', () {
+    // CODEOWNERS: E keys.dart'a, A keys_web.dart'a, Ş
+    // keys_sms_ai.dart'a yazar. Aynı anahtar iki dosyada olursa sabit
+    // harita zaten derlenmez; burada her dosyanın tabloya girdiği denetlenir.
+    for (final (lang, parts) in [
+      ('tr', [webTr, smsAiTr]),
+      ('ar', [webAr, smsAiAr]),
+      ('en', [webEn, smsAiEn]),
+    ]) {
+      for (final part in parts) {
+        for (final e in part.entries) {
+          expect(translations[lang]![e.key], e.value, reason: '$lang/${e.key}');
+        }
+      }
+    }
+  });
+
   test('her anahtar üç dilde de var ve boş değil', () {
     final reference = translations['tr']!.keys.toSet();
     for (final l in supportedLocales) {
