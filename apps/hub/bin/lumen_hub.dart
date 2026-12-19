@@ -245,6 +245,10 @@ void _consoleCommand(
         ..writeln(renderQr(pairingQrData(payload)))
         ..writeln('SMS gateway eşleşmesi: gateway telefonunda Lumen SMS '
             'Gateway uygulamasıyla bu QR\'ı okutun.')
+        ..writeln('QR okunamazsa "Elle gir" bölümüne şunları yazın:')
+        ..writeln(
+            '  Adres:      ${Uri.parse(pairing['url']! as String).authority}')
+        ..writeln('  Parmak izi: ${pairing['caFingerprint']}')
         ..writeln('  Kod:        ${code.code}  (tek kullanımlık)')
         ..writeln('  Geçerlilik: $hh:$mm\'e kadar')
         ..writeln('Yeni kod istemek önceki kodu geçersiz kılar.');

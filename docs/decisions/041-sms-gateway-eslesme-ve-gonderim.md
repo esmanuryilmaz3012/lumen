@@ -1,6 +1,6 @@
 # ADR-041: SMS gateway eşleşmesi ve gönderim protokolü
 
-- **Durum:** Kabul edildi (hub tarafı; Android uygulaması bölümü gateway PR'ında eklenir)
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-20
 - **İlgili spesifikasyon:** §2.4, §6, §16; ADR-006, ADR-009, ADR-016, ADR-040
 
@@ -49,6 +49,26 @@ kapanabilir; bu durumda bir mesaj ne kaybolmalı ne de iki kez gönderilmelidir.
   ulaşmadıysa yalnızca bildirimi tekrarlar. Böylece ağ kesintisinde mesaj iki kez gitmez.
   Kalan risk: telefon `SmsManager` çağrısından hemen sonra, id'yi kaydetmeden kapanırsa mesaj iki kez
   gidebilir. Bu, mesajın hiç gitmemesinden daha kabul edilebilir.
+
+### Android uygulaması (`apps/sms_gateway`)
+- **Gönderim:** Kotlin `MethodChannel('lumen/sms')` → `SmsManager.sendMultipartTextMessage`.
+  Her parçanın `PendingIntent` sonucu toplanır. Hepsi başarılıysa `sent`, değilse ilk hata kodu
+  (`generic_failure`, `no_service`, `null_pdu`, `radio_off`) döner; 60 saniyede sonuç gelmezse `timeout`.
+  Üçüncü parti SMS eklentisi kullanılmaz: bakımları zayıf ve gereğinden geniş izin isterler.
+- **Unicode metin bölme:** `divideMessage`, Türkçe/Arapça (Unicode) metinde EMS desteğini sorarken
+  bazı Android sürümlerinde `READ_PHONE_STATE` ister ve izin yoksa `SecurityException` fırlatır
+  (emülatörde, API 37'de görüldü). Telefon kimliğini okuyan bu izin istenmez. Bu durumda metin
+  uygulama içinde bölünür: GSM-7 temel karakterlerse 160/153, değilse 70/67 UTF-16 birim; vekil
+  çiftler bölünmez.
+- **İzin:** `SEND_SMS` çalışma anında istenir. İzin yoksa döngü kuyruğu hiç almaz; böylece mesaj
+  kiralanıp bekletilmez.
+- **Döngü (varsayım):** Uygulama açıkken 15 saniyede bir kuyruğa bakar ve ekranı açık tutar
+  (`wakelock_plus`). Gateway telefonu okulda şarjda ve uygulama açık durur. Arka plan servisi
+  (foreground service) Faz 2'ye bırakıldı: ek izin ve bildirim gerektirir, demo için gerekmez.
+- **Depolama:** Yapılandırma (hub adresi, CA, belirteç) ve gönderim günlüğü `flutter_secure_storage`
+  (Android Keystore) ile şifreli tutulur. Günlük en fazla 500 kayıttır; numara ve metin içermez.
+- **Eşleşme istemcisi:** Mobil uygulamadaki eşleşme kodu E'nin alanında olduğu için kopyalanmadı.
+  Gateway'e yeten küçük bir istemci ayrıca yazıldı (CA indirme, parmak izi, sabitlenmiş TLS).
 
 ### iOS
 iOS'ta otomatik SMS yoktur (ADR-006). iOS'ta öğretmen mesajı `sms:` bağlantısıyla kendisi gönderir.
