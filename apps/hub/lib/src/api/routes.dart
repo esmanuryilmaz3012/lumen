@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpConnectionInfo;
 
 import 'package:lumen_core/lumen_core.dart';
 import 'package:shelf/shelf.dart';
@@ -79,6 +80,13 @@ Account _requireAdmin(Request r) {
   return a;
 }
 
+/// Bağlantının uzak adresi. Hub bir vekil sunucunun arkasında çalışmaz;
+/// bu yüzden `X-Forwarded-For` gibi başlıklara güvenilmez.
+String _clientIp(Request r) {
+  final info = r.context['shelf.io.connection_info'];
+  return info is HttpConnectionInfo ? info.remoteAddress.address : 'bilinmiyor';
+}
+
 String? _bearer(Request r) {
   final h = r.headers['authorization'];
   if (h == null || !h.startsWith('Bearer ')) return null;
@@ -124,6 +132,30 @@ Handler createApiHandler(HubRuntime hub) {
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
     ..get(
         '/hub-info', (Request _) => jsonResponse(200, hub.info.toPublicJson()))
+    ..post('/activate', (Request r) async {
+      final b = await _body(r);
+      final grant = await service.activate(
+        _str(b, 'code'),
+        clientIp: _clientIp(r),
+      );
+      return jsonResponse(200, grant.toJson());
+    })
+    ..get('/me/sync', (Request r) async {
+      final token = _bearer(r);
+      final session =
+          token == null ? null : await service.auth.authenticateMember(token);
+      if (session == null) {
+        return _error(401, 'unauthorized', 'oturum açmanız gerekiyor');
+      }
+      final member = await service.requireActiveMember(session);
+      final (roster, slice) =
+          await service.memberSync(session.member!.classId, member.id);
+      return jsonResponse(200, {
+        'roster': roster.toJson(),
+        'slice': slice.toJson(),
+        'expiresAt': session.expiresAt.toIso8601String(),
+      });
+    })
     ..post('/auth/login', (Request r) async {
       final b = await _body(r);
       final result = await service.auth.login(

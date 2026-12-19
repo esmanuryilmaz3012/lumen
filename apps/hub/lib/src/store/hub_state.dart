@@ -65,27 +65,62 @@ class Account {
       };
 }
 
+/// Öğrenci veya veli oturumunun sahibi (roster üyesi; hub hesabı değil).
+class MemberSubject {
+  const MemberSubject({
+    required this.classId,
+    required this.personId,
+    required this.role,
+  });
+
+  factory MemberSubject.fromJson(Map<String, Object?> j) => MemberSubject(
+        classId: j['classId'] as String,
+        personId: j['personId'] as String,
+        role: MemberRole.values.byName(j['role'] as String),
+      );
+
+  final String classId;
+  final String personId;
+  final MemberRole role;
+
+  Map<String, Object?> toJson() => {
+        'classId': classId,
+        'personId': personId,
+        'role': role.name,
+      };
+}
+
+/// Oturum: ya bir hub hesabına (admin/öğretmen) ya da bir roster üyesine aittir.
 class Session {
   Session({
     required this.tokenHash,
-    required this.accountId,
     required this.expiresAt,
-  });
+    this.accountId,
+    this.member,
+  }) : assert(
+          (accountId == null) != (member == null),
+          'oturum ya hesaba ya üyeye ait olmalı',
+        );
 
   factory Session.fromJson(Map<String, Object?> j) => Session(
         tokenHash: j['tokenHash'] as String,
-        accountId: j['accountId'] as String,
+        accountId: j['accountId'] as String?,
+        member: j['member'] == null
+            ? null
+            : MemberSubject.fromJson(j['member'] as Map<String, Object?>),
         expiresAt: DateTime.parse(j['expiresAt'] as String),
       );
 
   /// Diskte belirtecin kendisi değil, anahtarlı özeti tutulur.
   final String tokenHash;
-  final String accountId;
+  final String? accountId;
+  final MemberSubject? member;
   final DateTime expiresAt;
 
   Map<String, Object?> toJson() => {
         'tokenHash': tokenHash,
-        'accountId': accountId,
+        if (accountId != null) 'accountId': accountId,
+        if (member != null) 'member': member!.toJson(),
         'expiresAt': expiresAt.toUtc().toIso8601String(),
       };
 }
@@ -121,6 +156,9 @@ class Invite {
     required this.expiresAt,
     this.usedAt,
   });
+
+  /// Kullanılmamış ve süresi dolmamış mı?
+  bool isActive(DateTime now) => usedAt == null && now.isBefore(expiresAt);
 
   factory Invite.fromJson(Map<String, Object?> j) => Invite(
         codeHash: j['codeHash'] as String,

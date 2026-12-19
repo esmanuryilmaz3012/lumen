@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:lumen_core/lumen_core.dart';
 
+import 'auth/activation_limiter.dart';
 import 'auth/auth_service.dart';
 import 'config/hub_paths.dart';
 import 'crypto/keystore.dart';
@@ -93,7 +94,7 @@ class HubInfo {
         'supportedLocales': [for (final l in supportedLocales) l.code],
       };
 
-  /// Eşleşme QR'ının içeriği (QR çizimi Adım 4/7'de).
+  /// Eşleşme QR'ının içeriği. Terminalde `renderQr` ile çizilir.
   Map<String, Object?> pairingPayload({
     required List<InternetAddress> addresses,
     required int httpsPort,
@@ -245,6 +246,7 @@ class HubRuntime {
     String passphrase, {
     KdfParams kdfParams = KdfParams.production,
     DateTime Function()? clock,
+    void Function(String message)? warn,
   }) async {
     final now = clock ?? (() => DateTime.now().toUtc());
     if (!paths.isSetUp) {
@@ -305,6 +307,14 @@ class HubRuntime {
       openStore: openStore,
       writer: writer,
       clock: now,
+      limiter: ActivationLimiter(
+        clock: now,
+        onGlobalLimit: () => warn?.call(
+          'Uyarı: son 24 saatte $activationGlobalFailuresPerDay hatalı davet '
+          'kodu denemesi yapıldı; aktivasyon geçici olarak kapatıldı. Biri kod '
+          'tahmin etmeye çalışıyor olabilir.',
+        ),
+      ),
     );
     return HubRuntime._(
       paths: paths,

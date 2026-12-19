@@ -141,31 +141,58 @@ class AuthService {
     account
       ..failedAttempts = 0
       ..lockedUntil = null;
+    final (token, expiresAt) = await _newSession(accountId: account.id);
+    await _store.save();
+    return LoginSuccess(token, account, expiresAt);
+  }
+
+  /// Yeni oturum açar (kaydetmez); belirteç yalnızca burada düz görünür.
+  Future<(String, DateTime)> _newSession({
+    String? accountId,
+    MemberSubject? member,
+  }) async {
+    final now = _clock();
     _state.sessions.removeWhere((s) => !s.expiresAt.isAfter(now));
     final token = base64Url.encode(randomBytes(32)).replaceAll('=', '');
     final expiresAt = now.add(tokenLifetime);
     _state.sessions.add(
       Session(
         tokenHash: await keyedHash(_dataKey, token),
-        accountId: account.id,
+        accountId: accountId,
+        member: member,
         expiresAt: expiresAt,
       ),
     );
-    await _store.save();
-    return LoginSuccess(token, account, expiresAt);
+    return (token, expiresAt);
   }
 
-  /// Belirteci doğrular; geçersiz veya süresi dolmuşsa `null`.
-  Future<Account?> authenticate(String token) async {
+  /// Öğrenci/veli oturumu (davet koduyla aktivasyon sonrası). Kaydeder.
+  Future<(String, DateTime)> createMemberSession(MemberSubject member) async {
+    final result = await _newSession(member: member);
+    await _store.save();
+    return result;
+  }
+
+  Future<Session?> _session(String token) async {
     final hash = await keyedHash(_dataKey, token);
     final now = _clock();
     for (final s in _state.sessions) {
-      if (s.tokenHash == hash) {
-        if (!s.expiresAt.isAfter(now)) return null;
-        return _state.accountById(s.accountId);
-      }
+      if (s.tokenHash == hash) return s.expiresAt.isAfter(now) ? s : null;
     }
     return null;
+  }
+
+  /// Hesap belirtecini doğrular; geçersiz, süresi dolmuş veya bir üye
+  /// belirteciyse `null` (üye belirteci hesap uç noktalarına giremez).
+  Future<Account?> authenticate(String token) async {
+    final id = (await _session(token))?.accountId;
+    return id == null ? null : _state.accountById(id);
+  }
+
+  /// Üye belirtecini doğrular; hesap belirteciyse `null`.
+  Future<Session?> authenticateMember(String token) async {
+    final s = await _session(token);
+    return s?.member == null ? null : s;
   }
 
   Future<void> logout(String token) async {

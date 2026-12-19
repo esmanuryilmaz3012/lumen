@@ -40,6 +40,8 @@ Bu klasör repoya girmez.
 |---|---|---|
 | `GET /health`, `GET /hub-info` | herkes | sürüm, okul, CA parmak izi, roster açık anahtarı |
 | `POST /auth/login` | — | `username`, `password`, `pin` → belirteç (30 gün). Hatalı: 401; 5 hata sonrası: 423 |
+| `POST /activate` | — | öğrenci/veli: `code`, `deviceId` → üye belirteci, imzalı roster kesiti, imzalı olay kesiti. Hatalı: 400; sınır aşımı: 429 (ADR-007) |
+| `GET /me/sync` | üye oturumu | güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
 | `GET /me`, `POST /auth/logout` | oturum | |
 | `POST /admin/teachers` | admin | öğretmen hesabı |
 | `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
@@ -51,6 +53,7 @@ Bu klasör repoya girmez.
 | `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
 
 Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini görmez (KVKK).
+Üye belirteci yalnızca `/me/*` uç noktalarını açar; hesap belirteci `/me/*`'yi açmaz.
 
 Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
 
