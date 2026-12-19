@@ -524,8 +524,8 @@ class HubService {
             e,
             exists: (id) => store.log.contains(id) || okIds.contains(id),
           );
-          final existing = store.log[e.id] ??
-              ok.where((o) => o.id == e.id).firstOrNull;
+          final existing =
+              store.log[e.id] ?? ok.where((o) => o.id == e.id).firstOrNull;
           if (problem != null) {
             rejected.add(RejectedEvent(e.id, problem));
           } else if (existing != null && existing.canonical != e.canonical) {

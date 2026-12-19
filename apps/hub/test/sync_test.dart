@@ -47,8 +47,7 @@ void main() {
     return (s, s == 200 ? HubSyncResponse.fromJson(b) : null);
   }
 
-  test('iki cihaz hub üzerinden birleşir; çakışmada son HLC kazanır',
-      () async {
+  test('iki cihaz hub üzerinden birleşir; çakışmada son HLC kazanır', () async {
     final a = EventWriter(deviceId: 'tablet-a', now: () => 1000);
     final b = EventWriter(deviceId: 'tablet-b', now: () => 2000);
     final fromA = attendance(a, 'ogr-1', 'present');

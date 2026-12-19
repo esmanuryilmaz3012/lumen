@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:lumen_hub/hub.dart';
+import 'package:lumen_hub/src/net/mdns_responder.dart';
 import 'package:lumen_hub/src/pairing_qr.dart';
 import 'package:lumen_hub/src/pki/local_ca.dart' show hubIpAddresses;
 
@@ -32,7 +33,10 @@ Future<void> main(List<String> args) async {
       ..addOption('host', defaultsTo: '0.0.0.0', help: 'Dinlenecek adres')
       ..addOption('https-port', defaultsTo: '8443')
       ..addOption('http-port', defaultsTo: '8080', help: 'CA indirme sayfası')
-      ..addOption('advertise', help: _advertiseHelp),
+      ..addOption('advertise', help: _advertiseHelp)
+      ..addFlag('mdns',
+          defaultsTo: true,
+          help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)'),
   );
   parser.addCommand(
     'pairing',
@@ -169,6 +173,16 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     httpPort: servers.http.port,
     advertise: advertise,
   );
+  final mdns = cmd.flag('mdns')
+      ? await MdnsResponder.start(
+          LumenService.forHub(
+            hub.info,
+            port: servers.https.port,
+            addresses: addresses,
+          ),
+          warn: stderr.writeln,
+        )
+      : null;
   stdout
     ..writeln(renderQr(pairingQrData(pairing)))
     ..writeln(
@@ -179,6 +193,9 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     ..writeln(
         '  CA indirme (HTTP):  ${(pairing['caUrl']! as String).replaceFirst('/ca.pem', '/')}')
     ..writeln('  CA parmak izi:      ${hub.info.caFingerprint}')
+    ..writeln(mdns == null
+        ? '  Yerel ağ duyurusu:  kapalı'
+        : '  Yerel ağ duyurusu:  ${mdns.service.instance}')
     ..writeln('Durdurmak için Ctrl+C.');
 
   final done = Completer<void>();
@@ -190,6 +207,7 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   if (!Platform.isWindows) ProcessSignal.sigterm.watch().listen(stop);
   await done.future;
   stdout.writeln('Kapatılıyor…');
+  await mdns?.close();
   await servers.close();
   exit(0);
 }
