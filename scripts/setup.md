@@ -27,9 +27,15 @@ Windows'ta repoyu kısa bir yola klonlayın (ör. `C:\src\lumen`); çok derin yo
 
 ## Hub'ı yerelde çalıştırma
 ```bash
-dart run apps/hub/bin/lumen_hub.dart          # http://127.0.0.1:8080/health
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data setup
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 ```
-HTTPS ve yerel CA Adım 3'te eklenecek. Hub internet gerektirmez.
+- `setup` okul adını, admin kullanıcısını, şifre ve PIN'i ve anahtar deposu parolasını sorar.
+- `serve` her açılışta parolayı sorar. HTTPS API 8443'te, CA indirme sayfası `http://<ip>:8080/` adresindedir.
+- `hub-data/` `.gitignore`'dadır. Ayrıntılar: `apps/hub/README.md`, ADR-009, ADR-013, ADR-014.
+- Windows `curl` okul CA'sında iptal denetimi yapamaz: `curl --ssl-no-revoke --cacert ca.pem https://127.0.0.1:8443/health`.
+
+Hub internet gerektirmez.
 
 ## Sahte veri
 `scripts/seed-data/` — bkz. oradaki README.
