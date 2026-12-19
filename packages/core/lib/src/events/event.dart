@@ -8,7 +8,8 @@ abstract final class EventTypes {
   /// data: studentId, date (YYYY-MM-DD), status ('present' | 'absent')
   static const attendance = 'attendance';
 
-  /// data: studentId, examId, date, score (0–100), [maxScore]
+  /// data: studentId, examId, date, score (0–maxScore), [maxScore], [title]
+  /// (sınav adı, ADR-018)
   static const examResult = 'exam_result';
 
   /// data: studentId, guardianId?, date, [note] — veli görüşmesi

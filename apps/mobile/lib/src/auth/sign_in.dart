@@ -218,7 +218,9 @@ class AccessService {
       final verifier = _verifier();
       final classIds = <String>[];
       final verifiedRosters = <SignedRoster>[];
+      final names = <String, String>{};
       for (final c in await client.classes(token)) {
+        if (c['name'] case final String name) names[c['id']! as String] = name;
         final signed = await client.roster(token, c['id']! as String);
         final v = await _verifyOrThrow(verifier, signed);
         if (v.canSignIn(id, MemberRole.teacher) == SignInDecision.allowed) {
@@ -241,6 +243,9 @@ class AccessService {
       );
       store.transaction(() {
         verifiedRosters.forEach(store.saveRoster);
+        for (final c in classIds) {
+          if (names[c] case final name?) store.saveClassName(c, name);
+        }
         store
           ..saveAccount(account)
           // Giriş, hub'dan güncel imzalı roster'ı da indirir: bir eşitlemedir.
@@ -538,6 +543,18 @@ class AccessService {
       if (!more && !pendingLeft) break;
     }
     a.classIds = allowed.toList()..sort();
+    // Hub'ın sonradan eklediği sınıfın adı henüz bilinmiyorsa bir kez sorulur.
+    if (allowed.any((c) => store.className(c) == null)) {
+      try {
+        for (final c in await client.classes(token)) {
+          if ((c['id'], c['name']) case (final String id, final String name)) {
+            store.saveClassName(id, name);
+          }
+        }
+      } on Object {
+        // Ad gelmezse sınıf kimliği gösterilir; eşitleme başarılıdır.
+      }
+    }
     store
       ..saveAccount(a)
       // Öğretmeni olmadığı sınıfların verisi bu cihazda kalmaz (ADR-010).
@@ -601,14 +618,42 @@ class AccessService {
 
   // ---------------------------------------------------------- olay yazma
 
-  /// Öğretmenin yeni bir olay kaydetmesi (yoklama, not, görüşme…). Olay
-  /// hub'ın da uyguladığı kurallarla denetlenir, yerelde saklanır ve bir
-  /// sonraki eşitlemede hub'a gider. Çevrimdışı çalışır.
-  Future<Event> recordEvent(
+  /// Birden çok olayı tek işlemde kaydeder ("Tümünü geldi", sınav notları).
+  /// Olaylar aynı yazıcıyla, artan HLC ile üretilir. Biri bile kurala
+  /// uymazsa hiçbiri yazılmaz.
+  Future<List<Event>> recordEvents(
     LocalAccount teacher,
     String classId,
-    String type,
-    Map<String, Object?> data,
+    List<(String type, Map<String, Object?> data)> items,
+  ) async {
+    if (items.isEmpty) return const [];
+    final roster = await _teacherRoster(teacher, classId);
+    final log = store.eventLog(classId);
+    final writer = EventWriter(
+      deviceId: store.deviceId,
+      now: () => _clock().millisecondsSinceEpoch,
+    )..observe(log.events);
+    final events = [
+      for (final (type, data) in items) writer.create(type, data),
+    ];
+    final batchIds = {for (final e in events) e.id};
+    for (final e in events) {
+      final problem = clientEventProblem(
+        roster.roster,
+        e,
+        exists: (id) => log.contains(id) || batchIds.contains(id),
+      );
+      if (problem != null) {
+        throw SignInError(SignInProblem.invalidEvent, problem);
+      }
+    }
+    store.transaction(() => store.addLocalEvents(classId, events));
+    return events;
+  }
+
+  Future<VerifiedRoster> _teacherRoster(
+    LocalAccount teacher,
+    String classId,
   ) async {
     if (teacher.role != MemberRole.teacher ||
         !teacher.classIds.contains(classId)) {
@@ -623,21 +668,18 @@ class AccessService {
       throw SignInError(SignInProblem.rosterInvalid, e);
     }
     _throwUnlessAllowed(roster.canSignIn(teacher.id, MemberRole.teacher));
-    final log = store.eventLog(classId);
-    final writer = EventWriter(
-      deviceId: store.deviceId,
-      now: () => _clock().millisecondsSinceEpoch,
-    )..observe(log.events);
-    final event = writer.create(type, data);
-    final problem = clientEventProblem(
-      roster.roster,
-      event,
-      exists: log.contains,
-    );
-    if (problem != null) throw SignInError(SignInProblem.invalidEvent, problem);
-    store.addLocalEvents(classId, [event]);
-    return event;
+    return roster;
   }
+
+  /// Öğretmenin yeni bir olay kaydetmesi (yoklama, not, görüşme…). Olay
+  /// hub'ın da uyguladığı kurallarla denetlenir, yerelde saklanır ve bir
+  /// sonraki eşitlemede hub'a gider. Çevrimdışı çalışır.
+  Future<Event> recordEvent(
+    LocalAccount teacher,
+    String classId,
+    String type,
+    Map<String, Object?> data,
+  ) async => (await recordEvents(teacher, classId, [(type, data)])).single;
 
   /// İmzayı doğrular; yalnızca yerel sürümden yeniyse kaydeder. Eski sürüm
   /// (geri alma saldırısı) kabul edilmez; geçerli sürüm döner.

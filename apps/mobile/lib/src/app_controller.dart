@@ -18,7 +18,9 @@ class AppController extends ChangeNotifier {
     required this.access,
     HubClientFactory? clientFactory,
     TransferService? transfer,
+    DateTime Function()? now,
   }) : _clientFactory = clientFactory ?? defaultClientFactory,
+       _now = now ?? DateTime.now,
        transfer = transfer ?? TransferService(store);
 
   final LocalStore store;
@@ -27,6 +29,7 @@ class AppController extends ChangeNotifier {
   /// Hub olmadan aktarım: QR ve `.lumen` (ADR-016).
   final TransferService transfer;
   final HubClientFactory _clientFactory;
+  final DateTime Function() _now;
 
   ActiveSession? _session;
   bool? _hubReachable;
@@ -174,6 +177,48 @@ class AppController extends ChangeNotifier {
   void signOut() {
     _session = null;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------- öğretmen verisi
+
+  /// Bugün (yerel takvim günü, UTC gece yarısı).
+  DateTime get today => dayOf(_now());
+
+  /// Sınıfın roster'ı. Yerelde yalnızca imzası doğrulanmış roster saklanır.
+  Roster? roster(String classId) => store.roster(classId)?.roster;
+
+  String className(String classId) => store.className(classId) ?? classId;
+
+  EventLog eventLog(String classId) => store.eventLog(classId);
+
+  int pendingCount(String classId) => store.pendingEvents(classId).length;
+
+  List<RosterMember> students(String classId) => [
+    for (final m in roster(classId)?.members ?? const <RosterMember>[])
+      if (m.role == MemberRole.student) m,
+  ]..sort((a, b) => a.displayName.compareTo(b.displayName));
+
+  /// Sınıfın Öğrenci Risk Durumu, en riskli öğrenci önce. Dönem bugüne göre
+  /// seçilir (ADR-018).
+  List<StudentRiskStatus> classRisk(String classId) {
+    final asOf = today;
+    return evaluateClass(
+      eventLog(classId),
+      [for (final s in students(classId)) s.id],
+      term: termFor(asOf),
+      asOf: asOf,
+    );
+  }
+
+  /// Açık öğretmen oturumuyla olay yazar (çevrimdışı çalışır). Hepsi ya
+  /// yazılır ya hiçbiri.
+  Future<List<Event>> record(
+    String classId,
+    List<(String type, Map<String, Object?> data)> items,
+  ) async {
+    final events = await access.recordEvents(_session!.account, classId, items);
+    notifyListeners();
+    return events;
   }
 
   // ------------------------------------------------------------ eşitleme

@@ -99,6 +99,9 @@ zorlar: giriş kontrolü yalnızca imzası doğrulanmış `VerifiedRoster` nesne
 
 Girdiler yalnızca üç parametredir: devamsızlık, sınav ortalaması, veli görüşme sayısı (ADR-008).
 Her öğrenci için bir **Öğrenci Risk Durumu** üretilir: üç ayrı ışık, genel ışık, skor ve açıklama anahtarları.
+Ekranda gerçek bir trafik ışığı olarak çizilir: yalnızca bulunulan rengin lambası yanar, altında renk
+kelimesi ve değer yazar. Öğretmen, veli ve müdür aynı bileşeni (`packages/lumen_ui`) görür; dönem
+tarihleri MEB takvimi varsayımıyla `termFor` ile seçilir (ADR-018).
 
 ## 6. Yapay zeka katmanları
 

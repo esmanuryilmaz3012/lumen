@@ -198,6 +198,50 @@ abstract final class I18nKeys {
   static const transferNotTeacher = 'transfer.notTeacher';
   static const transferNoCommonClass = 'transfer.noCommonClass';
   static const transferInvalid = 'transfer.invalid';
+
+  // Öğretmen ekranları (Adım 6, ADR-018)
+  static const riskOverall = 'risk.overall';
+  static const riskValueNoData = 'risk.value.noData';
+  static const riskValueAbsence = 'risk.value.absence';
+  static const riskValueExam = 'risk.value.exam';
+  static const riskValueMeeting = 'risk.value.meeting';
+  static const commonDelete = 'common.delete';
+  static const commonSaved = 'common.saved';
+  static const commonEmpty = 'common.empty';
+  static const teacherClasses = 'teacher.classes';
+  static const teacherStudentCount = 'teacher.studentCount';
+  static const teacherClassRisk = 'teacher.classRisk';
+  static const teacherNoStudents = 'teacher.noStudents';
+  static const teacherPending = 'teacher.pending';
+  static const teacherAttendance = 'teacher.attendance';
+  static const teacherExams = 'teacher.exams';
+  static const attendanceDate = 'attendance.date';
+  static const attendancePresent = 'attendance.present';
+  static const attendanceAbsent = 'attendance.absent';
+  static const attendanceUnmarked = 'attendance.unmarked';
+  static const attendanceMarked = 'attendance.marked';
+  static const attendanceAllPresent = 'attendance.allPresent';
+  static const attendanceCopyLastWeek = 'attendance.copyLastWeek';
+  static const attendanceLastWeekEmpty = 'attendance.lastWeekEmpty';
+  static const attendanceNothingToSave = 'attendance.nothingToSave';
+  static const examNew = 'exam.new';
+  static const examTitle = 'exam.title';
+  static const examMaxScore = 'exam.maxScore';
+  static const examNone = 'exam.none';
+  static const examUntitled = 'exam.untitled';
+  static const examEntries = 'exam.entries';
+  static const examScoreInvalid = 'exam.scoreInvalid';
+  static const examTitleRequired = 'exam.titleRequired';
+  static const examMaxInvalid = 'exam.maxInvalid';
+  static const profileAttendance = 'profile.attendance';
+  static const profileExams = 'profile.exams';
+  static const profileMeetings = 'profile.meetings';
+  static const meetingAdd = 'meeting.add';
+  static const meetingGuardian = 'meeting.guardian';
+  static const meetingNoGuardian = 'meeting.noGuardian';
+  static const meetingNote = 'meeting.note';
+  static const meetingNoteHint = 'meeting.noteHint';
+  static const meetingDeleteConfirm = 'meeting.deleteConfirm';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -410,6 +454,48 @@ const Map<String, String> _coreTr = {
   'transfer.notTeacher': 'Gönderen bu sınıfın öğretmeni değil.',
   'transfer.noCommonClass': 'Bu telefonla ortak sınıf yok.',
   'transfer.invalid': 'Veri okunamadı. Yeniden deneyin.',
+  'risk.overall': 'Genel durum',
+  'risk.value.noData': 'VERİ YOK',
+  'risk.value.absence': '{days} gün',
+  'risk.value.exam': 'ort. {avg}',
+  'risk.value.meeting': '{count} görüşme',
+  'common.delete': 'Sil',
+  'common.saved': 'Kaydedildi. Sonraki eşitlemede hub\'a gider.',
+  'common.empty': 'Kayıt yok.',
+  'teacher.classes': 'Sınıflarım',
+  'teacher.studentCount': '{count} öğrenci',
+  'teacher.classRisk': '{red} kırmızı · {yellow} sarı',
+  'teacher.noStudents': 'Bu sınıfta henüz öğrenci yok.',
+  'teacher.pending': '{count} kayıt eşitlenmeyi bekliyor',
+  'teacher.attendance': 'Yoklama',
+  'teacher.exams': 'Sınavlar',
+  'attendance.date': 'Tarih: {date}',
+  'attendance.present': 'Geldi',
+  'attendance.absent': 'Gelmedi',
+  'attendance.unmarked': 'İşaretlenmedi',
+  'attendance.marked': '{done}/{total} işaretlendi',
+  'attendance.allPresent': 'Tümünü geldi',
+  'attendance.copyLastWeek': 'Geçen haftadan kopyala',
+  'attendance.lastWeekEmpty': 'Geçen hafta bu gün için kayıt yok.',
+  'attendance.nothingToSave': 'Kaydedilecek değişiklik yok.',
+  'exam.new': 'Yeni sınav',
+  'exam.title': 'Sınav adı',
+  'exam.maxScore': 'En yüksek puan',
+  'exam.none': 'Henüz sınav girilmedi.',
+  'exam.untitled': 'Sınav ({date})',
+  'exam.entries': '{count} not · en yüksek {max}',
+  'exam.scoreInvalid': 'Not 0 ile {max} arasında olmalı.',
+  'exam.titleRequired': 'Sınav adını yazın.',
+  'exam.maxInvalid': 'En yüksek puan 0\'dan büyük olmalı.',
+  'profile.attendance': 'Son yoklamalar',
+  'profile.exams': 'Sınav notları',
+  'profile.meetings': 'Veli görüşmeleri',
+  'meeting.add': 'Görüşme ekle',
+  'meeting.guardian': 'Veli',
+  'meeting.noGuardian': 'Veli seçilmedi',
+  'meeting.note': 'Kısa not (isteğe bağlı)',
+  'meeting.noteHint': 'Sağlık, aile durumu gibi hassas bilgi yazmayın.',
+  'meeting.deleteConfirm': 'Bu görüşme silinsin mi?',
 };
 
 const Map<String, String> _coreAr = {
@@ -608,6 +694,48 @@ const Map<String, String> _coreAr = {
   'transfer.notTeacher': 'المرسل ليس معلم هذا الصف.',
   'transfer.noCommonClass': 'لا يوجد صف مشترك مع هذا الهاتف.',
   'transfer.invalid': 'تعذرت قراءة البيانات. حاول مرة أخرى.',
+  'risk.overall': 'الحالة العامة',
+  'risk.value.noData': 'لا بيانات',
+  'risk.value.absence': '{days} يوم',
+  'risk.value.exam': 'المتوسط {avg}',
+  'risk.value.meeting': '{count} لقاء',
+  'common.delete': 'حذف',
+  'common.saved': 'تم الحفظ. سيُرسَل إلى الخادم في المزامنة القادمة.',
+  'common.empty': 'لا توجد سجلات.',
+  'teacher.classes': 'صفوفي',
+  'teacher.studentCount': '{count} طالب',
+  'teacher.classRisk': '{red} أحمر · {yellow} أصفر',
+  'teacher.noStudents': 'لا يوجد طلاب في هذا الصف بعد.',
+  'teacher.pending': '{count} سجل بانتظار المزامنة',
+  'teacher.attendance': 'الحضور',
+  'teacher.exams': 'الاختبارات',
+  'attendance.date': 'التاريخ: {date}',
+  'attendance.present': 'حاضر',
+  'attendance.absent': 'غائب',
+  'attendance.unmarked': 'لم يُسجَّل',
+  'attendance.marked': 'سُجِّل {done} من {total}',
+  'attendance.allPresent': 'الجميع حاضر',
+  'attendance.copyLastWeek': 'نسخ من الأسبوع الماضي',
+  'attendance.lastWeekEmpty': 'لا توجد سجلات لهذا اليوم في الأسبوع الماضي.',
+  'attendance.nothingToSave': 'لا توجد تغييرات للحفظ.',
+  'exam.new': 'اختبار جديد',
+  'exam.title': 'اسم الاختبار',
+  'exam.maxScore': 'الدرجة القصوى',
+  'exam.none': 'لم يُدخَل أي اختبار بعد.',
+  'exam.untitled': 'اختبار ({date})',
+  'exam.entries': '{count} درجة · القصوى {max}',
+  'exam.scoreInvalid': 'يجب أن تكون الدرجة بين 0 و{max}.',
+  'exam.titleRequired': 'اكتب اسم الاختبار.',
+  'exam.maxInvalid': 'يجب أن تكون الدرجة القصوى أكبر من 0.',
+  'profile.attendance': 'آخر سجلات الحضور',
+  'profile.exams': 'درجات الاختبارات',
+  'profile.meetings': 'لقاءات وليّ الأمر',
+  'meeting.add': 'إضافة لقاء',
+  'meeting.guardian': 'وليّ الأمر',
+  'meeting.noGuardian': 'لم يُحدَّد وليّ الأمر',
+  'meeting.note': 'ملاحظة قصيرة (اختياري)',
+  'meeting.noteHint': 'لا تكتب معلومات حساسة مثل الصحة أو الوضع العائلي.',
+  'meeting.deleteConfirm': 'هل تريد حذف هذا اللقاء؟',
 };
 
 const Map<String, String> _coreEn = {
@@ -813,4 +941,47 @@ const Map<String, String> _coreEn = {
   'transfer.notTeacher': 'The sender is not a teacher of this class.',
   'transfer.noCommonClass': 'No class in common with this phone.',
   'transfer.invalid': 'Could not read the data. Please try again.',
+  'risk.overall': 'Overall',
+  'risk.value.noData': 'NO DATA',
+  'risk.value.absence': '{days} days',
+  'risk.value.exam': 'avg. {avg}',
+  'risk.value.meeting': '{count} meetings',
+  'common.delete': 'Delete',
+  'common.saved': 'Saved. It goes to the hub at the next sync.',
+  'common.empty': 'No records.',
+  'teacher.classes': 'My classes',
+  'teacher.studentCount': '{count} students',
+  'teacher.classRisk': '{red} red · {yellow} yellow',
+  'teacher.noStudents': 'No students in this class yet.',
+  'teacher.pending': '{count} records waiting to sync',
+  'teacher.attendance': 'Attendance',
+  'teacher.exams': 'Exams',
+  'attendance.date': 'Date: {date}',
+  'attendance.present': 'Present',
+  'attendance.absent': 'Absent',
+  'attendance.unmarked': 'Not marked',
+  'attendance.marked': '{done}/{total} marked',
+  'attendance.allPresent': 'Mark all present',
+  'attendance.copyLastWeek': 'Copy from last week',
+  'attendance.lastWeekEmpty': 'No records for this day last week.',
+  'attendance.nothingToSave': 'No changes to save.',
+  'exam.new': 'New exam',
+  'exam.title': 'Exam name',
+  'exam.maxScore': 'Maximum score',
+  'exam.none': 'No exams entered yet.',
+  'exam.untitled': 'Exam ({date})',
+  'exam.entries': '{count} scores · max {max}',
+  'exam.scoreInvalid': 'Score must be between 0 and {max}.',
+  'exam.titleRequired': 'Enter the exam name.',
+  'exam.maxInvalid': 'Maximum score must be greater than 0.',
+  'profile.attendance': 'Recent attendance',
+  'profile.exams': 'Exam scores',
+  'profile.meetings': 'Guardian meetings',
+  'meeting.add': 'Add meeting',
+  'meeting.guardian': 'Guardian',
+  'meeting.noGuardian': 'No guardian selected',
+  'meeting.note': 'Short note (optional)',
+  'meeting.noteHint':
+      'Do not write sensitive details such as health or family situation.',
+  'meeting.deleteConfirm': 'Delete this meeting?',
 };

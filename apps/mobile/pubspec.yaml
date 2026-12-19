@@ -20,6 +20,8 @@ dependencies:
   material_ui: ^1.14.0
   lumen_core:
     path: ../../packages/core
+  lumen_ui:
+    path: ../../packages/lumen_ui
   mobile_scanner: ^7.5.1
   path_provider: ^2.1.7
   # SQLite'ı kendisi paketler. Kök pubspec'teki hooks.user_defines ile
