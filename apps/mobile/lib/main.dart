@@ -15,6 +15,11 @@ Future<void> main() async {
   final store = LocalStore(db);
   final controller = AppController(store: store, access: AccessService(store));
   runApp(LumenApp(controller: controller));
-  // Açılışta hub'a ulaşılabiliyor mu bakılır; ağ yoksa uygulama yine çalışır.
-  await controller.checkHub();
+  // Hub'a ulaşılabiliyor mu, uygulama ön plandayken düzenli bakılır; ağ
+  // yoksa uygulama yine çalışır, yalnızca kart "Hub bağlı değil" der.
+  controller.startHubWatch();
+  AppLifecycleListener(
+    onResume: controller.startHubWatch,
+    onHide: controller.stopHubWatch,
+  );
 }

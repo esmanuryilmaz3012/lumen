@@ -82,6 +82,14 @@ void main() {
     );
   });
 
+  test('sağdan sola dilde parametre yön yalıtımına alınır', () {
+    final ar = translate(I18nKeys.roleClass, 'ar', params: {'name': '3-A'});
+    expect(ar, contains('\u20683-A\u2069'));
+    // Soldan sağa dillerde metin olduğu gibi kalır.
+    final tr = translate(I18nKeys.roleClass, 'tr', params: {'name': '3-A'});
+    expect(tr, 'Sınıf: 3-A');
+  });
+
   test('skor biçimi dile göre', () {
     expect(formatScore(4, 3, 'tr'), '1,33');
     expect(formatScore(4, 3, 'en'), '1.33');

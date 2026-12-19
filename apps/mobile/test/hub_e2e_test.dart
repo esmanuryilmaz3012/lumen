@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_core/lumen_core.dart';
+import 'package:lumen_mobile/src/app_controller.dart';
 import 'package:lumen_mobile/src/auth/local_auth.dart';
 import 'package:lumen_mobile/src/auth/sign_in.dart';
 import 'package:lumen_mobile/src/hub/pairing.dart';
@@ -35,6 +36,23 @@ void main() {
 
   /// Hub kapalıyken (ağ yok) çalışan PIN girişi.
   Future<void> offline() => hub.servers.close();
+
+  test('ağ durumu: hub kapanınca kendiliğinden "bağlı değil" olur', () async {
+    final app = AppController(store: dev.store, access: dev.access);
+    addTearDown(app.dispose);
+    await app.checkHub();
+    expect(app.hubReachable, isTrue);
+
+    var notified = 0;
+    app.addListener(() => notified++);
+    await app.checkHub(); // değişiklik yok → ekran boşuna yenilenmez
+    expect(notified, 0);
+
+    await offline();
+    await app.checkHub();
+    expect(app.hubReachable, isFalse);
+    expect(notified, 1);
+  });
 
   test(
     'öğretmen: ilk giriş hub ile, sonrası çevrimdışı yalnızca PIN',

@@ -2,6 +2,8 @@
 /// Bağımlılık az kalsın diye `ChangeNotifier` kullanılır (ADR-015).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:lumen_core/lumen_core.dart';
 
@@ -42,6 +44,9 @@ class AppController extends ChangeNotifier {
   DateTime? get lastSync => store.lastSync;
   bool get syncing => _syncing;
 
+  bool _checking = false;
+  Timer? _watch;
+
   Future<void> checkHub() async {
     final p = store.pairing;
     if (p == null) {
@@ -49,16 +54,43 @@ class AppController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (_checking) return;
+    _checking = true;
     final client = _clientFactory(p);
+    bool reachable;
     try {
       await client.hubInfo();
-      _hubReachable = true;
+      reachable = true;
     } on Object {
-      _hubReachable = false;
+      reachable = false;
     } finally {
       client.close();
+      _checking = false;
     }
-    notifyListeners();
+    if (reachable != _hubReachable) {
+      _hubReachable = reachable;
+      notifyListeners();
+    }
+  }
+
+  /// Ağ durumu kartı yalnızca açılışta ve eşitlemede değil, uygulama açıkken
+  /// de güncel kalsın diye hub [every] aralıkla yoklanır. Uygulama arka plana
+  /// geçince [stopHubWatch] ile durdurulur; pil ve ağ boşa harcanmaz.
+  void startHubWatch({Duration every = const Duration(seconds: 15)}) {
+    _watch?.cancel();
+    _watch = Timer.periodic(every, (_) => checkHub());
+    unawaited(checkHub());
+  }
+
+  void stopHubWatch() {
+    _watch?.cancel();
+    _watch = null;
+  }
+
+  @override
+  void dispose() {
+    stopHubWatch();
+    super.dispose();
   }
 
   /// Eşleşir ama kaydetmez: başka bir okulun hub'ıysa önce kullanıcıya

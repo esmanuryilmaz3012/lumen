@@ -68,18 +68,28 @@ AppLocale localeFor(String? code) {
   return defaultLocale;
 }
 
+/// Unicode "ilk güçlü yön yalıtımı" (FSI) ve kapanışı (PDI).
+const String _fsi = '\u2068';
+const String _pdi = '\u2069';
+
 /// Anahtarı çevirir. Sıra: istenen dil → Türkçe → anahtarın kendisi.
 /// Böylece ekran hiçbir zaman boş kalmaz (§4).
+///
+/// Sağdan sola dillerde parametreler yön yalıtımına alınır: Arapça metnin
+/// içindeki "3-A" gibi Latin bir sınıf adı, çevresindeki yazının yönüne
+/// kapılıp "A-3" diye görünmez.
 String translate(
   String key,
   String localeCode, {
   Map<String, Object> params = const {},
 }) {
-  final code = localeFor(localeCode).code;
-  var text =
-      translations[code]?[key] ?? translations[defaultLocale.code]?[key] ?? key;
+  final locale = localeFor(localeCode);
+  var text = translations[locale.code]?[key] ??
+      translations[defaultLocale.code]?[key] ??
+      key;
   params.forEach((name, value) {
-    text = text.replaceAll('{$name}', value.toString());
+    final v = value.toString();
+    text = text.replaceAll('{$name}', locale.isRtl ? '$_fsi$v$_pdi' : v);
   });
   return text;
 }

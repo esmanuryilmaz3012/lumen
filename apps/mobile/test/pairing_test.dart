@@ -104,7 +104,13 @@ void main() {
     });
 
     test('ulaşılamayan hub', () async {
-      final code = PairingCode.manual('127.0.0.1:1', '00' * 32);
+      // İki adres de kapalı porta gider: makinede 8080'de çalışan başka bir
+      // hub (ör. demo) testi etkilemesin.
+      final code = PairingCode(
+        url: Uri.parse('https://127.0.0.1:1'),
+        caUrl: Uri.parse('http://127.0.0.1:1/ca.pem'),
+        caFingerprint: normalizeFingerprint('00' * 32),
+      );
       expect(
         () => pairWithHub(code, timeout: const Duration(seconds: 2)),
         throwsA(

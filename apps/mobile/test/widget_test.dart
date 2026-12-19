@@ -3,6 +3,7 @@ import 'package:lumen_core/lumen_core.dart';
 import 'package:lumen_mobile/src/app.dart';
 import 'package:lumen_mobile/src/app_controller.dart';
 import 'package:lumen_mobile/src/storage/local_store.dart';
+import 'package:lumen_mobile/src/ui/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -61,6 +62,11 @@ void main() {
       TextDirection.rtl,
     );
     expect(dev.store.language, 'ar');
+  });
+
+  test('Arapça tarih rakamları Latin rakamlarına çekilir', () {
+    expect(latinDigits('١٩ ديسمبر ٢٠٢٦ 7:35'), '19 ديسمبر 2026 7:35');
+    expect(latinDigits('19.12.2026'), '19.12.2026');
   });
 
   testWidgets('dil seçimi yeniden açılışta korunur', (tester) async {

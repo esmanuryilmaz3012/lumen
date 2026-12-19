@@ -39,23 +39,42 @@ Yalnızca komut satırı araçları yeterlidir (≈ 4–6 GB):
    $a = "$env:USERPROFILE\Android\Sdk\cmdline-tools\latest\bin\android.exe"
    & $a --sdk="$env:USERPROFILE\Android\Sdk" sdk install platform-tools "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" emulator "system-images;android-36;google_apis;x86_64"
    ```
-   `JAVA_HOME` bir JDK'yı (17 veya üstü) göstermelidir.
+   `android.exe` kendi Java'sıyla gelir; Gradle derlemesi ise `JAVA_HOME` ister (aşağıda).
 3. Lisansların Flutter tarafından da görüldüğünü doğrulayın:
    ```powershell
    flutter doctor --android-licenses
    ```
-4. Flutter'a SDK yerini gösterin ve denetleyin:
+4. **Boşluksuz yollar.** Kullanıcı klasörünüzün adında boşluk varsa (ör. `C:\Users\Ad Soyad`)
+   Flutter Android SDK'yı reddeder. SDK'ya ve JDK'ya boşluksuz birer bağlantı (junction) açın.
+   JDK, Android Studio veya IntelliJ'nin indirdiği klasör olabilir (`%USERPROFILE%\.jdks\...`);
+   `bin\java.exe` içeren **klasörü** gösterin, yanındaki `.intellij` dosyasını değil:
    ```powershell
-   flutter config --android-sdk "$env:USERPROFILE\Android\Sdk"
+   New-Item -ItemType Directory -Force C:\Android
+   cmd /c mklink /J C:\Android\Sdk "%USERPROFILE%\Android\Sdk"
+   cmd /c mklink /J C:\Android\jdk "%USERPROFILE%\.jdks\openjdk-25"
+   ```
+5. Flutter'a yerleri gösterin ve denetleyin. Gradle'ı çalıştıran her terminalde de aynı
+   değişkenler tanımlı olmalı:
+   ```powershell
+   flutter config --android-sdk C:\Android\Sdk --jdk-dir C:\Android\jdk
+   $env:ANDROID_HOME = "C:\Android\Sdk"; $env:JAVA_HOME = "C:\Android\jdk"
    flutter doctor
    ```
-5. Emülatör (isteğe bağlı):
+6. Emülatör (isteğe bağlı):
    ```powershell
-   & "$env:USERPROFILE\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat" create avd -n lumen -k "system-images;android-36;google_apis;x86_64"
-   flutter emulators --launch lumen
+   & C:\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat create avd -n lumen -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+   & C:\Android\Sdk\emulator\emulator.exe -avd lumen
    ```
-   Emülatörden bilgisayardaki hub'a `10.0.2.2` adresiyle ulaşılır. "Okul kurulumu (Hub)" →
-   "Elle gir": adres `10.0.2.2`, parmak izi `lumen_hub pairing` çıktısındaki `caFingerprint`.
+   Emülatörü bilgisayardaki hub'a bağlamak için portları `adb reverse` ile aktarın ve
+   `127.0.0.1` adresini kullanın:
+   ```powershell
+   & C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8443 tcp:8443
+   & C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8080 tcp:8080
+   ```
+   "Okul kurulumu (Hub)" → "Elle gir": adres `127.0.0.1`, parmak izi `lumen_hub pairing`
+   çıktısındaki `caFingerprint`. Emülatörün `10.0.2.2` adresi **çalışmaz**: hub sertifikası
+   yalnızca hub'ın kendi adlarını (127.0.0.1, localhost ve LAN IP'leri) içerir, uygulama da başka
+   adla sunulan sertifikayı reddeder. Bu, araya girme saldırısına karşı korumanın ta kendisidir.
 
 ## Mobil uygulamayı çalıştırma
 ```bash
@@ -63,6 +82,15 @@ cd apps/mobile
 flutter run            # bağlı telefon veya emülatör
 flutter build apk --debug
 ```
+
+Windows'ta repo uzun bir yoldaysa APK derlemesi `native_assets` klasöründe `MAX_PATH` sınırına
+takılabilir (`subst` de yardımcı olmaz; Gradle gerçek yolu çözer). Derlemeyi kısa bir yoldaki
+çalışma ağacından yapın:
+```powershell
+git worktree add --detach C:\lw HEAD
+cd C:\lw; flutter pub get; cd apps\mobile; flutter build apk --debug
+```
+İş bitince `git worktree remove C:\lw` ile kaldırın.
 
 ## Hub'ı yerelde çalıştırma
 ```bash

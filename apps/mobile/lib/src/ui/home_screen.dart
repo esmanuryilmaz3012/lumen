@@ -153,5 +153,17 @@ class NetworkStatus extends StatelessWidget {
 
 String _formatDate(BuildContext context, DateTime t) {
   final l = MaterialLocalizations.of(context);
-  return '${l.formatShortDate(t)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
+  return latinDigits(
+    '${l.formatShortDate(t)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(t))}',
+  );
 }
+
+/// Arap-Hint rakamlarını (٠–٩) Latin rakamlarına çevirir.
+///
+/// Flutter'ın Arapça tarihi Arap-Hint, saati Latin rakamla yazar; ekranda
+/// "١٩ ديسمبر ٢٠٢٦ 7:35" gibi karışık görünür. Uygulamadaki öteki sayılar
+/// (puan, sınıf adı) Latin rakamlı olduğundan hepsi aynı rakamlara çekilir.
+String latinDigits(String s) => s.replaceAllMapped(
+  RegExp('[\u0660-\u0669]'),
+  (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x0660 + 0x30),
+);
