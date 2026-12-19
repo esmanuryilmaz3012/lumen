@@ -69,6 +69,58 @@ abstract final class I18nKeys {
   // Giriş (§3)
   static const authNotInRoster = 'auth.notInRoster';
   static const authSmsOnly = 'auth.smsOnly';
+
+  // Mobil ekranlar (Adım 4)
+  static const appDescription = 'app.description';
+  static const chooseLanguage = 'home.chooseLanguage';
+  static const syncNeedsHub = 'home.syncNeedsHub';
+  static const syncDone = 'home.syncDone';
+  static const syncFailed = 'home.syncFailed';
+  static const hubTitle = 'hub.title';
+  static const hubScanQr = 'hub.scanQr';
+  static const hubManual = 'hub.manual';
+  static const hubAddress = 'hub.address';
+  static const hubFingerprint = 'hub.fingerprint';
+  static const hubConnect = 'hub.connect';
+  static const hubPaired = 'hub.paired';
+  static const hubFingerprintMismatch = 'hub.fingerprintMismatch';
+  static const hubUnreachable = 'hub.unreachable';
+  static const hubInvalidQr = 'hub.invalidQr';
+  static const hubNotPaired = 'hub.notPaired';
+  static const authUsername = 'auth.username';
+  static const authPassword = 'auth.password';
+  static const authPin = 'auth.pin';
+  static const authNewPin = 'auth.newPin';
+  static const authRepeatPin = 'auth.repeatPin';
+  static const authSignIn = 'auth.signIn';
+  static const authSignOut = 'auth.signOut';
+  static const authInvalidCredentials = 'auth.invalidCredentials';
+  static const authWrongPin = 'auth.wrongPin';
+  static const authLocked = 'auth.locked';
+  static const authPinMismatch = 'auth.pinMismatch';
+  static const authPinRule = 'auth.pinRule';
+  static const authInviteCode = 'auth.inviteCode';
+  static const authActivate = 'auth.activate';
+  static const authInviteInvalid = 'auth.inviteInvalid';
+  static const authTooManyAttempts = 'auth.tooManyAttempts';
+  static const authNeedsHub = 'auth.needsHub';
+  static const authNoAccount = 'auth.noAccount';
+  static const authHaveInvite = 'auth.haveInvite';
+  static const authOtherTeacher = 'auth.otherTeacher';
+  static const authChooseAccount = 'auth.chooseAccount';
+  static const authTokenExpiring = 'auth.tokenExpiring';
+  static const authTokenExpired = 'auth.tokenExpired';
+  static const authRemoved = 'auth.removed';
+  static const kvkkTitle = 'kvkk.title';
+  static const kvkkNotice = 'kvkk.notice';
+  static const kvkkAccept = 'kvkk.accept';
+  static const roleClass = 'role.class';
+  static const rolePlaceholder = 'role.placeholder';
+  static const commonCancel = 'common.cancel';
+  static const commonContinue = 'common.continue';
+  static const hubScanHint = 'hub.scanHint';
+  static const hubReplaceWarning = 'hub.replaceWarning';
+  static const kvkkMustAccept = 'kvkk.mustAccept';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -125,6 +177,67 @@ const Map<String, Map<String, String>> translations = {
     'sms.noConsent': 'Veli rızası olmadan SMS kuyruğuna eklenemez.',
     'auth.notInRoster': 'Bu kişi sınıf listesinde yok; giriş yapılamaz.',
     'auth.smsOnly': 'Bu veli yalnızca SMS ile bilgilendirilir.',
+    'app.description':
+        'Okulda, internet olmadan çalışan öğrenci takip ve destek uygulaması.',
+    'home.chooseLanguage': 'Dil seçin',
+    'home.syncNeedsHub': 'Eşitlemek için önce okul hub\'ına bağlanın.',
+    'home.syncDone': 'Eşitlendi',
+    'home.syncFailed': 'Eşitleme yapılamadı; hub\'a ulaşılamıyor.',
+    'hub.title': 'Okul hub\'ına bağlan',
+    'hub.scanQr': 'QR kodu tara',
+    'hub.manual': 'Elle gir',
+    'hub.address': 'Hub adresi (ör. 192.168.1.20)',
+    'hub.fingerprint': 'Sertifika parmak izi',
+    'hub.connect': 'Bağlan',
+    'hub.paired': 'Bağlandı: {school}',
+    'hub.fingerprintMismatch':
+        'Parmak izi tutmuyor. Bu hub\'a güvenmeyin ve öğretmeninize haber verin.',
+    'hub.unreachable':
+        'Hub\'a ulaşılamadı. Okulun Wi-Fi ağında olduğunuzdan emin olun.',
+    'hub.invalidQr': 'Bu QR kod bir Lumen hub kodu değil.',
+    'hub.notPaired': 'Önce okul hub\'ına bağlanın.',
+    'auth.username': 'Kullanıcı adı',
+    'auth.password': 'Şifre',
+    'auth.pin': 'PIN',
+    'auth.newPin': 'Yeni PIN (4–6 rakam)',
+    'auth.repeatPin': 'PIN\'i tekrar girin',
+    'auth.signIn': 'Giriş yap',
+    'auth.signOut': 'Çıkış yap',
+    'auth.invalidCredentials': 'Kullanıcı adı, şifre veya PIN hatalı.',
+    'auth.wrongPin': 'PIN hatalı. Kalan deneme: {left}',
+    'auth.locked':
+        'Çok fazla hatalı deneme. {minutes} dakika sonra tekrar deneyin.',
+    'auth.pinMismatch': 'PIN\'ler eşleşmedi.',
+    'auth.pinRule': 'PIN 4–6 rakam olmalı.',
+    'auth.inviteCode': 'Davet kodu (6 rakam)',
+    'auth.activate': 'Etkinleştir',
+    'auth.inviteInvalid':
+        'Davet kodu geçersiz, kullanılmış veya süresi dolmuş.',
+    'auth.tooManyAttempts':
+        'Çok fazla hatalı deneme. Birkaç dakika sonra tekrar deneyin.',
+    'auth.needsHub': 'İlk giriş için okul hub\'ına bağlı olmalısınız.',
+    'auth.noAccount': 'Bu cihazda kayıtlı hesap yok.',
+    'auth.haveInvite': 'Davet kodum var',
+    'auth.otherTeacher': 'Başka öğretmen hesabıyla giriş',
+    'auth.chooseAccount': 'Hesap seçin',
+    'auth.tokenExpiring':
+        'Oturumunuz {days} gün içinde bitecek. Okul ağındayken yeniden giriş yapın.',
+    'auth.tokenExpired':
+        'Oturum süresi doldu: eşitleme için yeniden giriş gerekli. Uygulamayı kullanmaya devam edebilirsiniz.',
+    'auth.removed':
+        'Bu kişi sınıf listesinden çıkarıldı; bu cihazdaki verisi silindi.',
+    'kvkk.title': 'Kişisel verilerin korunması',
+    'kvkk.notice':
+        'Lumen; devamsızlık, sınav ve veli görüşmesi bilgilerini yalnızca öğrencinin eğitimini desteklemek için okul içinde işler. Veriler okul bilgisayarında ve bu cihazda şifreli saklanır, internete gönderilmez. Bilgilerinizi görme, düzeltme ve silinmesini isteme hakkınız vardır; bunun için okulunuza başvurun.',
+    'kvkk.accept': 'Okudum, anladım',
+    'role.class': 'Sınıf: {name}',
+    'role.placeholder': 'Bu bölümün ekranları sonraki sürümde gelecek.',
+    'common.cancel': 'Vazgeç',
+    'common.continue': 'Devam',
+    'hub.scanHint': 'Hub bilgisayarının ekranındaki QR kodu kameraya gösterin.',
+    'hub.replaceWarning':
+        'Bu cihaz başka bir okulun hub\'ına bağlı. Devam ederseniz bu cihazdaki hesaplar silinir.',
+    'kvkk.mustAccept': 'Devam etmek için aydınlatma metnini onaylayın.',
   },
   'ar': {
     'app.title': 'لومن',
@@ -181,6 +294,65 @@ const Map<String, Map<String, String>> translations = {
     'auth.notInRoster':
         'هذا الشخص غير مدرج في قائمة الصف؛ لا يمكن تسجيل الدخول.',
     'auth.smsOnly': 'يتم إبلاغ وليّ الأمر هذا عبر الرسائل القصيرة فقط.',
+    'app.description':
+        'تطبيق لمتابعة الطلاب ودعمهم يعمل داخل المدرسة دون إنترنت.',
+    'home.chooseLanguage': 'اختر اللغة',
+    'home.syncNeedsHub': 'للمزامنة، اتصل أولاً بخادم المدرسة.',
+    'home.syncDone': 'تمت المزامنة',
+    'home.syncFailed': 'تعذّرت المزامنة؛ لا يمكن الوصول إلى الخادم.',
+    'hub.title': 'الاتصال بخادم المدرسة',
+    'hub.scanQr': 'امسح رمز QR',
+    'hub.manual': 'إدخال يدوي',
+    'hub.address': 'عنوان الخادم (مثل 192.168.1.20)',
+    'hub.fingerprint': 'بصمة الشهادة',
+    'hub.connect': 'اتصال',
+    'hub.paired': 'تم الاتصال: {school}',
+    'hub.fingerprintMismatch':
+        'البصمة غير مطابقة. لا تثق بهذا الخادم وأبلغ معلمك.',
+    'hub.unreachable':
+        'تعذّر الوصول إلى الخادم. تأكد من اتصالك بشبكة Wi-Fi الخاصة بالمدرسة.',
+    'hub.invalidQr': 'رمز QR هذا ليس رمز خادم Lumen.',
+    'hub.notPaired': 'اتصل أولاً بخادم المدرسة.',
+    'auth.username': 'اسم المستخدم',
+    'auth.password': 'كلمة المرور',
+    'auth.pin': 'رمز PIN',
+    'auth.newPin': 'رمز PIN جديد (4–6 أرقام)',
+    'auth.repeatPin': 'أعد إدخال رمز PIN',
+    'auth.signIn': 'تسجيل الدخول',
+    'auth.signOut': 'تسجيل الخروج',
+    'auth.invalidCredentials':
+        'اسم المستخدم أو كلمة المرور أو رمز PIN غير صحيح.',
+    'auth.wrongPin': 'رمز PIN غير صحيح. المحاولات المتبقية: {left}',
+    'auth.locked': 'محاولات خاطئة كثيرة. حاول مرة أخرى بعد {minutes} دقائق.',
+    'auth.pinMismatch': 'رمزا PIN غير متطابقين.',
+    'auth.pinRule': 'يجب أن يتكون رمز PIN من 4–6 أرقام.',
+    'auth.inviteCode': 'رمز الدعوة (6 أرقام)',
+    'auth.activate': 'تفعيل',
+    'auth.inviteInvalid': 'رمز الدعوة غير صالح أو مستخدم أو منتهي الصلاحية.',
+    'auth.tooManyAttempts': 'محاولات خاطئة كثيرة. حاول مرة أخرى بعد بضع دقائق.',
+    'auth.needsHub': 'لأول تسجيل دخول يجب أن تكون متصلاً بخادم المدرسة.',
+    'auth.noAccount': 'لا يوجد حساب مسجّل على هذا الجهاز.',
+    'auth.haveInvite': 'لديّ رمز دعوة',
+    'auth.otherTeacher': 'تسجيل الدخول بحساب معلم آخر',
+    'auth.chooseAccount': 'اختر الحساب',
+    'auth.tokenExpiring':
+        'ستنتهي جلستك خلال {days} أيام. أعد تسجيل الدخول وأنت على شبكة المدرسة.',
+    'auth.tokenExpired':
+        'انتهت الجلسة: يلزم تسجيل الدخول مجدداً للمزامنة. يمكنك متابعة استخدام التطبيق.',
+    'auth.removed':
+        'تمت إزالة هذا الشخص من قائمة الصف؛ وحُذفت بياناته من هذا الجهاز.',
+    'kvkk.title': 'حماية البيانات الشخصية',
+    'kvkk.notice':
+        'يعالج Lumen بيانات الغياب والامتحانات ولقاءات أولياء الأمور داخل المدرسة فقط لدعم تعليم الطالب. تُحفظ البيانات مشفّرة على حاسوب المدرسة وعلى هذا الجهاز ولا تُرسل إلى الإنترنت. يحق لك الاطلاع على بياناتك وتصحيحها وطلب حذفها؛ تواصل مع مدرستك لذلك.',
+    'kvkk.accept': 'قرأت وفهمت',
+    'role.class': 'الصف: {name}',
+    'role.placeholder': 'ستتوفر شاشات هذا القسم في الإصدار القادم.',
+    'common.cancel': 'إلغاء',
+    'common.continue': 'متابعة',
+    'hub.scanHint': 'وجّه الكاميرا إلى رمز QR الظاهر على شاشة حاسوب الخادم.',
+    'hub.replaceWarning':
+        'هذا الجهاز متصل بخادم مدرسة أخرى. إذا تابعت فستُحذف الحسابات الموجودة على هذا الجهاز.',
+    'kvkk.mustAccept': 'للمتابعة، يرجى الموافقة على نص الإشعار.',
   },
   'en': {
     'app.title': 'Lumen',
@@ -236,5 +408,66 @@ const Map<String, Map<String, String>> translations = {
     'auth.notInRoster':
         'This person is not on the class roster; sign-in is not allowed.',
     'auth.smsOnly': 'This parent is informed by SMS only.',
+    'app.description':
+        'A student support app that works inside the school, without the internet.',
+    'home.chooseLanguage': 'Choose language',
+    'home.syncNeedsHub': 'Connect to the school hub before syncing.',
+    'home.syncDone': 'Synced',
+    'home.syncFailed': 'Sync failed; the hub cannot be reached.',
+    'hub.title': 'Connect to the school hub',
+    'hub.scanQr': 'Scan QR code',
+    'hub.manual': 'Enter manually',
+    'hub.address': 'Hub address (e.g. 192.168.1.20)',
+    'hub.fingerprint': 'Certificate fingerprint',
+    'hub.connect': 'Connect',
+    'hub.paired': 'Connected: {school}',
+    'hub.fingerprintMismatch':
+        'The fingerprint does not match. Do not trust this hub and tell your teacher.',
+    'hub.unreachable':
+        'The hub cannot be reached. Make sure you are on the school Wi-Fi.',
+    'hub.invalidQr': 'This QR code is not a Lumen hub code.',
+    'hub.notPaired': 'Connect to the school hub first.',
+    'auth.username': 'Username',
+    'auth.password': 'Password',
+    'auth.pin': 'PIN',
+    'auth.newPin': 'New PIN (4–6 digits)',
+    'auth.repeatPin': 'Repeat PIN',
+    'auth.signIn': 'Sign in',
+    'auth.signOut': 'Sign out',
+    'auth.invalidCredentials': 'Username, password or PIN is incorrect.',
+    'auth.wrongPin': 'Wrong PIN. Attempts left: {left}',
+    'auth.locked': 'Too many wrong attempts. Try again in {minutes} minutes.',
+    'auth.pinMismatch': 'The PINs do not match.',
+    'auth.pinRule': 'The PIN must be 4–6 digits.',
+    'auth.inviteCode': 'Invitation code (6 digits)',
+    'auth.activate': 'Activate',
+    'auth.inviteInvalid': 'The invitation code is invalid, used or expired.',
+    'auth.tooManyAttempts':
+        'Too many wrong attempts. Try again in a few minutes.',
+    'auth.needsHub': 'The first sign-in needs a connection to the school hub.',
+    'auth.noAccount': 'There is no account on this device.',
+    'auth.haveInvite': 'I have an invitation code',
+    'auth.otherTeacher': 'Sign in with another teacher account',
+    'auth.chooseAccount': 'Choose an account',
+    'auth.tokenExpiring':
+        'Your session ends in {days} days. Sign in again while on the school network.',
+    'auth.tokenExpired':
+        'Session expired: sign in again to sync. You can keep using the app.',
+    'auth.removed':
+        'This person was removed from the class list; their data on this device was deleted.',
+    'kvkk.title': 'Personal data protection',
+    'kvkk.notice':
+        'Lumen processes attendance, exam and parent-meeting data inside the school only to support the student\'s education. Data is stored encrypted on the school computer and on this device and is never sent to the internet. You have the right to see, correct and request deletion of your data; contact your school for this.',
+    'kvkk.accept': 'I have read and understood',
+    'role.class': 'Class: {name}',
+    'role.placeholder':
+        'The screens for this section are coming in the next version.',
+    'common.cancel': 'Cancel',
+    'common.continue': 'Continue',
+    'hub.scanHint':
+        'Point the camera at the QR code on the hub computer\'s screen.',
+    'hub.replaceWarning':
+        'This device is connected to another school\'s hub. If you continue, the accounts on this device will be deleted.',
+    'kvkk.mustAccept': 'Please confirm the notice to continue.',
   },
 };

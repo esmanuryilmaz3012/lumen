@@ -18,6 +18,7 @@ export 'src/risk/risk_config.dart';
 export 'src/risk/risk_engine.dart';
 export 'src/risk/risk_models.dart';
 export 'src/risk/student_risk_status.dart';
+export 'src/roster/member_slice.dart';
 export 'src/roster/roster.dart';
 export 'src/roster/roster_signer.dart';
 export 'src/sms/sms_length.dart';
