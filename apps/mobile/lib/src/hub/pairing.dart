@@ -152,6 +152,7 @@ Future<HubPairing> pairWithHub(
       caFingerprint: code.caFingerprint,
       rosterPublicKey: info['rosterPublicKey']! as String,
       rosterKeyId: info['rosterKeyId']! as String,
+      syncPublicKey: info['syncPublicKey'] as String?,
     );
   } on HubUnreachable catch (e) {
     throw PairingError(PairingProblem.unreachable, e);

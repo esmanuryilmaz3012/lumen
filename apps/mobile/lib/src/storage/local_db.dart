@@ -30,6 +30,16 @@ const _migrations = <List<String>>[
     'create table local_accounts (id text primary key, json text not null)',
     'create table slices (person_id text primary key, json text not null)',
   ],
+  // 2: Adım 5 — olay günlüğü ve hub eşitleme konumu
+  [
+    // pending = 1: hub'a henüz iletilmedi.
+    'create table events (class_id text not null, id text not null, '
+        'json text not null, pending integer not null default 0, '
+        'primary key (class_id, id))',
+    'create index events_pending on events(class_id) where pending = 1',
+    'create table sync_state (class_id text primary key, '
+        'hub_seq integer not null)',
+  ],
 ];
 
 class LocalDb {

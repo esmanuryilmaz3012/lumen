@@ -5,12 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lumen_core/lumen_core.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../hub/hub_discovery.dart';
 import '../hub/pairing.dart';
 import '../i18n/i18n.dart';
 import 'common.dart';
 
 class HubSetupScreen extends StatefulWidget {
-  const HubSetupScreen({super.key});
+  const HubSetupScreen({super.key, this.discovery = discoverHubs});
+
+  /// Yerel ağda hub arama; testlerde sahtesi verilir.
+  final HubDiscovery discovery;
 
   @override
   State<HubSetupScreen> createState() => _HubSetupScreenState();
@@ -20,6 +24,8 @@ class _HubSetupScreenState extends State<HubSetupScreen> {
   final _address = TextEditingController();
   final _fingerprint = TextEditingController();
   bool _busy = false;
+  bool _searching = false;
+  List<DiscoveredHub>? _found;
   String? _error;
 
   @override
@@ -38,6 +44,28 @@ class _HubSetupScreenState extends State<HubSetupScreen> {
     } on PairingError catch (e) {
       setState(() => _error = pairingMessage(context, e));
     }
+  }
+
+  /// mDNS yalnızca adresi doldurur; parmak izi kullanıcıdan gelir. Ağdaki
+  /// herhangi biri aynı adla yanıt verebilir (ADR-016).
+  Future<void> _discover() async {
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    final found = await widget.discovery();
+    if (!mounted) return;
+    setState(() {
+      _searching = false;
+      _found = found;
+      if (found.isEmpty) _error = context.t(I18nKeys.hubDiscoverNone);
+    });
+  }
+
+  void _pick(DiscoveredHub hub, String address) {
+    _address.text = hub.port == 8443 ? address : '$address:${hub.port}';
+    setState(() => _found = null);
+    showMessage(context, context.t(I18nKeys.hubDiscoverFilled));
   }
 
   Future<void> _manual() async {
@@ -122,6 +150,31 @@ class _HubSetupScreenState extends State<HubSetupScreen> {
             context.t(I18nKeys.hubManual),
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('discover'),
+            icon: _searching
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.travel_explore),
+            label: Text(context.t(I18nKeys.hubDiscover)),
+            onPressed: _busy || _searching ? null : _discover,
+          ),
+          for (final hub in _found ?? const <DiscoveredHub>[])
+            for (final address in hub.addresses)
+              ListTile(
+                key: Key('found-${hub.hubId}-$address'),
+                leading: const Icon(Icons.dns_outlined),
+                title: Text(hub.schoolName.isEmpty ? hub.hubId : hub.schoolName),
+                // Parmak izinin başı: kullanıcı hub ekranındakiyle karşılaştırır.
+                subtitle: Text(
+                  '$address · ${hub.fingerprintPrefix.toUpperCase()}…',
+                  textDirection: TextDirection.ltr,
+                ),
+                onTap: () => _pick(hub, address),
+              ),
           TextField(
             key: const Key('address'),
             controller: _address,

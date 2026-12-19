@@ -4,11 +4,45 @@
 /// Ağdan gelen veri güvenilmez: çözücü sınırları denetler, sıkıştırma
 /// işaretçisi döngülerine karşı atlama sayısını sınırlar ve hatada
 /// [FormatException] fırlatır.
+///
+/// Hub yanıtlayıcısı ve cihazdaki hub arama aynı kodu kullanır. `dart:io`
+/// kullanılmaz; web derlemesi de bu kütüphaneyi içerir.
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:meta/meta.dart';
+
+/// IPv4 adresi (A kaydı verisi).
+@immutable
+class Ipv4Address {
+  Ipv4Address(List<int> bytes) : bytes = List.unmodifiable(bytes) {
+    if (bytes.length != 4 || bytes.any((b) => b < 0 || b > 255)) {
+      throw ArgumentError('IPv4 adresi 4 bayt olmalı');
+    }
+  }
+
+  factory Ipv4Address.parse(String dotted) {
+    final parts = dotted.split('.');
+    if (parts.length != 4) throw FormatException('IPv4 değil', dotted);
+    return Ipv4Address([for (final p in parts) int.parse(p)]);
+  }
+
+  final List<int> bytes;
+
+  bool get isLoopback => bytes[0] == 127;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Ipv4Address && other.toString() == toString();
+
+  @override
+  int get hashCode => toString().hashCode;
+
+  @override
+  String toString() => bytes.join('.');
+}
 
 abstract final class DnsType {
   static const a = 1;
@@ -43,7 +77,7 @@ class DnsRecord {
     this.cacheFlush = false,
   });
 
-  DnsRecord.a(String name, InternetAddress address, {int ttl = 120})
+  DnsRecord.a(String name, Ipv4Address address, {int ttl = 120})
       : this._(name, DnsType.a, ttl, address, cacheFlush: true);
 
   DnsRecord.ptr(String name, String target, {int ttl = 4500})
@@ -60,7 +94,7 @@ class DnsRecord {
   final int ttl;
   final bool cacheFlush;
 
-  /// Türe göre: [InternetAddress], hedef ad (String), [SrvData] veya
+  /// Türe göre: [Ipv4Address], hedef ad (String), [SrvData] veya
   /// `Map<String, String>`. Bilinmeyen türde ham baytlar.
   final Object data;
 
@@ -76,6 +110,7 @@ class DnsRecord {
   String toString() => '$name type=$type ttl=$ttl $data';
 }
 
+@immutable
 class SrvData {
   const SrvData({required this.target, required this.port});
 
@@ -139,8 +174,8 @@ class DnsMessage {
 
   static List<int> _encodeData(DnsRecord r) {
     switch (r.data) {
-      case final InternetAddress a:
-        return a.rawAddress;
+      case final Ipv4Address a:
+        return a.bytes;
       case final String target:
         return _encodeName(target);
       case final SrvData s:
@@ -287,7 +322,7 @@ class _Reader {
     final Object data;
     switch (type) {
       case DnsType.a when len == 4:
-        data = InternetAddress.fromRawAddress(bytes.sublist(pos, end));
+        data = Ipv4Address(bytes.sublist(pos, end));
       case DnsType.ptr:
         data = name();
       case DnsType.srv:

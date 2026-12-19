@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:lumen_hub/hub.dart';
 import 'package:lumen_mobile/src/auth/local_auth.dart';
 import 'package:lumen_mobile/src/auth/sign_in.dart';
+import 'package:lumen_mobile/src/hub/hub_discovery.dart';
 import 'package:lumen_mobile/src/hub/pairing.dart';
 import 'package:lumen_mobile/src/storage/db_key_store.dart';
 import 'package:lumen_mobile/src/storage/local_db.dart';
@@ -86,7 +87,11 @@ class HubFixture {
 class DeviceFixture {
   DeviceFixture._(this.dir, this.db, this.store, this.access);
 
-  static Future<DeviceFixture> create({DateTime Function()? clock}) async {
+  /// Testler gerçek ağda hub aramaz: [discovery] verilmezse boş liste.
+  static Future<DeviceFixture> create({
+    DateTime Function()? clock,
+    HubDiscovery? discovery,
+  }) async {
     final dir = await Directory.systemTemp.createTemp('lumen-dev-');
     final db = LocalDb.open('${dir.path}/lumen.db', randomKey());
     final store = LocalStore(db);
@@ -94,7 +99,12 @@ class DeviceFixture {
       dir,
       db,
       store,
-      AccessService(store, clock: clock, pinParams: PinParams.testing),
+      AccessService(
+        store,
+        clock: clock,
+        pinParams: PinParams.testing,
+        discovery: discovery ?? () async => const [],
+      ),
     );
   }
 

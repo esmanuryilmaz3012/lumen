@@ -3,9 +3,8 @@ library;
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:lumen_hub/src/net/dns_message.dart';
+import 'package:lumen_core/lumen_core.dart';
 import 'package:lumen_hub/src/net/mdns_responder.dart';
 import 'package:test/test.dart';
 
@@ -33,7 +32,7 @@ void main() {
       'Deneme Okulu',
     );
     expect(
-      (byType[DnsType.a]!.data as InternetAddress).address,
+      (byType[DnsType.a]!.data as Ipv4Address).toString(),
       '192.168.1.20',
     );
     expect(byType[DnsType.a]!.cacheFlush, isTrue);
@@ -97,36 +96,6 @@ void main() {
   test('veda duyurusunda tüm TTL değerleri 0', () {
     final m = service.announcement(goodbye: true);
     expect(m.answers.every((r) => r.ttl == 0), isTrue);
-  });
-
-  test('sıkıştırılmış ad çözülür', () {
-    // Soru 1: _lumen._tcp.local; soru 2: "x" + işaretçi (ofset 12).
-    final b = BytesBuilder()
-      ..add([0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0])
-      ..add([6, ...'_lumen'.codeUnits, 4, ...'_tcp'.codeUnits])
-      ..add([5, ...'local'.codeUnits, 0, 0, 12, 0, 1])
-      ..add([1, 'x'.codeUnitAt(0), 0xc0, 12, 0, 16, 0x80, 1]);
-    final m = DnsMessage.decode(b.takeBytes());
-    expect(m.questions[0].name, lumenServiceType);
-    expect(m.questions[1].name, 'x.$lumenServiceType');
-    expect(m.questions[1].unicast, isTrue);
-  });
-
-  test('bozuk paketler FormatException verir', () {
-    // İşaretçi kendini gösterir: döngü.
-    final loop = Uint8List.fromList(
-      [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0xc0, 12, 0, 12, 0, 1],
-    );
-    expect(() => DnsMessage.decode(loop), throwsFormatException);
-    expect(
-      () => DnsMessage.decode(Uint8List.fromList([0, 1, 0])),
-      throwsFormatException,
-    );
-    // Etiket uzunluğu paketi aşar.
-    final long = Uint8List.fromList(
-      [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 40, 65, 65],
-    );
-    expect(() => DnsMessage.decode(long), throwsFormatException);
   });
 
   test('gerçek UDP: sorguya tek noktaya yanıt verir', () async {

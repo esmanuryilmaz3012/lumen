@@ -13,8 +13,9 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:lumen_core/lumen_core.dart';
+
 import '../hub_runtime.dart' show HubInfo;
-import 'dns_message.dart';
 
 const lumenServiceType = '_lumen._tcp.local';
 const _servicesMeta = '_services._dns-sd._udp.local';
@@ -74,7 +75,7 @@ class LumenService {
         for (final a in addresses)
           // Geri döngü adresi başka cihaz için anlamsızdır.
           if (a.type == InternetAddressType.IPv4 && !a.isLoopback)
-            DnsRecord.a(host, a),
+            DnsRecord.a(host, Ipv4Address(a.rawAddress)),
       ];
 
   DnsRecord get _ptr => DnsRecord.ptr(lumenServiceType, instance);

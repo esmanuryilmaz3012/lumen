@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart' show SimplePublicKey;
 import 'package:lumen_core/lumen_core.dart';
 
 /// Hub'ın döndürdüğü hata (`{"error": {"code", "message"}}`).
@@ -76,9 +77,52 @@ class HubClient {
     body: {'code': code, 'deviceId': deviceId},
   );
 
-  /// Öğrenci/veli eşitlemesi: `{roster, slice, expiresAt}`.
-  Future<Map<String, Object?>> memberSync(String token) =>
-      _send('GET', '/api/v1/me/sync', token: token);
+  /// Öğrenci/veli eşitlemesi: `{roster, slice, expiresAt}`. İstek ve yanıt
+  /// hub'ın eşitleme anahtarıyla şifreli zarftadır (ADR-016).
+  Future<Map<String, Object?>> memberSync(
+    String token,
+    SimplePublicKey hubSyncKey,
+  ) => _sealed('/api/v1/me/sync', token, hubSyncKey, const {});
+
+  /// Öğretmen LAN eşitlemesi: gönderir ve alır (ADR-016).
+  Future<HubSyncResponse> sync(
+    String token,
+    SimplePublicKey hubSyncKey,
+    HubSyncRequest request,
+  ) async {
+    final json = await _sealed(
+      '/api/v1/sync',
+      token,
+      hubSyncKey,
+      request.toJson(),
+    );
+    try {
+      return HubSyncResponse.fromJson(json);
+    } on Object catch (e) {
+      throw HubApiError(200, 'bad_response', 'eşitleme yanıtı geçersiz: $e');
+    }
+  }
+
+  Future<Map<String, Object?>> _sealed(
+    String path,
+    String token,
+    SimplePublicKey hubSyncKey,
+    Object? body,
+  ) async {
+    final req = await sealRequestJson(hubSyncKey, body);
+    final res = await _send(
+      'POST',
+      path,
+      token: token,
+      body: req.box.toJson(),
+    );
+    try {
+      return await req.openResponseJson(SealedBox.fromJson(res));
+    } on SealError catch (e) {
+      // Yanıt bu isteğe ait değil veya bozulmuş: hub'a güvenilmez.
+      throw HubApiError(200, 'bad_response', e.message);
+    }
+  }
 
   Future<Map<String, Object?>> _send(
     String method,

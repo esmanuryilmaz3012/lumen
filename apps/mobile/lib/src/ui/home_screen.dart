@@ -7,6 +7,7 @@ import 'package:lumen_core/lumen_core.dart';
 
 import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
+import '../storage/local_store.dart';
 import 'account_list_screen.dart';
 import 'common.dart';
 import 'hub_setup_screen.dart';
@@ -100,6 +101,8 @@ Future<void> syncNow(BuildContext context) async {
   final expired = context.t(I18nKeys.authTokenExpired);
   final done = context.t(I18nKeys.syncDone);
   final failed = context.t(I18nKeys.syncFailed);
+  String rejected(int n) =>
+      context.t(I18nKeys.syncRejected, {'count': latinDigits('$n')});
   try {
     final report = await app.sync();
     if (!context.mounted) return;
@@ -109,6 +112,8 @@ Future<void> syncNow(BuildContext context) async {
           ? removed
           : report.needsReauth.isNotEmpty
           ? expired
+          : report.rejected.isNotEmpty
+          ? rejected(report.rejected.length)
           : done,
     );
   } on SignInError {
@@ -143,7 +148,11 @@ class NetworkStatus extends StatelessWidget {
               ? context.t(I18nKeys.syncNever)
               : context.t(I18nKeys.syncLast, {
                   'date': _formatDate(context, last.toLocal()),
-                  'path': context.t(I18nKeys.syncPathLan),
+                  'path': context.t(switch (app.lastSyncPath) {
+                    SyncPath.qr => I18nKeys.syncPathQr,
+                    SyncPath.file => I18nKeys.syncPathFile,
+                    SyncPath.lan || null => I18nKeys.syncPathLan,
+                  }),
                 }),
         ),
       ),
