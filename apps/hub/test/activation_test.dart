@@ -109,12 +109,11 @@ void main() {
     expect(
         (await hub.api.call('GET', '/api/v1/classes', token: member)).$1, 401);
     expect((await hub.api.call('GET', '/api/v1/me', token: member)).$1, 401);
-    final (ok, sync) =
-        await hub.api.call('GET', '/api/v1/me/sync', token: member);
+    final (ok, sync) = await hub.api.sealed('/api/v1/me/sync', token: member);
     expect(ok, 200);
     expect(sync.keys, containsAll(['roster', 'slice', 'expiresAt']));
     expect(
-      (await hub.api.call('GET', '/api/v1/me/sync', token: teacher)).$1,
+      (await hub.api.sealed('/api/v1/me/sync', token: teacher)).$1,
       401,
     );
   });
@@ -133,8 +132,7 @@ void main() {
     );
     // Her istekte aynı sinyal: cihaz ilk yanıtı kaçırsa da yine öğrenir.
     for (var i = 0; i < 2; i++) {
-      final (s, body) =
-          await hub.api.call('GET', '/api/v1/me/sync', token: member);
+      final (s, body) = await hub.api.sealed('/api/v1/me/sync', token: member);
       expect(s, 403);
       expect((body['error']! as Map)['code'], 'not_in_roster');
     }

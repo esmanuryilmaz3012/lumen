@@ -20,6 +20,7 @@ class HubPairing {
     required this.caFingerprint,
     required this.rosterPublicKey,
     required this.rosterKeyId,
+    this.syncPublicKey,
   });
 
   factory HubPairing.fromJson(Map<String, Object?> j) => HubPairing(
@@ -30,6 +31,7 @@ class HubPairing {
     caFingerprint: j['caFingerprint']! as String,
     rosterPublicKey: j['rosterPublicKey']! as String,
     rosterKeyId: j['rosterKeyId']! as String,
+    syncPublicKey: j['syncPublicKey'] as String?,
   );
 
   final String hubId;
@@ -44,14 +46,23 @@ class HubPairing {
   final String rosterPublicKey;
   final String rosterKeyId;
 
-  HubPairing withUrl(Uri newUrl) => HubPairing(
+  /// Base64 X25519 eşitleme anahtarı (ADR-016). Adım 4'te eşleşmiş
+  /// cihazlarda yoktur; ilk eşitlemede sabitlenmiş TLS ile alınır.
+  final String? syncPublicKey;
+
+  HubPairing withUrl(Uri newUrl) => _copy(url: newUrl);
+
+  HubPairing withSyncPublicKey(String key) => _copy(syncPublicKey: key);
+
+  HubPairing _copy({Uri? url, String? syncPublicKey}) => HubPairing(
     hubId: hubId,
     schoolName: schoolName,
-    url: newUrl,
+    url: url ?? this.url,
     caPem: caPem,
     caFingerprint: caFingerprint,
     rosterPublicKey: rosterPublicKey,
     rosterKeyId: rosterKeyId,
+    syncPublicKey: syncPublicKey ?? this.syncPublicKey,
   );
 
   Map<String, Object?> toJson() => {
@@ -62,8 +73,12 @@ class HubPairing {
     'caFingerprint': caFingerprint,
     'rosterPublicKey': rosterPublicKey,
     'rosterKeyId': rosterKeyId,
+    if (syncPublicKey != null) 'syncPublicKey': syncPublicKey,
   };
 }
+
+/// Son eşitlemenin yolu (§2.2): ekranda "Son eşitleme: … (Yerel ağ)".
+enum SyncPath { lan, qr, file }
 
 /// Bu cihazda kayıtlı bir kişi. PIN yalnızca Argon2id özeti olarak durur.
 class LocalAccount {
@@ -175,6 +190,17 @@ class LocalStore {
   DateTime? get lastSync => _date(setting('lastSync'));
   set lastSync(DateTime? t) => setSetting('lastSync', t?.toIso8601String());
 
+  SyncPath? get lastSyncPath {
+    final v = setting('lastSyncPath');
+    return v == null ? null : SyncPath.values.asNameMap()[v];
+  }
+
+  /// Bir eşitleme tamamlandı.
+  void markSynced(DateTime at, SyncPath path) {
+    lastSync = at;
+    setSetting('lastSyncPath', path.name);
+  }
+
   // ------------------------------------------------------- hub eşleşmesi
 
   HubPairing? get pairing {
@@ -259,8 +285,128 @@ class LocalStore {
     [personId, jsonEncode(s.toJson())],
   );
 
+  // ---------------------------------------------------------------- olaylar
+
+  /// Sınıfın bu cihazdaki olay günlüğü.
+  EventLog eventLog(String classId) => EventLog([
+    for (final row in _db.db.select(
+      'select json from events where class_id = ?',
+      [classId],
+    ))
+      _event(row['json'] as String),
+  ]);
+
+  /// Hub'a henüz iletilmemiş olaylar, yazılış sırasıyla.
+  List<Event> pendingEvents(String classId) => [
+    for (final row in _db.db.select(
+      'select json from events where class_id = ? and pending = 1',
+      [classId],
+    ))
+      _event(row['json'] as String),
+  ]..sort((a, b) => a.compareOrder(b));
+
+  int pendingCount() =>
+      _db.db
+              .select('select count(*) c from events where pending = 1')
+              .first['c']
+          as int;
+
+  /// Bu cihazda yazılan veya QR/dosyayla gelen olaylar: hub'a gönderilecek.
+  /// Aynı id farklı içerikle zaten varsa [EventConflictError] (sessizce
+  /// ezilmez); aynısı varsa yok sayılır.
+  void addLocalEvents(String classId, Iterable<Event> events) {
+    for (final e in events) {
+      final existing = _eventById(classId, e.id);
+      if (existing != null) {
+        if (existing.canonical != e.canonical) {
+          throw EventConflictError(existing, e);
+        }
+        continue;
+      }
+      _db.db.execute(
+        'insert into events(class_id, id, json, pending) values (?, ?, ?, 1)',
+        [classId, e.id, jsonEncode(e.toJson())],
+      );
+    }
+  }
+
+  /// Hub'dan gelen olaylar. Hub sınıfın asıl kaydıdır: aynı id yerelde farklı
+  /// içerikle varsa (hub onu reddetmiştir) hub'ınki yazılır.
+  void applyHubEvents(String classId, Iterable<Event> events) {
+    for (final e in events) {
+      _db.db.execute(
+        'insert into events(class_id, id, json, pending) values (?, ?, ?, 0) '
+        'on conflict(class_id, id) do update set json = excluded.json, '
+        'pending = 0',
+        [classId, e.id, jsonEncode(e.toJson())],
+      );
+    }
+  }
+
+  void markSent(String classId, Iterable<String> ids) {
+    for (final id in ids) {
+      _db.db.execute(
+        'update events set pending = 0 where class_id = ? and id = ?',
+        [classId, id],
+      );
+    }
+  }
+
+  /// Hub'ın reddettiği olaylar yerel günlükten çıkarılır.
+  void deleteEvents(String classId, Iterable<String> ids) {
+    for (final id in ids) {
+      _db.db.execute(
+        'delete from events where class_id = ? and id = ? and pending = 1',
+        [classId, id],
+      );
+    }
+  }
+
+  /// Hub'dan alınan son sıra numarası (sınıf başına).
+  int hubSeq(String classId) {
+    final rows = _db.db.select(
+      'select hub_seq from sync_state where class_id = ?',
+      [classId],
+    );
+    return rows.isEmpty ? 0 : rows.first['hub_seq'] as int;
+  }
+
+  void setHubSeq(String classId, int seq) => _db.db.execute(
+    'insert into sync_state(class_id, hub_seq) values (?, ?) '
+    'on conflict(class_id) do update set hub_seq = excluded.hub_seq',
+    [classId, seq],
+  );
+
+  Event? _eventById(String classId, String id) {
+    final rows = _db.db.select(
+      'select json from events where class_id = ? and id = ?',
+      [classId, id],
+    );
+    return rows.isEmpty ? null : _event(rows.first['json'] as String);
+  }
+
+  static Event _event(String json) =>
+      Event.fromJson(jsonDecode(json) as Map<String, Object?>);
+
+  /// Sınıfın roster'ı, olayları ve eşitleme konumu silinir.
+  void _deleteClass(String classId) {
+    deleteRoster(classId);
+    _db.db
+      ..execute('delete from events where class_id = ?', [classId])
+      ..execute('delete from sync_state where class_id = ?', [classId]);
+  }
+
+  /// Hiçbir yerel hesabın artık kullanmadığı sınıfların verisini siler
+  /// (öğretmen sınıftan çıkarıldı, ADR-010).
+  void dropUnusedClasses(Iterable<String> classIds) {
+    final stillUsed = {for (final a in accounts()) ...a.classIds};
+    for (final c in classIds) {
+      if (!stillUsed.contains(c)) _deleteClass(c);
+    }
+  }
+
   /// Kişinin bu cihazdaki tüm verisini siler (roster'dan çıkarılınca, §3.2).
-  /// Başka hesabın kullanmadığı roster'lar da silinir.
+  /// Başka hesabın kullanmadığı sınıfların roster'ı ve olayları da silinir.
   void wipeAccount(String id) {
     _db.db.execute('begin');
     try {
@@ -268,12 +414,7 @@ class LocalStore {
       _db.db
         ..execute('delete from local_accounts where id = ?', [id])
         ..execute('delete from slices where person_id = ?', [id]);
-      if (gone != null) {
-        final stillUsed = {for (final a in accounts()) ...a.classIds};
-        for (final c in gone.classIds) {
-          if (!stillUsed.contains(c)) deleteRoster(c);
-        }
-      }
+      if (gone != null) dropUnusedClasses(gone.classIds);
       _db.db.execute('commit');
     } catch (_) {
       _db.db.execute('rollback');

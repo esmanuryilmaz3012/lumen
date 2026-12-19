@@ -76,6 +76,11 @@ abstract final class I18nKeys {
   static const syncNeedsHub = 'home.syncNeedsHub';
   static const syncDone = 'home.syncDone';
   static const syncFailed = 'home.syncFailed';
+  static const syncRejected = 'home.syncRejected';
+  static const eventInvalid = 'event.invalid';
+  static const hubDiscover = 'hub.discover';
+  static const hubDiscoverNone = 'hub.discoverNone';
+  static const hubDiscoverFilled = 'hub.discoverFilled';
   static const hubTitle = 'hub.title';
   static const hubScanQr = 'hub.scanQr';
   static const hubManual = 'hub.manual';
@@ -183,6 +188,16 @@ const Map<String, Map<String, String>> translations = {
     'home.syncNeedsHub': 'Eşitlemek için önce okul hub\'ına bağlanın.',
     'home.syncDone': 'Eşitlendi',
     'home.syncFailed': 'Eşitleme yapılamadı; hub\'a ulaşılamıyor.',
+    'home.syncRejected':
+        'Eşitlendi. {count} kayıt hub tarafından kabul edilmedi ve bu cihazdan '
+            'kaldırıldı (ör. sınıftan çıkarılmış öğrenci).',
+    'event.invalid':
+        'Kayıt geçersiz: öğrenci sınıf listesinde değil veya bilgiler eksik.',
+    'hub.discover': 'Ağdaki hub\'ları ara',
+    'hub.discoverNone': 'Ağda hub bulunamadı. QR kodu tarayın.',
+    'hub.discoverFilled':
+        'Adres dolduruldu. Parmak izini hub ekranındakiyle karşılaştırarak '
+            'girin.',
     'hub.title': 'Okul hub\'ına bağlan',
     'hub.scanQr': 'QR kodu tara',
     'hub.manual': 'Elle gir',
@@ -300,6 +315,15 @@ const Map<String, Map<String, String>> translations = {
     'home.syncNeedsHub': 'للمزامنة، اتصل أولاً بخادم المدرسة.',
     'home.syncDone': 'تمت المزامنة',
     'home.syncFailed': 'تعذّرت المزامنة؛ لا يمكن الوصول إلى الخادم.',
+    'home.syncRejected':
+        'تمت المزامنة. لم يقبل الخادم {count} من السجلات وحُذفت من هذا الجهاز '
+            '(مثل طالب أُزيل من الصف).',
+    'event.invalid':
+        'السجل غير صالح: الطالب ليس في قائمة الصف أو المعلومات ناقصة.',
+    'hub.discover': 'البحث عن الخادم في الشبكة',
+    'hub.discoverNone': 'لم يُعثر على خادم في الشبكة. امسح رمز QR.',
+    'hub.discoverFilled':
+        'تم ملء العنوان. أدخل البصمة بعد مقارنتها بما يظهر على شاشة الخادم.',
     'hub.title': 'الاتصال بخادم المدرسة',
     'hub.scanQr': 'امسح رمز QR',
     'hub.manual': 'إدخال يدوي',
@@ -414,6 +438,17 @@ const Map<String, Map<String, String>> translations = {
     'home.syncNeedsHub': 'Connect to the school hub before syncing.',
     'home.syncDone': 'Synced',
     'home.syncFailed': 'Sync failed; the hub cannot be reached.',
+    'home.syncRejected':
+        'Synced. The hub did not accept {count} record(s); they were removed '
+            'from this device (e.g. a student removed from the class).',
+    'event.invalid':
+        'Invalid record: the student is not on the class list or details are '
+            'missing.',
+    'hub.discover': 'Find hubs on this network',
+    'hub.discoverNone': 'No hub found on this network. Scan the QR code.',
+    'hub.discoverFilled':
+        'Address filled in. Enter the fingerprint after comparing it with the '
+            'hub screen.',
     'hub.title': 'Connect to the school hub',
     'hub.scanQr': 'Scan QR code',
     'hub.manual': 'Enter manually',

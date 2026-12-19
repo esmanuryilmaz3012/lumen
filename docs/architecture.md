@@ -71,6 +71,11 @@ sequenceDiagram
 - Yoklama çakışmasında son HLC kazanır; eşitlikte cihaz id'si karar verir. Not, görüşme ve SMS
   kayıtları birleşir.
 - Üç eşitleme yolu (LAN, animasyonlu QR, `.lumen` dosyası) aynı `core` birleştirme kodunu kullanır (ADR-004).
+- Olay kuralları (izinli tür, öğrenci roster'da, tarih, not aralığı) `core/sync/event_rules.dart`'ta
+  tek yerdedir; hub ve cihaz aynı kuralı uygular. LAN eşitlemesinde kurala uymayan olay tek başına
+  reddedilir ve cihazdan silinir (ADR-016).
+- Cihaz hub'ı mDNS (`_lumen._tcp.local`) ile bulabilir; mDNS yalnızca adres verir, kimliği sabitlenmiş
+  CA ve hub kimliği doğrular (ADR-016).
 
 ## 4. Güven modeli
 
@@ -80,7 +85,7 @@ sequenceDiagram
 | HTTPS | Yerel CA, ECDSA P-256 sertifikalar | Hub; CA ilk eşleşmede QR ile yüklenir (ADR-009) |
 | Hub deposu | Şifreli, salt-eklemeli, hash zincirli dosyalar | Hub (ADR-013) |
 | Hub anahtarları | Her açılışta parola → Argon2id → AES-256-GCM | Hub (ADR-014) |
-| Cihaz–hub oturum anahtarı | X25519 + AES-GCM | Eşitleme yükleri |
+| Cihaz–hub eşitleme zarfı | Tek kullanımlık X25519 → HKDF-SHA256 (istek/yanıt ayrı) → AES-256-GCM | `/sync`, `/me/sync`; QR ve dosya da aynı zarfı kullanır (ADR-016) |
 | `.lumen` dosyası | Argon2id → AES-GCM | Parola tabanlı |
 | Yerel veritabanı | SQLite3MultipleCiphers, anahtar Keystore/Keychain'de (mobil, ADR-015); IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
 | Çevrimdışı PIN | Argon2id özeti, 5 hata → 5 dk kilit | Mobil (ADR-015) |

@@ -38,6 +38,7 @@ class HubInfo {
     required this.caNotAfter,
     required this.rosterPublicKey,
     required this.rosterKeyId,
+    this.syncPublicKey,
   });
 
   factory HubInfo.fromJson(Map<String, Object?> j) => HubInfo(
@@ -49,6 +50,7 @@ class HubInfo {
         caNotAfter: DateTime.parse(j['caNotAfter'] as String),
         rosterPublicKey: j['rosterPublicKey'] as String,
         rosterKeyId: j['rosterKeyId'] as String,
+        syncPublicKey: j['syncPublicKey'] as String?,
       );
 
   static HubInfo read(HubPaths paths) {
@@ -72,6 +74,23 @@ class HubInfo {
   final String rosterPublicKey;
   final String rosterKeyId;
 
+  /// X25519 eşitleme açık anahtarı, base64 (ADR-016). Cihazlar eşitleme
+  /// yüklerini buna şifreler. Adım 4 ve öncesi kurulumlarda `hub.json`'da
+  /// yoktur; açılışta eklenir.
+  final String? syncPublicKey;
+
+  HubInfo withSyncPublicKey(String key) => HubInfo(
+        hubId: hubId,
+        schoolName: schoolName,
+        createdAt: createdAt,
+        caFingerprint: caFingerprint,
+        caNotBefore: caNotBefore,
+        caNotAfter: caNotAfter,
+        rosterPublicKey: rosterPublicKey,
+        rosterKeyId: rosterKeyId,
+        syncPublicKey: key,
+      );
+
   Map<String, Object?> toJson() => {
         'hubId': hubId,
         'schoolName': schoolName,
@@ -81,6 +100,7 @@ class HubInfo {
         'caNotAfter': caNotAfter.toUtc().toIso8601String(),
         'rosterPublicKey': rosterPublicKey,
         'rosterKeyId': rosterKeyId,
+        if (syncPublicKey != null) 'syncPublicKey': syncPublicKey,
       };
 
   /// Herkese açık `/hub-info` yanıtı.
@@ -91,6 +111,7 @@ class HubInfo {
         'caFingerprint': caFingerprint,
         'rosterPublicKey': rosterPublicKey,
         'rosterKeyId': rosterKeyId,
+        'syncPublicKey': syncPublicKey,
         'supportedLocales': [for (final l in supportedLocales) l.code],
       };
 
@@ -153,11 +174,9 @@ Future<HubInfo> setupHub({
   if (problem != null) throw HubSetupError(problem);
   final t = (now ?? DateTime.now()).toUtc();
 
-  final secrets = HubSecrets(
-    rosterSeed: randomBytes(32),
+  final secrets = HubSecrets.generate(
     caKey: EcKeyPair.generate().privateBytes,
     tlsKey: EcKeyPair.generate().privateBytes,
-    dataKey: randomBytes(32),
   );
   final ca = _caFrom(
     secrets,
@@ -173,6 +192,7 @@ Future<HubInfo> setupHub({
     ),
   );
   final signer = await RosterSigner.fromSeed(secrets.rosterSeed);
+  final syncKeys = await SyncKeyPair.fromSeed(secrets.syncKey);
 
   final info = HubInfo(
     hubId: 'hub-${_hex(randomBytes(6))}',
@@ -183,6 +203,7 @@ Future<HubInfo> setupHub({
     caNotAfter: ca.cert.notAfter,
     rosterPublicKey: base64.encode(signer.publicKey.bytes),
     rosterKeyId: signer.keyId,
+    syncPublicKey: syncKeys.publicKeyBase64,
   );
 
   await paths.root.create(recursive: true);
@@ -258,9 +279,10 @@ class HubRuntime {
     } on KeystoreError catch (e) {
       throw HubSetupError(e.message);
     }
-    final info = HubInfo.read(paths);
+    var info = HubInfo.read(paths);
 
     final signer = await RosterSigner.fromSeed(secrets.rosterSeed);
+    final syncKeys = await SyncKeyPair.fromSeed(secrets.syncKey);
     if (base64.encode(signer.publicKey.bytes) != info.rosterPublicKey) {
       throw HubSetupError('hub.json ile anahtar deposu uyuşmuyor');
     }
@@ -276,6 +298,11 @@ class HubRuntime {
     );
     if (ca.fingerprint != info.caFingerprint) {
       throw HubSetupError('ca.pem değiştirilmiş (parmak izi uyuşmuyor)');
+    }
+    if (info.syncPublicKey != syncKeys.publicKeyBase64) {
+      // Eski kurulum (eşitleme anahtarı yeni üretildi) veya elle silinmiş alan.
+      info = info.withSyncPublicKey(syncKeys.publicKeyBase64);
+      await writeAtomic(paths.hubInfo, utf8.encode(jsonEncode(info.toJson())));
     }
 
     final key = secrets.dataSecretKey;
@@ -302,6 +329,7 @@ class HubRuntime {
       stateStore: stateStore,
       auth: AuthService(stateStore, key, clock: now, kdfParams: kdfParams),
       signer: signer,
+      syncKeys: syncKeys,
       dataKey: key,
       eventStores: stores,
       openStore: openStore,

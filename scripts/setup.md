@@ -102,6 +102,14 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 - `serve` ve `pairing` eşleşme QR'ını terminale çizer; mobil uygulama bunu "Okul kurulumu (Hub)" ekranında tarar.
 - `hub-data/` `.gitignore`'dadır. Ayrıntılar: `apps/hub/README.md`, ADR-009, ADR-013, ADR-014.
 - Windows `curl` okul CA'sında iptal denetimi yapamaz: `curl --ssl-no-revoke --cacert ca.pem https://127.0.0.1:8443/health`.
+- **Sabit IP önerilir.** Modemin DHCP ayarlarından hub bilgisayarına sabit bir adres ayırın. Adres
+  değişirse telefonlar hub'ı yerel ağda (mDNS) yeniden bulur. Ancak hub'ın sertifikası yeni adresi ancak
+  hub yeniden başlatılınca içerir (ADR-016).
+- **mDNS (UDP 5353).** `serve` hub'ı `_lumen._tcp` olarak duyurur. Windows Güvenlik Duvarı ilk açılışta
+  izin isteyebilir: "Özel ağlar"a izin verin. Port açılamazsa hub uyarı yazar ve çalışmaya devam eder;
+  telefonlar QR ile eşleşir. Kapatmak için `serve --no-mdns`.
+- **Emülatör:** Android emülatörünün NAT ağı çok noktaya yayını geçirmez. Emülatörde hub arama boş
+  döner, `adb reverse` ile 127.0.0.1 kullanılır. mDNS gerçek telefonla aynı Wi-Fi'da denenir.
 
 Hub internet gerektirmez.
 

@@ -42,10 +42,15 @@ class AppController extends ChangeNotifier {
   /// `null`: henüz denenmedi.
   bool? get hubReachable => _hubReachable;
   DateTime? get lastSync => store.lastSync;
+  SyncPath? get lastSyncPath => store.lastSyncPath;
   bool get syncing => _syncing;
 
   bool _checking = false;
   Timer? _watch;
+  DateTime? _lastRelocate;
+
+  /// Hub'a ulaşılamadığında yerel ağda en fazla bu sıklıkla aranır.
+  static const relocateEvery = Duration(minutes: 1);
 
   Future<void> checkHub() async {
     final p = store.pairing;
@@ -56,20 +61,35 @@ class AppController extends ChangeNotifier {
     }
     if (_checking) return;
     _checking = true;
-    final client = _clientFactory(p);
     bool reachable;
     try {
-      await client.hubInfo();
-      reachable = true;
-    } on Object {
-      reachable = false;
+      reachable = await _ping(p);
+      final last = _lastRelocate;
+      final now = DateTime.now();
+      if (!reachable &&
+          (last == null || now.difference(last) >= relocateEvery)) {
+        // Hub'ın adresi değişmiş olabilir (DHCP): yerel ağda ara.
+        _lastRelocate = now;
+        if (await access.relocateHub()) reachable = await _ping(store.pairing!);
+      }
     } finally {
-      client.close();
       _checking = false;
     }
     if (reachable != _hubReachable) {
       _hubReachable = reachable;
       notifyListeners();
+    }
+  }
+
+  Future<bool> _ping(HubPairing p) async {
+    final client = _clientFactory(p);
+    try {
+      await client.hubInfo();
+      return true;
+    } on Object {
+      return false;
+    } finally {
+      client.close();
     }
   }
 

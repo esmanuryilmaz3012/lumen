@@ -8,6 +8,12 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Lumen</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Lumen, okulunuzun yerel ağdaki sunucusunu (hub) bulmak ve onunla eşitlemek için yerel ağa erişir.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_lumen._tcp</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Okul hub'ının QR kodunu taramak için kamera kullanılır. Görüntü kaydedilmez.</string>
 	<key>CFBundleLocalizations</key>

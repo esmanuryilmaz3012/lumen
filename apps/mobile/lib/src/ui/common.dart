@@ -62,6 +62,7 @@ String signInMessage(BuildContext context, SignInError e) =>
       SignInProblem.tooManyAttempts => context.t(I18nKeys.authTooManyAttempts),
       SignInProblem.invalidPin => context.t(I18nKeys.authPinRule),
       SignInProblem.rosterInvalid => context.t(I18nKeys.hubFingerprintMismatch),
+      SignInProblem.invalidEvent => context.t(I18nKeys.eventInvalid),
     };
 
 String pairingMessage(BuildContext context, PairingError e) =>

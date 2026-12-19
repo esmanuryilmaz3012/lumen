@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_mobile/src/storage/db_key_store.dart';
 import 'package:lumen_mobile/src/storage/local_db.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   late Directory dir;
@@ -38,8 +39,33 @@ void main() {
           .single['value'],
       'Ayşe Yılmaz devamsızlık',
     );
-    expect(again.schemaVersion, 1);
+    expect(again.schemaVersion, 2);
     again.close();
+  });
+
+  test('Adım 4 veritabanı (sürüm 1) veri kaybetmeden sürüm 2\'ye geçer', () {
+    final key = randomKey();
+    final hex = key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    // Adım 4 şeması elle kurulur.
+    sqlite3.open(path)
+      ..execute("pragma hexkey = '$hex'")
+      ..execute('create table settings (key text primary key, value text)')
+      ..execute('create table hub_pairing (id integer primary key, json text)')
+      ..execute('create table rosters (class_id text primary key, json text)')
+      ..execute('create table local_accounts (id text primary key, json text)')
+      ..execute('create table slices (person_id text primary key, json text)')
+      ..execute("insert into settings values ('lastSync', 'x')")
+      ..execute('pragma user_version = 1')
+      ..close();
+
+    final db = LocalDb.open(path, key);
+    expect(db.schemaVersion, 2);
+    expect(db.db.select('select value from settings').single['value'], 'x');
+    db.db.execute(
+      "insert into events(class_id, id, json, pending) values ('c', 'e', '{}', 1)",
+    );
+    expect(db.db.select('select * from sync_state'), isEmpty);
+    db.close();
   });
 
   test('yanlış anahtarla açılmaz', () {

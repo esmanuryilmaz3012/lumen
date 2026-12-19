@@ -27,7 +27,7 @@ sanal bir bağdaştırıcıyı seçerse).
 ## Veri klasörü
 ```
 keystore.json       şifreli sırlar: roster imza tohumu, CA ve TLS anahtarları, veri anahtarı
-hub.json            açık bilgiler: hub id, okul adı, CA parmak izi, roster açık anahtarı
+hub.json            açık bilgiler: hub id, okul adı, CA parmak izi, roster ve eşitleme açık anahtarları
 state.enc           şifreli: hesaplar, oturumlar, sınıflar, imzalı roster'lar, davet kodları
 pki/ca.pem          CA sertifikası (açık; cihazlara dağıtılır)
 pki/server.pem      sunucu sertifikası (397 gün; gerektiğinde açılışta yenilenir)
@@ -38,10 +38,11 @@ Bu klasör repoya girmez.
 ## API (`/api/v1`, yalnızca HTTPS)
 | Uç nokta | Yetki | İş |
 |---|---|---|
-| `GET /health`, `GET /hub-info` | herkes | sürüm, okul, CA parmak izi, roster açık anahtarı |
+| `GET /health`, `GET /hub-info` | herkes | sürüm, okul, CA parmak izi, roster ve eşitleme (X25519) açık anahtarları |
 | `POST /auth/login` | — | `username`, `password`, `pin` → belirteç (30 gün). Hatalı: 401; 5 hata sonrası: 423 |
 | `POST /activate` | — | öğrenci/veli: `code`, `deviceId` → üye belirteci, imzalı roster kesiti, imzalı olay kesiti. Hatalı: 400; sınır aşımı: 429 (ADR-007) |
-| `GET /me/sync` | üye oturumu | güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
+| `POST /me/sync` | üye oturumu | şifreli zarf (ADR-016). Yanıt: güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
+| `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir |
 | `GET /me`, `POST /auth/logout` | oturum | |
 | `POST /admin/teachers` | admin | öğretmen hesabı |
 | `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
@@ -57,6 +58,12 @@ Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini görmez (KVK
 
 Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
 
+## Yerel ağ duyurusu (mDNS)
+`serve`, hub'ı UDP 5353'te `_lumen._tcp.local` olarak duyurur (PTR, SRV, TXT, A). TXT'de yalnızca
+hub kimliği, CA parmak izinin ilk 16 hanesi ve okul adı vardır. Port açılamazsa uyarı yazılır ve hub
+çalışmaya devam eder; cihazlar QR ile eşleşir. Kapatmak için `serve --no-mdns`. mDNS yalnızca adres
+verir; cihazlar hub'ın kimliğini sabitlenmiş CA ile doğrular (ADR-016).
+
 ## Kod
 ```
 lib/hub.dart                 setupHub, HubRuntime, startHub
@@ -64,9 +71,9 @@ lib/src/pki/                 DER kodlayıcı, X.509 üreticisi, yerel CA (ADR-00
 lib/src/crypto/              anahtar deposu, AES-GCM yardımcıları, şifre/PIN özetleri
 lib/src/store/               şifreli olay günlüğü, hub durumu
 lib/src/auth/                giriş, kilit, oturumlar
-lib/src/hub_service.dart     sınıf, roster ve olay kuralları
+lib/src/hub_service.dart     sınıf, roster işlemleri, olay ekleme ve LAN eşitlemesi
+lib/src/net/                 mDNS yanıtlayıcı (DNS kodlayıcı core'da)
 lib/src/api/routes.dart      HTTP uç noktaları
 ```
 
-Sonraki adımlar: davet kodu aktivasyonu ve öğrenci/veli kesiti (Adım 4), mDNS ve LAN eşitlemesi (Adım 5),
-web uygulamasını sunma (Adım 7).
+Sonraki adımlar: animasyonlu QR ve `.lumen` dosyası (Adım 5b), web uygulamasını sunma (Adım 7).

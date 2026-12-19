@@ -12,6 +12,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:lumen_core/lumen_core.dart';
 
 import '../hub/hub_client.dart';
+import '../hub/hub_discovery.dart';
 import '../storage/local_store.dart';
 import 'local_auth.dart';
 
@@ -29,6 +30,9 @@ enum SignInProblem {
   tooManyAttempts,
   invalidPin,
   rosterInvalid,
+
+  /// Olay kurala uymuyor (ör. öğrenci roster'da yok).
+  invalidEvent,
 }
 
 class SignInError implements Exception {
@@ -64,6 +68,17 @@ class SyncReport {
   final List<String> removedAccounts = [];
   final List<String> needsReauth = [];
   bool reachedHub = false;
+
+  /// Hub'a iletilen ve hub'dan alınan olay sayıları.
+  int sent = 0;
+  int received = 0;
+
+  /// Hub'ın kurala uymadığı için reddettiği, yerelden silinen olaylar
+  /// (ör. çevrimdışıyken sınıftan çıkarılmış öğrenci için yoklama).
+  final List<RejectedEvent> rejected = [];
+
+  /// Hub'ın adresi değişmişti; yerel ağda bulunup güncellendi.
+  bool relocated = false;
 }
 
 typedef HubClientFactory = HubClient Function(HubPairing pairing);
@@ -77,13 +92,16 @@ class AccessService {
     DateTime Function()? clock,
     this.pinParams = PinParams.production,
     HubClientFactory? clientFactory,
+    HubDiscovery? discovery,
   }) : _clock = clock ?? (() => DateTime.now().toUtc()),
-       _clientFactory = clientFactory ?? defaultClientFactory;
+       _clientFactory = clientFactory ?? defaultClientFactory,
+       _discovery = discovery ?? discoverHubs;
 
   final LocalStore store;
   final PinParams pinParams;
   final DateTime Function() _clock;
   final HubClientFactory _clientFactory;
+  final HubDiscovery _discovery;
 
   late final LocalAuth pins = LocalAuth(store, clock: _clock);
 
@@ -218,9 +236,22 @@ class AccessService {
         store
           ..saveAccount(account)
           // Giriş, hub'dan güncel imzalı roster'ı da indirir: bir eşitlemedir.
-          ..lastSync = _clock();
+          ..markSynced(_clock(), SyncPath.lan);
       });
-      return ActiveSession(account, tokenState(account));
+      // Sınıfların olayları da hemen gelsin; olmazsa sonraki eşitlemede.
+      try {
+        await _syncTeacher(
+          client,
+          verifier,
+          account,
+          await _syncKey(client),
+          SyncReport(),
+        );
+      } on Object {
+        // Giriş başarılı; olay eşitlemesi ertelenir.
+      }
+      final fresh = store.account(id) ?? account;
+      return ActiveSession(fresh, tokenState(fresh));
     } on HubApiError catch (e) {
       throw switch (e.code) {
         'locked' => SignInError(SignInProblem.hubLocked, e),
@@ -279,7 +310,7 @@ class AccessService {
           ..saveSlice(id, signedSlice)
           ..saveAccount(account)
           // Aktivasyon roster ve olay kesitini indirir: bir eşitlemedir.
-          ..lastSync = _clock();
+          ..markSynced(_clock(), SyncPath.lan);
       });
       return ActiveSession(account, tokenState(account));
     } on HubApiError catch (e) {
@@ -299,23 +330,39 @@ class AccessService {
 
   // ------------------------------------------------------------- eşitleme
 
-  /// Roster'ları ve kesitleri yeniler. Roster'dan çıkarılan kişinin yerel
-  /// hesabı ve verisi silinir (§3.2). Olay eşitlemesi Adım 5'te.
+  /// Hub ile eşitler: roster'lar, öğrenci/veli kesitleri ve öğretmenin sınıf
+  /// olayları (gönder + al). Roster'dan çıkarılan kişinin yerel hesabı ve
+  /// verisi silinir (§3.2).
+  ///
+  /// Hub'a ulaşılamazsa yerel ağda aranır (adresi değişmiş olabilir); bulunup
+  /// kimliği doğrulanırsa eşitleme yeni adresle bir kez daha denenir.
   Future<SyncReport> sync() async {
+    try {
+      return await _syncOnce();
+    } on SignInError catch (e) {
+      if (e.problem != SignInProblem.unreachable) rethrow;
+      if (!await relocateHub()) rethrow;
+      return (await _syncOnce())..relocated = true;
+    }
+  }
+
+  Future<SyncReport> _syncOnce() async {
     final report = SyncReport();
     final client = _client();
     try {
       final verifier = _verifier();
+      SimplePublicKey? key;
       for (final a in store.accounts()) {
         if (tokenState(a) is TokenExpired) {
           report.needsReauth.add(a.id);
           continue;
         }
         try {
+          key ??= await _syncKey(client);
           if (a.role == MemberRole.teacher) {
-            await _syncTeacher(client, verifier, a);
+            await _syncTeacher(client, verifier, a, key, report);
           } else {
-            await _syncMember(client, verifier, a);
+            await _syncMember(client, verifier, a, key);
           }
           report.reachedHub = true;
         } on HubApiError catch (e) {
@@ -341,7 +388,7 @@ class AccessService {
           report.removedAccounts.add(a.id);
         }
       }
-      if (report.reachedHub) store.lastSync = _clock();
+      if (report.reachedHub) store.markSynced(_clock(), SyncPath.lan);
       return report;
     } on HubUnreachable catch (e) {
       throw SignInError(SignInProblem.unreachable, e);
@@ -350,30 +397,99 @@ class AccessService {
     }
   }
 
+  /// Hub'ın X25519 eşitleme anahtarı. Adım 4'te eşleşmiş cihazda yoksa
+  /// sabitlenmiş TLS üzerinden `/hub-info`'dan alınıp kaydedilir.
+  Future<SimplePublicKey> _syncKey(HubClient client) async {
+    final p = store.pairing!;
+    var key = p.syncPublicKey;
+    if (key == null) {
+      final info = await client.hubInfo();
+      if (info['hubId'] != p.hubId || info['syncPublicKey'] is! String) {
+        throw HubApiError(200, 'bad_response', 'hub-info eşleşmiyor');
+      }
+      key = info['syncPublicKey']! as String;
+      store.savePairing(p.withSyncPublicKey(key));
+    }
+    try {
+      return syncPublicKeyFrom(key);
+    } on Object catch (e) {
+      throw HubApiError(200, 'bad_response', 'eşitleme anahtarı geçersiz: $e');
+    }
+  }
+
+  /// Öğretmen sınıflarının olay eşitlemesi (ADR-016). Bekleyen olaylar
+  /// [hubSyncPageSize]'lık parçalarla gönderilir; hub'ın yeni olayları
+  /// `hasMore` bitene kadar çekilir.
   Future<void> _syncTeacher(
     HubClient client,
     RosterVerifier verifier,
     LocalAccount a,
+    SimplePublicKey key,
+    SyncReport report,
   ) async {
     final token = a.token!;
-    final classIds = <String>[];
-    for (final c in await client.classes(token)) {
-      final signed = await client.roster(token, c['id']! as String);
-      final v = await _acceptRoster(verifier, signed);
-      if (v.canSignIn(a.id, MemberRole.teacher) == SignInDecision.allowed) {
-        classIds.add(v.roster.classId);
+    final before = {...a.classIds};
+    var classes = {...a.classIds};
+    final allowed = <String>{};
+    // Sonsuz döngüye karşı üst sınır: 100 × 1000 olay.
+    for (var round = 0; round < 100; round++) {
+      var budget = hubSyncPageSize;
+      var pendingLeft = false;
+      final pushes = <ClassPush>[];
+      for (final c in classes) {
+        final pending = store.pendingEvents(c);
+        final batch = pending.take(budget).toList();
+        budget -= batch.length;
+        if (batch.length < pending.length) pendingLeft = true;
+        pushes.add(
+          ClassPush(classId: c, sinceSeq: store.hubSeq(c), events: batch),
+        );
       }
+      final res = await client.sync(
+        token,
+        key,
+        HubSyncRequest(deviceId: store.deviceId, classes: pushes),
+      );
+      var more = false;
+      for (final pull in res.classes) {
+        final v = await _acceptRoster(verifier, pull.roster);
+        if (v.roster.classId != pull.classId) {
+          throw SignInError(SignInProblem.rosterInvalid, pull.classId);
+        }
+        if (v.canSignIn(a.id, MemberRole.teacher) == SignInDecision.allowed) {
+          allowed.add(pull.classId);
+        }
+        store.transaction(() {
+          store
+            ..applyHubEvents(pull.classId, pull.events)
+            ..markSent(pull.classId, pull.accepted)
+            ..deleteEvents(pull.classId, [for (final r in pull.rejected) r.id])
+            ..setHubSeq(pull.classId, pull.lastSeq);
+        });
+        report
+          ..sent += pull.accepted.length
+          ..received += pull.events.length
+          ..rejected.addAll(pull.rejected);
+        more = more || pull.hasMore;
+      }
+      // Hub öğretmenin şu anki sınıflarının hepsini döner (yenileri dahil).
+      classes = {for (final pull in res.classes) pull.classId};
+      if (!more && !pendingLeft) break;
     }
-    a.classIds = classIds;
-    store.saveAccount(a);
+    a.classIds = allowed.toList()..sort();
+    store
+      ..saveAccount(a)
+      // Öğretmeni olmadığı sınıfların verisi bu cihazda kalmaz (ADR-010).
+      ..dropUnusedClasses(before.difference(allowed));
   }
 
   Future<void> _syncMember(
     HubClient client,
     RosterVerifier verifier,
     LocalAccount a,
+    SimplePublicKey key,
   ) async {
-    final b = await client.memberSync(a.token!);
+    final b = await client.memberSync(a.token!, key);
     final roster = await _acceptRoster(
       verifier,
       SignedRoster.fromJson(b['roster']! as Map<String, Object?>),
@@ -385,6 +501,81 @@ class AccessService {
     } on RosterVerificationError {
       // Kesit roster'dan eski/yeni olabilir; bir sonraki eşitlemede düzelir.
     }
+  }
+
+  /// Eşleşmiş hub'ı yerel ağda arar. Bulunan her adres, sabitlenmiş CA ile
+  /// TLS kurulup `/hub-info` aynı hub kimliğini ve parmak izini söylerse
+  /// kabul edilir ve kaydedilir. mDNS verisine tek başına güvenilmez.
+  Future<bool> relocateHub() async {
+    final p = store.pairing;
+    if (p == null) return false;
+    final List<DiscoveredHub> found;
+    try {
+      found = await _discovery();
+    } on Object {
+      return false;
+    }
+    for (final hub in found) {
+      if (hub.hubId != p.hubId) continue;
+      for (final address in hub.addresses) {
+        final url = hub.urlFor(address);
+        if (url == p.url) continue;
+        final client = _clientFactory(p.withUrl(url));
+        try {
+          final info = await client.hubInfo();
+          if (info['hubId'] == p.hubId &&
+              info['caFingerprint'] == p.caFingerprint) {
+            store.savePairing(p.withUrl(url));
+            return true;
+          }
+        } on Object {
+          // Bu adres olmadı; sıradakini dene.
+        } finally {
+          client.close();
+        }
+      }
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------- olay yazma
+
+  /// Öğretmenin yeni bir olay kaydetmesi (yoklama, not, görüşme…). Olay
+  /// hub'ın da uyguladığı kurallarla denetlenir, yerelde saklanır ve bir
+  /// sonraki eşitlemede hub'a gider. Çevrimdışı çalışır.
+  Future<Event> recordEvent(
+    LocalAccount teacher,
+    String classId,
+    String type,
+    Map<String, Object?> data,
+  ) async {
+    if (teacher.role != MemberRole.teacher ||
+        !teacher.classIds.contains(classId)) {
+      throw SignInError(SignInProblem.notInRoster);
+    }
+    final signed = store.roster(classId);
+    if (signed == null) throw SignInError(SignInProblem.notInRoster);
+    final VerifiedRoster roster;
+    try {
+      roster = await _verifier().verify(signed);
+    } on RosterVerificationError catch (e) {
+      throw SignInError(SignInProblem.rosterInvalid, e);
+    }
+    _throwUnlessAllowed(roster.canSignIn(teacher.id, MemberRole.teacher));
+    final log = store.eventLog(classId);
+    final writer = EventWriter(
+      deviceId: store.deviceId,
+      now: () => _clock().millisecondsSinceEpoch,
+    )..observe(log.events);
+    final event = writer.create(type, data);
+    final problem = clientEventProblem(
+      roster.roster,
+      event,
+      exists: log.contains,
+    );
+    if (problem != null) throw SignInError(SignInProblem.invalidEvent, problem);
+    store.addLocalEvents(classId, [event]);
+    return event;
   }
 
   /// İmzayı doğrular; yalnızca yerel sürümden yeniyse kaydeder. Eski sürüm
