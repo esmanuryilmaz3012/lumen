@@ -65,6 +65,59 @@ class HubClient {
     ];
   }
 
+  Future<void> logout(String token) =>
+      _send('POST', '/api/v1/auth/logout', token: token);
+
+  // ----------------------------------------------- okul yöneticisi (ADR-017)
+
+  Future<List<Map<String, Object?>>> adminTeachers(String token) async {
+    final b = await _send('GET', '/api/v1/admin/teachers', token: token);
+    return [
+      for (final t in b['teachers']! as List<Object?>)
+        t! as Map<String, Object?>,
+    ];
+  }
+
+  Future<Map<String, Object?>> createTeacher(
+    String token, {
+    required String username,
+    required String displayName,
+    required String password,
+    required String pin,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/teachers',
+    token: token,
+    body: {
+      'username': username,
+      'displayName': displayName,
+      'password': password,
+      'pin': pin,
+    },
+  );
+
+  Future<Map<String, Object?>> createClass(
+    String token,
+    String name,
+    List<String> teacherIds,
+  ) => _send(
+    'POST',
+    '/api/v1/classes',
+    token: token,
+    body: {'name': name, 'teacherIds': teacherIds},
+  );
+
+  Future<Map<String, Object?>> addClassTeacher(
+    String token,
+    String classId,
+    String teacherId,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/teachers',
+    token: token,
+    body: {'teacherId': teacherId},
+  );
+
   Future<SignedRoster> roster(String token, String classId) async =>
       SignedRoster.fromJson(
         await _send('GET', '/api/v1/classes/$classId/roster', token: token),

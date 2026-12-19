@@ -30,21 +30,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('ana ekran: 3 giriş kartı, hub ve eşitle butonları, dil, ağ', (
-    tester,
-  ) async {
-    await pump(tester);
-    for (final role in ['teacher', 'student', 'guardian']) {
-      expect(find.byKey(Key('role-$role')), findsOneWidget);
-    }
-    expect(find.byKey(const Key('hub-setup')), findsOneWidget);
-    expect(find.byKey(const Key('sync')), findsOneWidget);
-    expect(find.byKey(const Key('lang-button')), findsOneWidget);
-    expect(find.byKey(const Key('network-status')), findsOneWidget);
-    expect(find.text('Öğretmen'), findsOneWidget);
-    expect(find.text('Hub bağlı değil'), findsOneWidget);
-    expect(find.text('Henüz eşitlenmedi'), findsOneWidget);
-  });
+  testWidgets(
+    'ana ekran: 3 giriş kartı + yönetici, hub ve eşitle butonları, dil, ağ',
+    (tester) async {
+      await pump(tester);
+      for (final role in ['teacher', 'student', 'guardian', 'admin']) {
+        expect(find.byKey(Key('role-$role')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('hub-setup')), findsOneWidget);
+      expect(find.byKey(const Key('sync')), findsOneWidget);
+      expect(find.byKey(const Key('lang-button')), findsOneWidget);
+      expect(find.byKey(const Key('network-status')), findsOneWidget);
+      expect(find.text('Öğretmen'), findsOneWidget);
+      expect(find.text('Hub bağlı değil'), findsOneWidget);
+      expect(find.text('Henüz eşitlenmedi'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'ağdaki hub seçilince yalnızca adres dolar, parmak izi boş kalır',

@@ -1,5 +1,5 @@
-/// Ana ekran (§3.1): logo, açıklama, üç giriş kartı, "Okul kurulumu (Hub)",
-/// "Eşitle" ve ağ durumu.
+/// Ana ekran (§3.1): logo, açıklama, üç giriş kartı, okul yöneticisi kartı,
+/// "Okul kurulumu (Hub)", "Eşitle" ve ağ durumu.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,7 @@ import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
 import '../storage/local_store.dart';
 import 'account_list_screen.dart';
+import 'admin_screen.dart';
 import 'common.dart';
 import 'hub_setup_screen.dart';
 
@@ -61,6 +62,22 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
+          Card(
+            child: ListTile(
+              key: const Key('role-admin'),
+              leading: const Icon(
+                Icons.admin_panel_settings_outlined,
+                size: 32,
+              ),
+              title: Text(context.t(I18nKeys.roleAdmin)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AdminLoginScreen(),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             key: const Key('hub-setup'),

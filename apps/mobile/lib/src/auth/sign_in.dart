@@ -14,7 +14,10 @@ import 'package:lumen_core/lumen_core.dart';
 import '../hub/hub_client.dart';
 import '../hub/hub_discovery.dart';
 import '../storage/local_store.dart';
+import 'admin_session.dart';
 import 'local_auth.dart';
+
+export 'admin_session.dart';
 
 /// Bitişe bu kadar kala uyarı gösterilir (§3.3, varsayım: ADR-015).
 const tokenWarningPeriod = Duration(days: 3);
@@ -33,6 +36,10 @@ enum SignInProblem {
 
   /// Olay kurala uymuyor (ör. öğrenci roster'da yok).
   invalidEvent,
+
+  /// Hesap bu giriş için değil: yönetici "Öğretmen"den, öğretmen
+  /// "Okul yöneticisi"nden girmeye çalıştı.
+  wrongRole,
 }
 
 class SignInError implements Exception {
@@ -203,8 +210,8 @@ class AccessService {
       final expiresAt = DateTime.parse(login['expiresAt']! as String);
       final acc = login['account']! as Map<String, Object?>;
       if (acc['role'] != 'teacher') {
-        // Admin hesabı mobilde kullanılmaz; yönetim hub'dadır.
-        throw SignInError(SignInProblem.notInRoster);
+        // Yönetici "Okul yöneticisi" girişini kullanır (ADR-017).
+        throw SignInError(SignInProblem.wrongRole);
       }
       final id = acc['id']! as String;
       final verifier = _verifier();
@@ -253,18 +260,61 @@ class AccessService {
       final fresh = store.account(id) ?? account;
       return ActiveSession(fresh, tokenState(fresh));
     } on HubApiError catch (e) {
-      throw switch (e.code) {
-        'locked' => SignInError(SignInProblem.hubLocked, e),
-        'invalid_credentials' => SignInError(
-          SignInProblem.invalidCredentials,
-          e,
-        ),
-        _ => SignInError(SignInProblem.unreachable, e),
-      };
+      throw _loginError(e);
     } on HubUnreachable catch (e) {
       throw SignInError(SignInProblem.unreachable, e);
     } finally {
       client.close();
+    }
+  }
+
+  static SignInError _loginError(HubApiError e) => switch (e.code) {
+    'locked' => SignInError(SignInProblem.hubLocked, e),
+    'invalid_credentials' => SignInError(SignInProblem.invalidCredentials, e),
+    _ => SignInError(SignInProblem.unreachable, e),
+  };
+
+  // ------------------------------------------------ okul yöneticisi
+
+  /// Yönetici girişi (ADR-017). Her zaman hub ile yapılır; cihaza hiçbir şey
+  /// kaydedilmez: belirteç yalnızca açık oturumun belleğinde tutulur.
+  Future<AdminSession> adminLogin(
+    String username,
+    String password,
+    String pin,
+  ) async {
+    if (!isValidPin(pin)) throw SignInError(SignInProblem.invalidPin);
+    final client = _client();
+    try {
+      final login = await client.login(
+        username.trim().toLowerCase(),
+        password,
+        pin,
+      );
+      final acc = login['account']! as Map<String, Object?>;
+      final token = login['token']! as String;
+      if (acc['role'] != 'admin') {
+        try {
+          await client.logout(token);
+        } on Object {
+          // Belirteç hub'da kendiliğinden süresi dolunca geçersizleşir.
+        }
+        throw SignInError(SignInProblem.wrongRole);
+      }
+      return AdminSession(
+        client,
+        token,
+        displayName: acc['displayName']! as String,
+      );
+    } on HubApiError catch (e) {
+      client.close();
+      throw _loginError(e);
+    } on HubUnreachable catch (e) {
+      client.close();
+      throw SignInError(SignInProblem.unreachable, e);
+    } on SignInError {
+      client.close();
+      rethrow;
     }
   }
 

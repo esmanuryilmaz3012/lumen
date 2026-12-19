@@ -31,7 +31,8 @@ kopyalanabilir. Giriş çevrimdışı da mümkün olmalı, ama roster'da olmayan
   Özet hesabı arayüzü dondurmasın diye ayrı isolate'te yapılır.
 - 5 hatalı PIN → 5 dakika kilit. Sayaç ve kilit şifreli veritabanındadır; uygulamayı kapatıp açmak kilidi kaldırmaz.
 - **Öğretmen:** ilk giriş hub'a kullanıcı adı + şifre + PIN ile. Sınıf roster'ları çekilir ve doğrulanır.
-  Sonraki girişler yalnızca PIN'le, çevrimdışı. Admin hesabı mobilde kullanılmaz.
+  Sonraki girişler yalnızca PIN'le, çevrimdışı. Admin hesabı mobilde saklanmaz; yönetici ekranı
+  her seferinde hub ile açılır (ADR-017).
 - **Öğrenci/veli:** davet koduyla aktivasyon (ADR-007). Cihazda yalnızca kişinin roster kesiti ve olay
   kesiti durur (ADR-010).
 - **SMS velisi** aktivasyon yapamaz.

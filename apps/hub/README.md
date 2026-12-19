@@ -44,9 +44,11 @@ Bu klasör repoya girmez.
 | `POST /me/sync` | üye oturumu | şifreli zarf (ADR-016). Yanıt: güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
 | `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir |
 | `GET /me`, `POST /auth/logout` | oturum | |
-| `POST /admin/teachers` | admin | öğretmen hesabı |
+| `GET /admin/teachers` | admin | öğretmen hesapları (özetsiz) |
+| `POST /admin/teachers` | admin | öğretmen hesabı; kullanıcı adı alınmışsa 409 `username_taken` |
 | `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
-| `POST /classes` | admin | `name`, `teacherIds` |
+| `POST /classes` | admin | `name`, `teacherIds` (yalnızca öğretmen hesapları) |
+| `POST /classes/{id}/teachers` | admin | `teacherId`; öğretmeni sınıfa ekler, yeni roster sürümü (ADR-017) |
 | `GET /classes/{id}/roster` | sınıfın öğretmeni | Ed25519 imzalı roster |
 | `POST /classes/{id}/members` | sınıfın öğretmeni | öğrenci/veli ekler; yeni roster sürümü; 6 haneli davet kodu |
 | `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
