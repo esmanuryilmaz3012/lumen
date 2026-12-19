@@ -1,0 +1,171 @@
+/// Öğretmen ve admin girişi (§3.3): şifre + PIN, kilit, 30 günlük belirteç.
+library;
+
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../crypto/keystore.dart';
+import '../crypto/secret_hash.dart';
+import '../store/hub_state.dart';
+
+/// Bu kadar ardışık hatalı denemeden sonra hesap kilitlenir (varsayım, ADR-014).
+const lockThreshold = 5;
+const lockDuration = Duration(minutes: 5);
+const tokenLifetime = Duration(days: 30);
+
+sealed class LoginResult {}
+
+class LoginSuccess extends LoginResult {
+  LoginSuccess(this.token, this.account, this.expiresAt);
+
+  /// Yalnızca bir kez, yanıtta döner; diskte özeti tutulur.
+  final String token;
+  final Account account;
+  final DateTime expiresAt;
+}
+
+class LoginInvalid extends LoginResult {}
+
+class LoginLocked extends LoginResult {
+  LoginLocked(this.until);
+
+  final DateTime until;
+}
+
+/// Hesap oluşturma kuralları ihlal edildiğinde.
+class AccountValidationError implements Exception {
+  AccountValidationError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+final _usernamePattern = RegExp(r'^[a-z0-9._-]{3,32}$');
+final _pinPattern = RegExp(r'^\d{4,6}$');
+
+class AuthService {
+  AuthService(
+    this._store,
+    this._dataKey, {
+    DateTime Function()? clock,
+    this.kdfParams = KdfParams.production,
+  }) : _clock = clock ?? (() => DateTime.now().toUtc());
+
+  final HubStateStore _store;
+  final SecretKey _dataKey;
+  final DateTime Function() _clock;
+  final KdfParams kdfParams;
+
+  HubState get _state => _store.state;
+
+  /// Hesap açar. Şifre ≥ 8 karakter, PIN 4–6 rakam (varsayım, ADR-014).
+  Future<Account> createAccount({
+    required String username,
+    required String displayName,
+    required AccountRole role,
+    required String password,
+    required String pin,
+    bool persist = true,
+  }) async {
+    final u = username.trim().toLowerCase();
+    if (!_usernamePattern.hasMatch(u)) {
+      throw AccountValidationError(
+        'kullanıcı adı 3–32 karakter olmalı (a-z, 0-9, . _ -)',
+      );
+    }
+    if (_state.accountByUsername(u) != null) {
+      throw AccountValidationError('bu kullanıcı adı kullanılıyor');
+    }
+    if (displayName.trim().isEmpty) {
+      throw AccountValidationError('ad boş olamaz');
+    }
+    if (password.length < 8) {
+      throw AccountValidationError('şifre en az 8 karakter olmalı');
+    }
+    if (!_pinPattern.hasMatch(pin)) {
+      throw AccountValidationError('PIN 4–6 rakam olmalı');
+    }
+    final account = Account(
+      id: 'h-${_hex(randomBytes(6))}',
+      username: u,
+      displayName: displayName.trim(),
+      role: role,
+      passwordHash: await hashSecret(password, params: kdfParams),
+      pinHash: await hashSecret(pin, params: kdfParams),
+    );
+    _state.accounts.add(account);
+    if (persist) await _store.save();
+    return account;
+  }
+
+  Future<LoginResult> login(
+      String username, String password, String pin) async {
+    final now = _clock();
+    final account = _state.accountByUsername(username.trim().toLowerCase());
+    if (account == null) {
+      // Var olmayan hesapta da aynı işi yap: yanıt süresinden hesap varlığı anlaşılmasın.
+      await hashSecret(password, params: kdfParams);
+      return LoginInvalid();
+    }
+    final locked = account.lockedUntil;
+    if (locked != null && now.isBefore(locked)) return LoginLocked(locked);
+
+    // İkisi de her zaman doğrulanır; hangisinin yanlış olduğu sızmaz.
+    final passwordOk = await verifySecret(password, account.passwordHash);
+    final pinOk = await verifySecret(pin, account.pinHash);
+
+    if (!(passwordOk && pinOk)) {
+      account.failedAttempts++;
+      if (account.failedAttempts >= lockThreshold) {
+        account
+          ..failedAttempts = 0
+          ..lockedUntil = now.add(lockDuration);
+        await _store.save();
+        return LoginLocked(account.lockedUntil!);
+      }
+      await _store.save();
+      return LoginInvalid();
+    }
+
+    account
+      ..failedAttempts = 0
+      ..lockedUntil = null;
+    _state.sessions.removeWhere((s) => !s.expiresAt.isAfter(now));
+    final token = base64Url.encode(randomBytes(32)).replaceAll('=', '');
+    final expiresAt = now.add(tokenLifetime);
+    _state.sessions.add(
+      Session(
+        tokenHash: await keyedHash(_dataKey, token),
+        accountId: account.id,
+        expiresAt: expiresAt,
+      ),
+    );
+    await _store.save();
+    return LoginSuccess(token, account, expiresAt);
+  }
+
+  /// Belirteci doğrular; geçersiz veya süresi dolmuşsa `null`.
+  Future<Account?> authenticate(String token) async {
+    final hash = await keyedHash(_dataKey, token);
+    final now = _clock();
+    for (final s in _state.sessions) {
+      if (s.tokenHash == hash) {
+        if (!s.expiresAt.isAfter(now)) return null;
+        return _state.accountById(s.accountId);
+      }
+    }
+    return null;
+  }
+
+  Future<void> logout(String token) async {
+    final hash = await keyedHash(_dataKey, token);
+    _state.sessions.removeWhere((s) => s.tokenHash == hash);
+    await _store.save();
+  }
+}
+
+String _hex(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
