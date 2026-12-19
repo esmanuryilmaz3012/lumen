@@ -71,8 +71,11 @@ class HubSecrets {
     required this.caKey,
     required this.tlsKey,
     required this.dataKey,
+    required this.syncKey,
   });
 
+  /// Adım 4 ve öncesinde yazılmış depolarda `syncKey` yoktur; o durumda
+  /// [syncKey] boş döner ve [Keystore.open] anahtarı üretip depoyu yeniler.
   factory HubSecrets.fromJson(Map<String, Object?> json) {
     Uint8List b(String k) => base64.decode(json[k] as String);
     return HubSecrets(
@@ -80,8 +83,22 @@ class HubSecrets {
       caKey: b('caKey'),
       tlsKey: b('tlsKey'),
       dataKey: b('dataKey'),
+      syncKey: json['syncKey'] == null ? Uint8List(0) : b('syncKey'),
     );
   }
+
+  /// Yeni bir hub için tüm sırlar.
+  factory HubSecrets.generate({
+    required Uint8List caKey,
+    required Uint8List tlsKey,
+  }) =>
+      HubSecrets(
+        rosterSeed: randomBytes(32),
+        caKey: caKey,
+        tlsKey: tlsKey,
+        dataKey: randomBytes(32),
+        syncKey: randomBytes(32),
+      );
 
   /// Ed25519 roster imza anahtarının tohumu.
   final Uint8List rosterSeed;
@@ -95,6 +112,18 @@ class HubSecrets {
   /// Veri şifreleme anahtarı (DEK): olay günlüğü ve hub durumu.
   final Uint8List dataKey;
 
+  /// X25519 eşitleme anahtarının tohumu: cihaz–hub yükleri bu anahtara
+  /// şifrelenir (ADR-016).
+  final Uint8List syncKey;
+
+  HubSecrets withSyncKey(Uint8List key) => HubSecrets(
+        rosterSeed: rosterSeed,
+        caKey: caKey,
+        tlsKey: tlsKey,
+        dataKey: dataKey,
+        syncKey: key,
+      );
+
   SecretKey get dataSecretKey => SecretKey(dataKey);
 
   Map<String, Object?> toJson() => {
@@ -102,6 +131,7 @@ class HubSecrets {
         'caKey': base64.encode(caKey),
         'tlsKey': base64.encode(tlsKey),
         'dataKey': base64.encode(dataKey),
+        'syncKey': base64.encode(syncKey),
       };
 }
 
@@ -154,7 +184,21 @@ abstract final class Keystore {
   }
 
   /// Depoyu açar. Yanlış parolada veya bozuk dosyada [KeystoreError].
+  ///
+  /// Eski sürümde yazılmış depoda eşitleme anahtarı yoksa üretilir ve depo
+  /// aynı parola ve parametrelerle yeniden yazılır (geçiş).
   static Future<HubSecrets> open(File file, String passphrase) async {
+    final (secrets, params) = await _read(file, passphrase);
+    if (secrets.syncKey.isNotEmpty) return secrets;
+    final migrated = secrets.withSyncKey(randomBytes(32));
+    await write(file, passphrase, migrated, params: params);
+    return migrated;
+  }
+
+  static Future<(HubSecrets, KdfParams)> _read(
+    File file,
+    String passphrase,
+  ) async {
     if (!file.existsSync()) {
       throw KeystoreError('anahtar deposu bulunamadı: ${file.path}');
     }
@@ -177,8 +221,11 @@ abstract final class Keystore {
         secretKey: key,
         aad: utf8.encode(_aad),
       );
-      return HubSecrets.fromJson(
-        jsonDecode(utf8.decode(clear)) as Map<String, Object?>,
+      return (
+        HubSecrets.fromJson(
+          jsonDecode(utf8.decode(clear)) as Map<String, Object?>,
+        ),
+        KdfParams.fromJson(kdf),
       );
     } on SecretBoxAuthenticationError {
       throw KeystoreError('parola yanlış veya anahtar deposu bozulmuş');

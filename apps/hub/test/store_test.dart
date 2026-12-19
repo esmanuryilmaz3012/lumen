@@ -12,6 +12,7 @@ HubSecrets sampleSecrets() => HubSecrets(
       caKey: randomBytes(32),
       tlsKey: randomBytes(32),
       dataKey: randomBytes(32),
+      syncKey: randomBytes(32),
     );
 
 void main() {
@@ -20,6 +21,22 @@ void main() {
   tearDown(() => dir.delete(recursive: true));
 
   group('anahtar deposu', () {
+    test('eski depo: eşitleme anahtarı üretilir ve kalıcı olur', () async {
+      final file = File('${dir.path}/keystore.json');
+      final old = sampleSecrets().toJson()..remove('syncKey');
+      await Keystore.write(
+        file,
+        'uzun-bir-parola',
+        HubSecrets.fromJson(old),
+        params: KdfParams.testing,
+      );
+      final first = await Keystore.open(file, 'uzun-bir-parola');
+      expect(first.syncKey, hasLength(32));
+      final second = await Keystore.open(file, 'uzun-bir-parola');
+      expect(second.syncKey, first.syncKey);
+      expect(base64.encode(second.rosterSeed), old['rosterSeed']);
+    });
+
     test('doğru parolayla açılır, sırlar aynen geri gelir', () async {
       final file = File('${dir.path}/keystore.json');
       final secrets = sampleSecrets();

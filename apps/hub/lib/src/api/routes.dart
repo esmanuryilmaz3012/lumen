@@ -63,6 +63,19 @@ Future<Map<String, Object?>> _body(Request request) async {
   }
 }
 
+/// Şifreli zarflı istek gövdesini hub'ın eşitleme anahtarıyla açar (ADR-016).
+Future<OpenedRequest> _sealedBody(Request request, HubService service) async {
+  final body = await _body(request);
+  try {
+    return await service.syncKeys.openRequest(SealedBox.fromJson(body));
+  } on SealError catch (e) {
+    throw HubError.badRequest('şifreli zarf açılamadı: ${e.message}');
+  }
+}
+
+Future<Response> _sealedResponse(OpenedRequest req, Object? json) async =>
+    jsonResponse(200, (await req.sealResponseJson(json)).toJson());
+
 String _str(Map<String, Object?> body, String key) {
   final v = body[key];
   if (v is! String) throw HubError.badRequest('"$key" alanı gerekli');
@@ -140,7 +153,7 @@ Handler createApiHandler(HubRuntime hub) {
       );
       return jsonResponse(200, grant.toJson());
     })
-    ..get('/me/sync', (Request r) async {
+    ..post('/me/sync', (Request r) async {
       final token = _bearer(r);
       final session =
           token == null ? null : await service.auth.authenticateMember(token);
@@ -148,9 +161,11 @@ Handler createApiHandler(HubRuntime hub) {
         return _error(401, 'unauthorized', 'oturum açmanız gerekiyor');
       }
       final member = await service.requireActiveMember(session);
+      // Gövde boş bir şifreli istektir; yalnızca yanıt anahtarını kurar.
+      final req = await _sealedBody(r, service);
       final (roster, slice) =
           await service.memberSync(session.member!.classId, member.id);
-      return jsonResponse(200, {
+      return _sealedResponse(req, {
         'roster': roster.toJson(),
         'slice': slice.toJson(),
         'expiresAt': session.expiresAt.toIso8601String(),
@@ -200,6 +215,17 @@ Handler createApiHandler(HubRuntime hub) {
         pin: _str(b, 'pin'),
       );
       return jsonResponse(201, account.toPublicJson());
+    })
+    ..post('/sync', (Request r) async {
+      final req = await _sealedBody(r, service);
+      final HubSyncRequest sync;
+      try {
+        sync = HubSyncRequest.fromJson(req.json);
+      } on Object {
+        throw HubError.badRequest('eşitleme isteği geçersiz');
+      }
+      final res = await service.teacherSync(_account(r), sync);
+      return _sealedResponse(req, res.toJson());
     })
     ..get('/classes', (Request r) {
       final classes = service.classesFor(_account(r));

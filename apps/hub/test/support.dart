@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:lumen_core/lumen_core.dart';
 import 'package:lumen_hub/hub.dart';
 import 'package:test/test.dart';
 
@@ -35,6 +36,24 @@ class Api {
           ? <String, Object?>{}
           : jsonDecode(text) as Map<String, Object?>,
     );
+  }
+
+  /// Şifreli zarflı istek (ADR-016). Yanıt 200 ise açılmış JSON döner;
+  /// değilse hata gövdesi olduğu gibi döner.
+  Future<(int, Map<String, Object?>)> sealed(
+    String path, {
+    Object? body,
+    String? token,
+  }) async {
+    final (_, info) = await call('GET', '/api/v1/hub-info');
+    final req = await sealRequestJson(
+      syncPublicKeyFrom(info['syncPublicKey']! as String),
+      body ?? const <String, Object?>{},
+    );
+    final (status, res) =
+        await call('POST', path, token: token, body: req.box.toJson());
+    if (status != 200) return (status, res);
+    return (status, await req.openResponseJson(SealedBox.fromJson(res)));
   }
 
   Future<String> login(String user, String password, String pin) async {

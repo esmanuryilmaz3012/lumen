@@ -33,27 +33,6 @@ class HubError implements Exception {
 /// Davet kodunun geçerlilik süresi (varsayım, ADR-014).
 const inviteLifetime = Duration(days: 7);
 
-/// Hub'ın kendi ürettiği olaylar dışında istemcinin gönderebileceği türler.
-const _clientEventTypes = {
-  EventTypes.attendance,
-  EventTypes.examResult,
-  EventTypes.meeting,
-  EventTypes.lessonNote,
-  EventTypes.assignment,
-  EventTypes.consent,
-  EventTypes.smsApproval,
-  EventTypes.delete,
-};
-
-/// `studentId` taşıması ve bu öğrencinin roster'da olması gereken türler.
-const _studentEventTypes = {
-  EventTypes.attendance,
-  EventTypes.examResult,
-  EventTypes.meeting,
-  EventTypes.consent,
-  EventTypes.smsApproval,
-};
-
 class AddMemberResult {
   AddMemberResult(
       this.member, this.roster, this.inviteCode, this.inviteExpiresAt);
@@ -112,6 +91,7 @@ class HubService {
     required HubStateStore stateStore,
     required this.auth,
     required this.signer,
+    required this.syncKeys,
     required SecretKey dataKey,
     required Map<String, EncryptedEventStore> eventStores,
     required Future<EncryptedEventStore> Function(String classId) openStore,
@@ -128,6 +108,9 @@ class HubService {
   final HubStateStore _stateStore;
   final AuthService auth;
   final RosterSigner signer;
+
+  /// X25519 eşitleme anahtarı: `/sync` ve `/me/sync` yükleri buna şifrelenir.
+  final SyncKeyPair syncKeys;
   final SecretKey _dataKey;
   final Map<String, EncryptedEventStore> _stores;
   final Future<EncryptedEventStore> Function(String) _openStore;
@@ -475,49 +458,14 @@ class HubService {
   Future<AppendSummary> appendEvents(String classId, List<Event> events) async {
     final store = _stores[classId];
     if (store == null) throw HubError.notFound('sınıf bulunamadı');
-    final r = roster(classId).roster;
-    final batchIds = {for (final e in events) e.id};
-
-    for (var i = 0; i < events.length; i++) {
-      final e = events[i];
-      String where(String msg) => '$i. olay (${e.id}): $msg';
-      if (!_clientEventTypes.contains(e.type)) {
-        throw HubError.badRequest(where('izin verilmeyen tür "${e.type}"'));
-      }
-      if (_studentEventTypes.contains(e.type)) {
-        final sid = e.data['studentId'];
-        if (sid is! String || r.member(sid)?.role != MemberRole.student) {
-          throw HubError.badRequest(where('öğrenci roster\'da yok'));
-        }
-      }
-      switch (e.type) {
-        case EventTypes.attendance:
-          _requireDay(e, where);
-          if (e.data['status'] != 'present' && e.data['status'] != 'absent') {
-            throw HubError.badRequest(
-                where('durum "present" veya "absent" olmalı'));
-          }
-        case EventTypes.examResult:
-          _requireDay(e, where);
-          final score = e.data['score'];
-          final max = e.data['maxScore'] ?? 100;
-          if (e.data['examId'] is! String ||
-              score is! num ||
-              max is! num ||
-              max <= 0 ||
-              score < 0 ||
-              score > max) {
-            throw HubError.badRequest(where('geçersiz sınav notu'));
-          }
-        case EventTypes.meeting:
-          _requireDay(e, where);
-        case EventTypes.delete:
-          final target = e.data['targetId'];
-          if (target is! String ||
-              !(store.log.contains(target) || batchIds.contains(target))) {
-            throw HubError.badRequest(where('silinecek olay bulunamadı'));
-          }
-      }
+    try {
+      validateClientEvents(
+        roster(classId).roster,
+        events,
+        exists: store.log.contains,
+      );
+    } on EventRuleError catch (e) {
+      throw HubError.badRequest(e.toString());
     }
 
     var added = 0;
@@ -534,15 +482,92 @@ class HubService {
     return AppendSummary(added, duplicates, store.lastSeq);
   }
 
-  void _requireDay(Event e, String Function(String) where) {
-    final d = e.data['date'];
-    try {
-      if (d is! String || formatDay(parseDay(d)) != d) {
-        throw const FormatException();
+  /// Öğretmen cihazının LAN eşitlemesi (ADR-016): gönderir ve alır.
+  ///
+  /// Toplu ekleme ucundan ([appendEvents]) farkı: kurala uymayan olay bütün
+  /// isteği düşürmez, yalnızca kendisi reddedilir. Böylece çevrimdışıyken
+  /// sınıftan çıkarılan bir öğrenci için girilmiş yoklama, cihazın sonraki
+  /// bütün eşitlemelerini kilitlemez; cihaz reddedilen olayı günlüğünden
+  /// çıkarır ve kullanıcıya söyler.
+  Future<HubSyncResponse> teacherSync(
+    Account account,
+    HubSyncRequest request,
+  ) async {
+    if (account.role != AccountRole.teacher) throw HubError.forbidden();
+    final mine = {for (final c in classesFor(account)) c.id: c};
+    final pushes = <String, ClassPush>{};
+    for (final p in request.classes) {
+      if (pushes.containsKey(p.classId)) {
+        throw HubError.badRequest('sınıf iki kez gönderildi: ${p.classId}');
       }
-    } on FormatException {
-      throw HubError.badRequest(where('tarih YYYY-AA-GG olmalı'));
+      pushes[p.classId] = p;
     }
+    final pushed = pushes.values.fold<int>(0, (n, p) => n + p.events.length);
+    if (pushed > hubSyncPageSize) {
+      throw HubError.badRequest('tek istekte en fazla $hubSyncPageSize olay');
+    }
+
+    final pulls = <ClassPull>[];
+    for (final c in mine.values) {
+      final store = _stores[c.id];
+      if (store == null) continue;
+      final push = pushes[c.id];
+      final accepted = <String>[];
+      final rejected = <RejectedEvent>[];
+      if (push != null && push.events.isNotEmpty) {
+        final r = roster(c.id).roster;
+        final ok = <Event>[];
+        final okIds = <String>{};
+        for (final e in push.events) {
+          final problem = clientEventProblem(
+            r,
+            e,
+            exists: (id) => store.log.contains(id) || okIds.contains(id),
+          );
+          final existing = store.log[e.id] ??
+              ok.where((o) => o.id == e.id).firstOrNull;
+          if (problem != null) {
+            rejected.add(RejectedEvent(e.id, problem));
+          } else if (existing != null && existing.canonical != e.canonical) {
+            rejected.add(
+              RejectedEvent(e.id, 'aynı id ile farklı içerikte olay var'),
+            );
+          } else {
+            if (existing == null) ok.add(e);
+            okIds.add(e.id);
+            accepted.add(e.id);
+          }
+        }
+        for (final e in ok) {
+          await store.append(e);
+        }
+        writer.observe(ok);
+      }
+      // Cihaz hub'ın bildiğinden ileri bir sıra söylerse (hub yedekten geri
+      // yüklendi) baştan gönderilir: küme birleşimi yinelenenleri eler.
+      var since = push?.sinceSeq ?? 0;
+      if (since < 0 || since > store.lastSeq) since = 0;
+      final all = store.since(since);
+      final page = all.take(hubSyncPageSize).toList();
+      pulls.add(
+        ClassPull(
+          classId: c.id,
+          roster: roster(c.id),
+          events: [for (final s in page) s.event],
+          lastSeq: page.isEmpty ? since : page.last.seq,
+          hasMore: all.length > page.length,
+          accepted: accepted,
+          rejected: rejected,
+        ),
+      );
+    }
+    return HubSyncResponse(
+      classes: pulls,
+      dropped: [
+        for (final id in pushes.keys)
+          if (!mine.containsKey(id)) id,
+      ],
+    );
   }
 
   List<StoredEvent> eventsSince(String classId, int seq) {
