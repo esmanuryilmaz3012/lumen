@@ -117,4 +117,15 @@ void main() {
     expect(() => create(pin: '12'), throwsA(isA<AccountValidationError>()));
     expect(() => create(pin: '12ab'), throwsA(isA<AccountValidationError>()));
   });
+
+  test('girdi kuralları anında denetlenebilir (CLI yeniden sorar)', () {
+    expect(usernameProblem('Esmanur Yılmaz'), contains('esmanur.yilmaz'));
+    expect(usernameProblem('Esmanur'), isNull, reason: 'küçük harfe çevrilir');
+    expect(usernameProblem('esmanur.yilmaz'), isNull);
+    expect(displayNameProblem('Esmanur Yılmaz'), isNull);
+    expect(displayNameProblem('  '), isNotNull);
+    expect(passwordProblem('1234567'), isNotNull);
+    expect(pinProblem('12345'), isNull);
+    expect(pinProblem('1234567'), isNotNull);
+  });
 }

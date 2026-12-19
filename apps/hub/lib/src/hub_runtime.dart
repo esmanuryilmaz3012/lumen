@@ -122,6 +122,14 @@ class HubInfo {
   }
 }
 
+String? schoolNameProblem(String name) =>
+    name.trim().isEmpty ? 'okul adı boş olamaz' : null;
+
+/// Anahtar deposu parolası (ADR-014).
+String? passphraseProblem(String passphrase) => passphrase.length < 12
+    ? 'anahtar deposu parolası en az 12 karakter olmalı'
+    : null;
+
 /// İlk kurulum. Anahtar deposu en son yazılır: yarıda kalan kurulum tekrar
 /// çalıştırılabilir, tamamlanmış kurulumun üzerine yazılmaz.
 Future<HubInfo> setupHub({
@@ -139,10 +147,9 @@ Future<HubInfo> setupHub({
     throw HubSetupError(
         'bu klasörde zaten kurulu bir hub var: ${paths.root.path}');
   }
-  if (schoolName.trim().isEmpty) throw HubSetupError('okul adı boş olamaz');
-  if (passphrase.length < 12) {
-    throw HubSetupError('anahtar deposu parolası en az 12 karakter olmalı');
-  }
+  final problem =
+      schoolNameProblem(schoolName) ?? passphraseProblem(passphrase);
+  if (problem != null) throw HubSetupError(problem);
   final t = (now ?? DateTime.now()).toUtc();
 
   final secrets = HubSecrets(

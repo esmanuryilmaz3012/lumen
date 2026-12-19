@@ -91,17 +91,37 @@ Never _fail(String message) {
 
 Future<void> _setup(HubPaths paths, ArgResults cmd) async {
   stdout.writeln('Lumen Hub kurulumu — veri klasörü: ${paths.root.path}\n');
-  final school = cmd.option('school') ?? _ask('Okul adı');
-  final adminUser = cmd.option('admin-user') ?? _ask('Admin kullanıcı adı');
-  final adminName = cmd.option('admin-name') ?? _ask('Admin görünen adı');
-  final password = _askNew('Admin şifresi (en az 8 karakter)');
-  final pin = _askNew('Admin PIN (4–6 rakam)');
+  // Bayrakla verilen değerler hiçbir şey sorulmadan önce denetlenir.
+  for (final (option, check) in [
+    ('school', schoolNameProblem),
+    ('admin-user', usernameProblem),
+    ('admin-name', displayNameProblem),
+  ]) {
+    final given = cmd.option(option);
+    final problem = given == null ? null : check(given);
+    if (problem != null) _fail('--$option: $problem');
+  }
+  final school = _optionOrAsk(cmd, 'school', 'Okul adı', schoolNameProblem);
+  final adminUser = _optionOrAsk(
+    cmd,
+    'admin-user',
+    'Admin kullanıcı adı (ör. esmanur.yilmaz)',
+    usernameProblem,
+  );
+  final adminName = _optionOrAsk(
+    cmd,
+    'admin-name',
+    'Admin görünen adı (ör. Esmanur Yılmaz)',
+    displayNameProblem,
+  );
+  final password = _askNew('Admin şifresi (en az 8 karakter)', passwordProblem);
+  final pin = _askNew('Admin PIN (4–6 rakam)', pinProblem);
   stdout.writeln(
     '\nAnahtar deposu parolası hub her açıldığında sorulur ve hiçbir yere '
     'kaydedilmez. Unutulursa hub verisi açılamaz; güvenli bir yerde saklayın.',
   );
   final passphrase = Platform.environment[passphraseEnv] ??
-      _askNew('Anahtar deposu parolası (en az 12 karakter)');
+      _askNew('Anahtar deposu parolası (en az 12 karakter)', passphraseProblem);
 
   stdout.writeln('\nAnahtarlar üretiliyor…');
   final info = await setupHub(
@@ -203,9 +223,42 @@ int _port(ArgResults cmd, String name) {
   return p;
 }
 
+typedef _Check = String? Function(String value);
+
+/// Bayrakla verilmediyse sorar (bayraklar `_setup` başında denetlenir).
+String _optionOrAsk(
+    ArgResults cmd, String option, String prompt, _Check check) {
+  final given = cmd.option(option);
+  return given == null ? _askValid(prompt, check) : given.trim();
+}
+
+/// Girdiyi yazıldığı anda denetler; hatalıysa nedenini söyleyip yeniden sorar.
+/// Terminal yoksa (betik/CI) yeniden sormak sonsuz döngü olur, hemen durur.
+String _askValid(String prompt, _Check check) {
+  while (true) {
+    final value = _ask(prompt);
+    final problem = check(value);
+    if (problem == null) return value;
+    _retryOrFail(problem);
+  }
+}
+
+void _retryOrFail(String problem) {
+  if (!stdin.hasTerminal) _fail(problem);
+  stderr.writeln('  ✗ $problem — tekrar deneyin.');
+}
+
+String? _readLine() {
+  try {
+    return stdin.readLineSync(encoding: utf8);
+  } on StdinException {
+    _fail('girdi okunamadı; komutu bir terminalde çalıştırın');
+  }
+}
+
 String _ask(String prompt) {
   stdout.write('$prompt: ');
-  final line = stdin.readLineSync(encoding: utf8);
+  final line = _readLine();
   if (line == null) _fail('girdi kesildi');
   return line.trim();
 }
@@ -215,7 +268,7 @@ String _askSecret(String prompt) {
   final interactive = stdin.hasTerminal;
   if (interactive) stdin.echoMode = false;
   try {
-    final line = stdin.readLineSync(encoding: utf8);
+    final line = _readLine();
     if (line == null) _fail('girdi kesildi');
     return line;
   } finally {
@@ -226,9 +279,16 @@ String _askSecret(String prompt) {
   }
 }
 
-String _askNew(String prompt) {
-  final first = _askSecret(prompt);
-  final second = _askSecret('$prompt (tekrar)');
-  if (first != second) _fail('girdiler eşleşmedi');
-  return first;
+/// Gizli girdiyi iki kez ister; kurala uymuyorsa veya eşleşmiyorsa yeniden sorar.
+String _askNew(String prompt, _Check check) {
+  while (true) {
+    final first = _askSecret(prompt);
+    final problem = check(first);
+    if (problem != null) {
+      _retryOrFail(problem);
+      continue;
+    }
+    if (_askSecret('$prompt (tekrar)') == first) return first;
+    _retryOrFail('girdiler eşleşmedi');
+  }
 }

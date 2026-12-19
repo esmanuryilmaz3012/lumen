@@ -46,6 +46,23 @@ class AccountValidationError implements Exception {
 final _usernamePattern = RegExp(r'^[a-z0-9._-]{3,32}$');
 final _pinPattern = RegExp(r'^\d{4,6}$');
 
+/// Hesap kuralları (varsayım, ADR-014). Her biri sorun yoksa `null`, varsa
+/// kullanıcıya gösterilecek mesajı döndürür; CLI girdiyi yazıldığı anda denetler.
+String? usernameProblem(String username) =>
+    _usernamePattern.hasMatch(username.trim().toLowerCase())
+        ? null
+        : 'kullanıcı adı 3–32 karakter olmalı; yalnızca a-z, 0-9 ve . _ - '
+            '(boşluk ve Türkçe harf olmaz; ör. esmanur.yilmaz)';
+
+String? displayNameProblem(String displayName) =>
+    displayName.trim().isEmpty ? 'ad boş olamaz' : null;
+
+String? passwordProblem(String password) =>
+    password.length < 8 ? 'şifre en az 8 karakter olmalı' : null;
+
+String? pinProblem(String pin) =>
+    _pinPattern.hasMatch(pin) ? null : 'PIN 4–6 rakam olmalı';
+
 class AuthService {
   AuthService(
     this._store,
@@ -71,22 +88,13 @@ class AuthService {
     bool persist = true,
   }) async {
     final u = username.trim().toLowerCase();
-    if (!_usernamePattern.hasMatch(u)) {
-      throw AccountValidationError(
-        'kullanıcı adı 3–32 karakter olmalı (a-z, 0-9, . _ -)',
-      );
-    }
+    final problem = usernameProblem(u) ??
+        displayNameProblem(displayName) ??
+        passwordProblem(password) ??
+        pinProblem(pin);
+    if (problem != null) throw AccountValidationError(problem);
     if (_state.accountByUsername(u) != null) {
       throw AccountValidationError('bu kullanıcı adı kullanılıyor');
-    }
-    if (displayName.trim().isEmpty) {
-      throw AccountValidationError('ad boş olamaz');
-    }
-    if (password.length < 8) {
-      throw AccountValidationError('şifre en az 8 karakter olmalı');
-    }
-    if (!_pinPattern.hasMatch(pin)) {
-      throw AccountValidationError('PIN 4–6 rakam olmalı');
     }
     final account = Account(
       id: 'h-${_hex(randomBytes(6))}',
