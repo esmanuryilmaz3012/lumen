@@ -126,6 +126,32 @@ abstract final class I18nKeys {
   static const hubScanHint = 'hub.scanHint';
   static const hubReplaceWarning = 'hub.replaceWarning';
   static const kvkkMustAccept = 'kvkk.mustAccept';
+
+  // Okul yöneticisi (ADR-017)
+  static const roleAdmin = 'home.role.admin';
+  static const authWrongRole = 'auth.wrongRole';
+  static const adminHint = 'admin.hint';
+  static const adminTeachers = 'admin.teachers';
+  static const adminClasses = 'admin.classes';
+  static const adminAddTeacher = 'admin.addTeacher';
+  static const adminDisplayName = 'admin.displayName';
+  static const adminAddClass = 'admin.addClass';
+  static const adminClassName = 'admin.className';
+  static const adminPickTeachers = 'admin.pickTeachers';
+  static const adminAssignTeacher = 'admin.assignTeacher';
+  static const adminNoTeachers = 'admin.noTeachers';
+  static const adminNoClasses = 'admin.noClasses';
+  static const adminNoneLeft = 'admin.noneLeft';
+  static const adminTeacherFirst = 'admin.teacherFirst';
+  static const adminSaved = 'admin.saved';
+  static const adminUsernameRule = 'admin.usernameRule';
+  static const adminPasswordRule = 'admin.passwordRule';
+  static const adminNameRequired = 'admin.nameRequired';
+  static const adminPickOne = 'admin.pickOne';
+  static const adminUsernameTaken = 'admin.usernameTaken';
+  static const adminFailed = 'admin.failed';
+  static const adminSessionEnded = 'admin.sessionEnded';
+  static const commonSave = 'common.save';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -253,6 +279,34 @@ const Map<String, Map<String, String>> translations = {
     'hub.replaceWarning':
         'Bu cihaz başka bir okulun hub\'ına bağlı. Devam ederseniz bu cihazdaki hesaplar silinir.',
     'kvkk.mustAccept': 'Devam etmek için aydınlatma metnini onaylayın.',
+    'home.role.admin': 'Okul yöneticisi',
+    'auth.wrongRole':
+        'Bu hesap bu giriş için değil. Öğretmenler "Öğretmen", müdür "Okul yöneticisi" girişini kullanır.',
+    'admin.hint':
+        'Öğretmen hesabı açın ve sınıfa atayın. Öğretmen kendi telefonunda bu kullanıcı adı, şifre ve PIN ile girer. Öğrenci bilgileri burada görünmez.',
+    'admin.teachers': 'Öğretmenler',
+    'admin.classes': 'Sınıflar',
+    'admin.addTeacher': 'Öğretmen ekle',
+    'admin.displayName': 'Ad soyad',
+    'admin.addClass': 'Sınıf aç',
+    'admin.className': 'Sınıf adı (ör. 3-A)',
+    'admin.pickTeachers': 'Sınıfın öğretmenleri',
+    'admin.assignTeacher': 'Öğretmen ata',
+    'admin.noTeachers': 'Henüz öğretmen yok.',
+    'admin.noClasses': 'Henüz sınıf yok.',
+    'admin.noneLeft': 'Atanabilecek başka öğretmen yok.',
+    'admin.teacherFirst': 'Sınıf açmadan önce öğretmen ekleyin.',
+    'admin.saved': 'Kaydedildi.',
+    'admin.usernameRule':
+        'Kullanıcı adı 3–32 karakter olmalı: yalnızca a-z, 0-9 ve . _ - (ör. ayse.kaya).',
+    'admin.passwordRule': 'Şifre en az 8 karakter olmalı.',
+    'admin.nameRequired': 'Ad boş olamaz.',
+    'admin.pickOne': 'En az bir öğretmen seçin.',
+    'admin.usernameTaken': 'Bu kullanıcı adı kullanılıyor.',
+    'admin.failed':
+        'İşlem yapılamadı. Bilgileri ve hub bağlantısını kontrol edin.',
+    'admin.sessionEnded': 'Oturum sona erdi. Yeniden giriş yapın.',
+    'common.save': 'Kaydet',
   },
   'ar': {
     'app.title': 'لومن',
@@ -377,6 +431,33 @@ const Map<String, Map<String, String>> translations = {
     'hub.replaceWarning':
         'هذا الجهاز متصل بخادم مدرسة أخرى. إذا تابعت فستُحذف الحسابات الموجودة على هذا الجهاز.',
     'kvkk.mustAccept': 'للمتابعة، يرجى الموافقة على نص الإشعار.',
+    'home.role.admin': 'مدير المدرسة',
+    'auth.wrongRole':
+        'هذا الحساب ليس لهذا الدخول. يستخدم المعلمون دخول "المعلم"، ويستخدم المدير دخول "مدير المدرسة".',
+    'admin.hint':
+        'أنشئ حساب المعلم وعيّنه في صف. يدخل المعلم من هاتفه باسم المستخدم وكلمة المرور ورمز PIN هذه. لا تظهر بيانات الطلاب هنا.',
+    'admin.teachers': 'المعلمون',
+    'admin.classes': 'الصفوف',
+    'admin.addTeacher': 'إضافة معلم',
+    'admin.displayName': 'الاسم الكامل',
+    'admin.addClass': 'إنشاء صف',
+    'admin.className': 'اسم الصف (مثل 3-أ)',
+    'admin.pickTeachers': 'معلمو الصف',
+    'admin.assignTeacher': 'تعيين معلم',
+    'admin.noTeachers': 'لا يوجد معلمون بعد.',
+    'admin.noClasses': 'لا توجد صفوف بعد.',
+    'admin.noneLeft': 'لا يوجد معلم آخر للتعيين.',
+    'admin.teacherFirst': 'أضف معلمًا قبل إنشاء صف.',
+    'admin.saved': 'تم الحفظ.',
+    'admin.usernameRule':
+        'يجب أن يتكون اسم المستخدم من 3 إلى 32 حرفًا: a-z و0-9 و. _ - فقط (مثل ayse.kaya).',
+    'admin.passwordRule': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
+    'admin.nameRequired': 'لا يمكن أن يكون الاسم فارغًا.',
+    'admin.pickOne': 'اختر معلمًا واحدًا على الأقل.',
+    'admin.usernameTaken': 'اسم المستخدم هذا مستخدم بالفعل.',
+    'admin.failed': 'تعذر إتمام العملية. تحقق من البيانات ومن الاتصال بالخادم.',
+    'admin.sessionEnded': 'انتهت الجلسة. سجّل الدخول مجددًا.',
+    'common.save': 'حفظ',
   },
   'en': {
     'app.title': 'Lumen',
@@ -504,5 +585,33 @@ const Map<String, Map<String, String>> translations = {
     'hub.replaceWarning':
         'This device is connected to another school\'s hub. If you continue, the accounts on this device will be deleted.',
     'kvkk.mustAccept': 'Please confirm the notice to continue.',
+    'home.role.admin': 'School administrator',
+    'auth.wrongRole':
+        'This account is not for this sign-in. Teachers use "Teacher"; the principal uses "School administrator".',
+    'admin.hint':
+        'Create teacher accounts and assign them to classes. Teachers sign in on their own phone with this username, password and PIN. Student data is not shown here.',
+    'admin.teachers': 'Teachers',
+    'admin.classes': 'Classes',
+    'admin.addTeacher': 'Add teacher',
+    'admin.displayName': 'Full name',
+    'admin.addClass': 'Create class',
+    'admin.className': 'Class name (e.g. 3-A)',
+    'admin.pickTeachers': 'Class teachers',
+    'admin.assignTeacher': 'Assign teacher',
+    'admin.noTeachers': 'No teachers yet.',
+    'admin.noClasses': 'No classes yet.',
+    'admin.noneLeft': 'No other teacher to assign.',
+    'admin.teacherFirst': 'Add a teacher before creating a class.',
+    'admin.saved': 'Saved.',
+    'admin.usernameRule':
+        'Username must be 3–32 characters: only a-z, 0-9 and . _ - (e.g. ayse.kaya).',
+    'admin.passwordRule': 'Password must be at least 8 characters.',
+    'admin.nameRequired': 'Name cannot be empty.',
+    'admin.pickOne': 'Choose at least one teacher.',
+    'admin.usernameTaken': 'This username is already taken.',
+    'admin.failed':
+        'Could not complete. Check the details and the hub connection.',
+    'admin.sessionEnded': 'Session ended. Please sign in again.',
+    'common.save': 'Save',
   },
 };

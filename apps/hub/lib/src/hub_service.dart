@@ -136,6 +136,20 @@ class HubService {
         pin: pin,
       );
 
+  /// Öğretmen hesapları (yönetici ekranı için; şifre/PIN özeti içermez).
+  List<Account> teachers() => [
+        for (final a in state.accounts)
+          if (a.role == AccountRole.teacher) a,
+      ];
+
+  Account _teacherAccount(String id) {
+    final a = state.accountById(id);
+    if (a == null || a.role != AccountRole.teacher) {
+      throw HubError.badRequest('öğretmen bulunamadı: $id');
+    }
+    return a;
+  }
+
   // ---------------------------------------------------------------- sınıflar
 
   List<ClassInfo> classesFor(Account account) =>
@@ -150,9 +164,7 @@ class HubService {
     if (name.trim().isEmpty) throw HubError.badRequest('sınıf adı boş olamaz');
     final teachers = <Account>[];
     for (final id in teacherIds.toSet()) {
-      final a = state.accountById(id);
-      if (a == null) throw HubError.badRequest('öğretmen bulunamadı: $id');
-      teachers.add(a);
+      teachers.add(_teacherAccount(id));
     }
     if (teachers.isEmpty) {
       throw HubError.badRequest('sınıfın en az bir öğretmeni olmalı');
@@ -177,6 +189,30 @@ class HubService {
       version: 1,
     );
     return info;
+  }
+
+  /// Var olan sınıfa öğretmen ekler; roster yeni sürümle imzalanır. Öğretmen
+  /// zaten sınıftaysa hiçbir şey değişmez.
+  Future<ClassInfo> addTeacherToClass(String classId, String teacherId) async {
+    final c = state.classById(classId);
+    if (c == null) throw HubError.notFound('sınıf bulunamadı');
+    final t = _teacherAccount(teacherId);
+    if (c.teacherIds.contains(t.id)) return c;
+    final current = roster(classId).roster;
+    c.teacherIds.add(t.id);
+    await _publishRoster(
+      classId,
+      [
+        ...current.members,
+        RosterMember(
+          id: t.id,
+          role: MemberRole.teacher,
+          displayName: t.displayName,
+        ),
+      ],
+      version: current.version + 1,
+    );
+    return c;
   }
 
   /// Sınıfın öğretmeni değilse 403, sınıf yoksa 404.

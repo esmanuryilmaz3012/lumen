@@ -114,7 +114,8 @@ Middleware _errors() => (inner) => (request) async {
       } on HubError catch (e) {
         return _error(e.status, e.code, e.message);
       } on AccountValidationError catch (e) {
-        return _error(400, 'invalid_request', e.message);
+        return _error(
+            e.code == 'username_taken' ? 409 : 400, e.code, e.message);
       } on EventConflictError catch (e) {
         return _error(
             409, 'event_conflict', 'aynı id ile farklı içerikte olay var', {
@@ -205,6 +206,12 @@ Handler createApiHandler(HubRuntime hub) {
       await service.auth.logout(_bearer(r)!);
       return jsonResponse(200, {'ok': true});
     })
+    ..get('/admin/teachers', (Request r) {
+      _requireAdmin(r);
+      return jsonResponse(200, {
+        'teachers': [for (final t in service.teachers()) t.toPublicJson()],
+      });
+    })
     ..post('/admin/teachers', (Request r) async {
       _requireAdmin(r);
       final b = await _body(r);
@@ -250,6 +257,14 @@ Handler createApiHandler(HubRuntime hub) {
         for (final t in teacherIds) t! as String,
       ]);
       return jsonResponse(201, info.toJson());
+    })
+    ..post('/classes/<id>/teachers', (Request r, String id) async {
+      _requireAdmin(r);
+      final info = await service.addTeacherToClass(
+        id,
+        _str(await _body(r), 'teacherId'),
+      );
+      return jsonResponse(200, info.toJson());
     })
     ..get('/classes/<id>/roster', (Request r, String id) {
       service.requireTeacherOf(_account(r), id);

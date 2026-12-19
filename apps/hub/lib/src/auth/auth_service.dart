@@ -35,9 +35,12 @@ class LoginLocked extends LoginResult {
 
 /// Hesap oluşturma kuralları ihlal edildiğinde.
 class AccountValidationError implements Exception {
-  AccountValidationError(this.message);
+  AccountValidationError(this.message, {this.code = 'invalid_request'});
 
   final String message;
+
+  /// API hata kodu; kullanıcı adı alınmışsa `username_taken` (409).
+  final String code;
 
   @override
   String toString() => message;
@@ -94,7 +97,10 @@ class AuthService {
         pinProblem(pin);
     if (problem != null) throw AccountValidationError(problem);
     if (_state.accountByUsername(u) != null) {
-      throw AccountValidationError('bu kullanıcı adı kullanılıyor');
+      throw AccountValidationError(
+        'bu kullanıcı adı kullanılıyor',
+        code: 'username_taken',
+      );
     }
     final account = Account(
       id: 'h-${_hex(randomBytes(6))}',
