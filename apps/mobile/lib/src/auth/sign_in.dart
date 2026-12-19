@@ -240,8 +240,13 @@ class AccessService {
       });
       // Sınıfların olayları da hemen gelsin; olmazsa sonraki eşitlemede.
       try {
-        await _syncTeacher(client, verifier, account, await _syncKey(client),
-            SyncReport());
+        await _syncTeacher(
+          client,
+          verifier,
+          account,
+          await _syncKey(client),
+          SyncReport(),
+        );
       } on Object {
         // Giriş başarılı; olay eşitlemesi ertelenir.
       }

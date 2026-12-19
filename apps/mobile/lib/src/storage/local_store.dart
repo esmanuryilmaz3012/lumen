@@ -297,17 +297,18 @@ class LocalStore {
   ]);
 
   /// Hub'a henüz iletilmemiş olaylar, yazılış sırasıyla.
-  List<Event> pendingEvents(String classId) =>
-      [
-        for (final row in _db.db.select(
-          'select json from events where class_id = ? and pending = 1',
-          [classId],
-        ))
-          _event(row['json'] as String),
-      ]..sort((a, b) => a.compareOrder(b));
+  List<Event> pendingEvents(String classId) => [
+    for (final row in _db.db.select(
+      'select json from events where class_id = ? and pending = 1',
+      [classId],
+    ))
+      _event(row['json'] as String),
+  ]..sort((a, b) => a.compareOrder(b));
 
   int pendingCount() =>
-      _db.db.select('select count(*) c from events where pending = 1').first['c']
+      _db.db
+              .select('select count(*) c from events where pending = 1')
+              .first['c']
           as int;
 
   /// Bu cihazda yazılan veya QR/dosyayla gelen olaylar: hub'a gönderilecek.

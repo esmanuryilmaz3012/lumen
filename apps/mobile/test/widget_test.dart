@@ -46,40 +46,47 @@ void main() {
     expect(find.text('Henüz eşitlenmedi'), findsOneWidget);
   });
 
-  testWidgets('ağdaki hub seçilince yalnızca adres dolar, parmak izi boş kalır', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.5;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      AppScope(
-        controller: app,
-        child: MaterialApp(
-          home: HubSetupScreen(
-            discovery: () async => const [
-              DiscoveredHub(
-                hubId: 'hub-1',
-                schoolName: 'Deneme Okulu',
-                fingerprintPrefix: 'ab12cd34ef56ab78',
-                port: 8443,
-                addresses: ['192.168.1.20'],
-              ),
-            ],
+  testWidgets(
+    'ağdaki hub seçilince yalnızca adres dolar, parmak izi boş kalır',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          controller: app,
+          child: MaterialApp(
+            home: HubSetupScreen(
+              discovery: () async => const [
+                DiscoveredHub(
+                  hubId: 'hub-1',
+                  schoolName: 'Deneme Okulu',
+                  fingerprintPrefix: 'ab12cd34ef56ab78',
+                  port: 8443,
+                  addresses: ['192.168.1.20'],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const Key('discover')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('AB12CD34EF56AB78'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('found-hub-1-192.168.1.20')));
-    await tester.pumpAndSettle();
-    final address = tester.widget<TextField>(find.byKey(const Key('address')));
-    final fp = tester.widget<TextField>(find.byKey(const Key('fingerprint')));
-    expect(address.controller!.text, '192.168.1.20');
-    expect(fp.controller!.text, isEmpty, reason: 'kimliği kullanıcı doğrular');
-  });
+      );
+      await tester.tap(find.byKey(const Key('discover')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('AB12CD34EF56AB78'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('found-hub-1-192.168.1.20')));
+      await tester.pumpAndSettle();
+      final address = tester.widget<TextField>(
+        find.byKey(const Key('address')),
+      );
+      final fp = tester.widget<TextField>(find.byKey(const Key('fingerprint')));
+      expect(address.controller!.text, '192.168.1.20');
+      expect(
+        fp.controller!.text,
+        isEmpty,
+        reason: 'kimliği kullanıcı doğrular',
+      );
+    },
+  );
 
   testWidgets('Arapça seçilince metinler Arapça ve yön sağdan sola', (
     tester,

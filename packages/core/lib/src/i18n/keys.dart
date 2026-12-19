@@ -190,14 +190,14 @@ const Map<String, Map<String, String>> translations = {
     'home.syncFailed': 'Eşitleme yapılamadı; hub\'a ulaşılamıyor.',
     'home.syncRejected':
         'Eşitlendi. {count} kayıt hub tarafından kabul edilmedi ve bu cihazdan '
-        'kaldırıldı (ör. sınıftan çıkarılmış öğrenci).',
+            'kaldırıldı (ör. sınıftan çıkarılmış öğrenci).',
     'event.invalid':
         'Kayıt geçersiz: öğrenci sınıf listesinde değil veya bilgiler eksik.',
     'hub.discover': 'Ağdaki hub\'ları ara',
     'hub.discoverNone': 'Ağda hub bulunamadı. QR kodu tarayın.',
     'hub.discoverFilled':
         'Adres dolduruldu. Parmak izini hub ekranındakiyle karşılaştırarak '
-        'girin.',
+            'girin.',
     'hub.title': 'Okul hub\'ına bağlan',
     'hub.scanQr': 'QR kodu tara',
     'hub.manual': 'Elle gir',
@@ -317,8 +317,9 @@ const Map<String, Map<String, String>> translations = {
     'home.syncFailed': 'تعذّرت المزامنة؛ لا يمكن الوصول إلى الخادم.',
     'home.syncRejected':
         'تمت المزامنة. لم يقبل الخادم {count} من السجلات وحُذفت من هذا الجهاز '
-        '(مثل طالب أُزيل من الصف).',
-    'event.invalid': 'السجل غير صالح: الطالب ليس في قائمة الصف أو المعلومات ناقصة.',
+            '(مثل طالب أُزيل من الصف).',
+    'event.invalid':
+        'السجل غير صالح: الطالب ليس في قائمة الصف أو المعلومات ناقصة.',
     'hub.discover': 'البحث عن الخادم في الشبكة',
     'hub.discoverNone': 'لم يُعثر على خادم في الشبكة. امسح رمز QR.',
     'hub.discoverFilled':
@@ -439,15 +440,15 @@ const Map<String, Map<String, String>> translations = {
     'home.syncFailed': 'Sync failed; the hub cannot be reached.',
     'home.syncRejected':
         'Synced. The hub did not accept {count} record(s); they were removed '
-        'from this device (e.g. a student removed from the class).',
+            'from this device (e.g. a student removed from the class).',
     'event.invalid':
         'Invalid record: the student is not on the class list or details are '
-        'missing.',
+            'missing.',
     'hub.discover': 'Find hubs on this network',
     'hub.discoverNone': 'No hub found on this network. Scan the QR code.',
     'hub.discoverFilled':
         'Address filled in. Enter the fingerprint after comparing it with the '
-        'hub screen.',
+            'hub screen.',
     'hub.title': 'Connect to the school hub',
     'hub.scanQr': 'Scan QR code',
     'hub.manual': 'Enter manually',

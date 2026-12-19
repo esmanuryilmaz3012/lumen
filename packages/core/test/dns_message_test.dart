@@ -59,5 +59,4 @@ void main() {
     );
     expect(() => DnsMessage.decode(long), throwsFormatException);
   });
-
 }

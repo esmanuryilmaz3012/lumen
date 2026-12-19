@@ -241,13 +241,16 @@ Future<SealedRequest> sealRequest(
   return SealedRequest._(box, keys.response);
 }
 
-Future<SealedRequest> sealRequestJson(SimplePublicKey recipient, Object? json) =>
+Future<SealedRequest> sealRequestJson(
+        SimplePublicKey recipient, Object? json) =>
     sealRequest(recipient, utf8.encode(jsonEncode(json)));
 
 /// Base64 X25519 açık anahtarı.
 SimplePublicKey syncPublicKeyFrom(String base64Key) {
   final bytes = base64.decode(base64Key);
-  if (bytes.length != 32) throw SealError('X25519 açık anahtarı 32 bayt olmalı');
+  if (bytes.length != 32) {
+    throw SealError('X25519 açık anahtarı 32 bayt olmalı');
+  }
   return SimplePublicKey(bytes, type: KeyPairType.x25519);
 }
 

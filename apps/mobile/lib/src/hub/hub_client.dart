@@ -110,12 +110,7 @@ class HubClient {
     Object? body,
   ) async {
     final req = await sealRequestJson(hubSyncKey, body);
-    final res = await _send(
-      'POST',
-      path,
-      token: token,
-      body: req.box.toJson(),
-    );
+    final res = await _send('POST', path, token: token, body: req.box.toJson());
     try {
       return await req.openResponseJson(SealedBox.fromJson(res));
     } on SealError catch (e) {

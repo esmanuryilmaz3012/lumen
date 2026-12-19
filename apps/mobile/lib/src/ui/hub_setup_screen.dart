@@ -167,7 +167,9 @@ class _HubSetupScreenState extends State<HubSetupScreen> {
               ListTile(
                 key: Key('found-${hub.hubId}-$address'),
                 leading: const Icon(Icons.dns_outlined),
-                title: Text(hub.schoolName.isEmpty ? hub.hubId : hub.schoolName),
+                title: Text(
+                  hub.schoolName.isEmpty ? hub.hubId : hub.schoolName,
+                ),
                 // Parmak izinin başı: kullanıcı hub ekranındakiyle karşılaştırır.
                 subtitle: Text(
                   '$address · ${hub.fingerprintPrefix.toUpperCase()}…',
