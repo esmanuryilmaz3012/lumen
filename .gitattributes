@@ -1,0 +1,5 @@
+# Tüm metin dosyaları LF; dart format ve CI her platformda aynı sonucu versin.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.webp binary
