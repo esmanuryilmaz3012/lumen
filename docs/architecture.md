@@ -1,0 +1,100 @@
+# Lumen Mimarisi
+
+> Tek kaynak gerçek proje spesifikasyonudur. Bu belge onun teknik özetidir; sapmalar ADR'lerde kayıtlıdır.
+
+## 1. Bileşenler
+
+```mermaid
+flowchart LR
+  subgraph Okul[Okul — internet yok]
+    HUB[Lumen Hub<br/>Dart shelf<br/>olay deposu, roster, CA]
+    GW[SMS Gateway<br/>Android + SIM]
+    T1[Öğretmen telefonu<br/>Flutter]
+    W[Öğretmen masaüstü<br/>Flutter Web PWA]
+    LLM[(Hub modeli<br/>Katman 2a, opsiyonel)]
+  end
+  S[Öğrenci cihazı]
+  V[Veli cihazı]
+  VS[Veli — yalnızca SMS]
+
+  T1 <-- HTTPS/LAN --> HUB
+  W <-- HTTPS/LAN --> HUB
+  HUB -- SMS kuyruğu --> GW
+  GW -- SMS --> VS
+  HUB --- LLM
+  S <-- LAN / QR / .lumen --> HUB
+  V <-- LAN / QR / .lumen --> HUB
+  T1 <-. QR / .lumen .-> S
+```
+
+| Bileşen | Görev | Veri |
+|---|---|---|
+| Hub | Verinin ana kaynağı, roster imzalayıcı, HTTPS sunucusu, web uygulamasını sunar | Tam olay günlüğü (şifreli) |
+| Öğretmen cihazı | Yoklama, sınav, görüşme, SMS onayı; yedek hub olabilir | Tam olay günlüğü (şifreli) |
+| Öğrenci / veli cihazı | Kendi durumunu görür | Hub imzalı **süzülmüş kesit** (ADR-010) |
+| SMS gateway | Onaylı mesajları `SmsManager` ile gönderir | Yalnızca gönderim kuyruğu |
+
+## 2. `packages/core` — ortak çekirdek
+
+Saf Dart paketidir; Flutter'a bağımlı değildir, bu yüzden hub, mobil ve web aynı kodu çalıştırır
+(ADR-001). Aynı olay seti her platformda aynı risk sonucunu üretir.
+
+| Modül | Sorumluluk |
+|---|---|
+| `events/` | Olay modeli, HLC, salt-eklemeli günlük, birleştirme, KVKK kesiti |
+| `attendance/`, `exams/`, `meetings/` | Olaylardan devamsızlık, sınav ortalaması, görüşme sayısı |
+| `risk/` | Trafik ışığı motoru, `risk.json` yapılandırması, Öğrenci Risk Durumu |
+| `roster/` | Roster modeli, Ed25519 imza ve doğrulama, giriş kontrolü |
+| `sms/` | Şablonlar (tr/ar/en), GSM-7 / UCS-2 uzunluk hesabı, rıza kuralı |
+| `i18n/` | Ortak anahtarlar, dil listesi (genel dil butonu), RTL bilgisi |
+
+## 3. Olay günlüğü ve eşitleme
+
+```mermaid
+sequenceDiagram
+  participant A as Cihaz A
+  participant H as Hub
+  participant B as Cihaz B
+  A->>A: yoklama olayı (HLC_a)
+  B->>B: aynı öğrenci/tarih yoklaması (HLC_b)
+  A->>H: eşitle (LAN, QR veya .lumen)
+  B->>H: eşitle
+  H->>H: günlükleri birleştir (küme birleşimi — hiçbir olay silinmez)
+  H->>H: yoklama görünümü: büyük HLC kazanır, eşitlikte cihaz id
+  H-->>A: eksik olaylar
+  H-->>B: eksik olaylar
+```
+
+- Olaylar yalnızca eklenir; silme de bir olaydır (`delete`, hedef olay id'si ile).
+- Birleştirme küme birleşimidir: değişmeli, birleşmeli ve idempotenttir. Hangi sırayla
+  eşitlenirse eşitlensin sonuç aynıdır.
+- Yoklama çakışmasında son HLC kazanır; eşitlikte cihaz id'si karar verir. Not, görüşme ve SMS
+  kayıtları birleşir.
+- Üç eşitleme yolu (LAN, animasyonlu QR, `.lumen` dosyası) aynı `core` birleştirme kodunu kullanır (ADR-004).
+
+## 4. Güven modeli
+
+| Varlık | Algoritma | Nerede |
+|---|---|---|
+| Roster imzası | Ed25519 | Hub özel anahtarı; cihazlar açık anahtarla doğrular |
+| HTTPS | Yerel CA, ECDSA P-256 sertifikalar | Hub; CA ilk eşleşmede QR ile yüklenir (ADR-009) |
+| Cihaz–hub oturum anahtarı | X25519 + AES-GCM | Eşitleme yükleri |
+| `.lumen` dosyası | Argon2id → AES-GCM | Parola tabanlı |
+| Yerel veritabanı | SQLCipher (mobil), IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
+
+Giriş kuralı: **roster'da olmayan kişi giriş yapamaz** (çevrimdışı dahil). `core` bunu tür düzeyinde
+zorlar: giriş kontrolü yalnızca imzası doğrulanmış `VerifiedRoster` nesnesi kabul eder (ADR-007).
+
+## 5. Risk trafik ışığı
+
+Girdiler yalnızca üç parametredir: devamsızlık, sınav ortalaması, veli görüşme sayısı (ADR-008).
+Her öğrenci için bir **Öğrenci Risk Durumu** üretilir: üç ayrı ışık, genel ışık, skor ve açıklama anahtarları.
+
+## 6. Yapay zeka katmanları
+
+Katman 1 (şablon) her zaman çalışır; Katman 2a (hub modeli) varsa çıktıyı zenginleştirir. Her çıktı
+kaynak etiketi taşır ve öğretmen onayı olmadan öğrenciye ya da veliye gitmez (ADR-005).
+
+## 7. Diller
+
+Türkçe (varsayılan), Arapça (sağdan sola), İngilizce. Her ekranın üst çubuğunda genel dil butonu bulunur (ADR-012).
