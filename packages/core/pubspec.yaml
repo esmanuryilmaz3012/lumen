@@ -1,0 +1,18 @@
+name: lumen_core
+description: >-
+  Lumen ortak çekirdeği: risk motoru, olay günlüğü, HLC, roster imzası,
+  SMS şablonları ve i18n. Saf Dart; hub, mobil ve web aynı kodu kullanır.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  cryptography: ^2.7.0
+  meta: ^1.15.0
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

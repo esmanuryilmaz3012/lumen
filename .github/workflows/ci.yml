@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    name: Format, analiz, core ve hub testleri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Bağımlılıklar
+        run: dart pub get
+      - name: Format kontrolü
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Statik analiz
+        run: dart analyze --fatal-infos
+      - name: packages/core testleri
+        working-directory: packages/core
+        run: dart test
+      - name: Hub testleri
+        working-directory: apps/hub
+        run: dart test
+
+  # Adım 4 (mobil) ve Adım 7 (web) tamamlandığında açılacak:
+  # flutter:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: subosito/flutter-action@v2
+  #       with: { channel: stable }
+  #     - run: flutter pub get
+  #     - run: flutter analyze
+  #     - run: flutter test apps/mobile
+  #     - run: flutter build web --release -t apps/web/lib/main.dart
+
+  secrets-guard:
+    name: Sır ve model dosyası kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yasaklı dosya türleri repoda olmamalı
+        run: |
+          found=$(git ls-files | grep -E '\.(pem|key|p12|pfx|jks|keystore|gguf|tflite|lumen)$|(^|/)\.env$' || true)
+          if [ -n "$found" ]; then echo "Yasaklı dosyalar:"; echo "$found"; exit 1; fi
+      - name: İstemci kodunda API anahtarı olmamalı
+        run: |
+          if git grep -nE 'AIza[0-9A-Za-z_-]{35}' -- apps/mobile apps/web packages; then
+            echo "Gemini/Google API anahtarı istemci koduna girmemeli (§16)."; exit 1
+          fi

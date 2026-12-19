@@ -1,0 +1,43 @@
+# --- Dart / Flutter ---
+.dart_tool/
+.packages
+build/
+pubspec_overrides.yaml
+*.iml
+.idea/
+.vscode/*
+!.vscode/extensions.json
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# --- Sırlar: repoya ASLA girmez (§12.1) ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+apps/hub/secrets/
+**/hub-data/
+**/lumen-ca/
+
+# --- Şifreli yerel veritabanları ve dışa aktarımlar ---
+*.db
+*.sqlite
+*.lumen
+
+# --- Büyük model dosyaları (scripts/download-model.* ile indirilir) ---
+*.gguf
+*.bin
+*.tflite
+*.task
+models/
+
+# --- İşletim sistemi ---
+.DS_Store
+Thumbs.db

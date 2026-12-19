@@ -1,0 +1,11 @@
+# Lumen monorepo — Dart pub workspace kökü.
+# apps/mobile ve apps/web (Flutter) Adım 4 ve 7'de workspace'e eklenecek.
+name: lumen_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+workspace:
+  - packages/core
+  - apps/hub

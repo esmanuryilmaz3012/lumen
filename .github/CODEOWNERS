@@ -1,0 +1,15 @@
+# Modül sahipliği (§12.3). Kullanıcı adlarını ekip üyeleriyle değiştirin.
+# Geliştirici A: Mobil, Geliştirici B: Web, Geliştirici C: Hub/SMS/Güvenlik.
+# Şimdilik tüm modüller depo sahibine atanmıştır.
+
+*                       @esmanuryilmaz3012
+
+/apps/mobile/           @esmanuryilmaz3012
+/apps/web/              @esmanuryilmaz3012
+/apps/hub/              @esmanuryilmaz3012
+
+# Ortak sorumluluk: en az iki modül sahibi listelenmeli (iki onay kuralı CONTRIBUTING.md'de).
+/packages/core/         @esmanuryilmaz3012
+
+/docs/decisions/        @esmanuryilmaz3012
+/.github/               @esmanuryilmaz3012
