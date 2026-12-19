@@ -1,29 +1,66 @@
-/// Lumen Hub HTTP katmanı.
+/// Lumen Hub: okul bilgisayarında çalışan yerel sunucu.
 ///
-/// Bu sürüm yalnızca iskelettir: `/health` uç noktası. Kurulum, yerel CA,
-/// HTTPS, olay deposu ve roster yayını Adım 3'te eklenecek.
+/// - [setupHub]: ilk kurulum (anahtarlar, yerel CA, admin hesabı).
+/// - [HubRuntime.open]: parolayla açılış.
+/// - [startHub]: HTTPS API + CA indirme için düz HTTP.
 library;
 
-import 'dart:convert';
+import 'dart:io';
 
-import 'package:lumen_core/lumen_core.dart';
 import 'package:shelf/shelf.dart';
+import 'package:shelf/shelf_io.dart' as io;
 
-/// Hub'ın istek işleyicisini kurar. Testler sunucu açmadan doğrudan bunu çağırır.
-Handler createHubHandler() {
-  return const Pipeline().addHandler(_router);
+import 'src/api/routes.dart';
+import 'src/hub_runtime.dart';
+
+export 'src/api/routes.dart' show createApiHandler, createBootstrapHandler;
+export 'src/config/hub_paths.dart';
+export 'src/crypto/keystore.dart' show KdfParams;
+export 'src/hub_runtime.dart';
+
+/// Sunucusuz işleyici; yalnızca `/health`. Testler ve sağlık kontrolü içindir.
+Handler createHubHandler() => (Request request) {
+      if (request.method == 'GET' && request.url.path == 'health') {
+        return jsonResponse(200, healthJson());
+      }
+      return Response.notFound('not found');
+    };
+
+/// Çalışan hub sunucuları.
+class HubServers {
+  HubServers(this.https, this.http);
+
+  final HttpServer https;
+  final HttpServer http;
+
+  Future<void> close() async {
+    await https.close(force: true);
+    await http.close(force: true);
+  }
 }
 
-Response _router(Request request) {
-  if (request.method == 'GET' && request.url.path == 'health') {
-    return Response.ok(
-      jsonEncode({
-        'status': 'ok',
-        'coreVersion': lumenCoreVersion,
-        'supportedLocales': [for (final l in supportedLocales) l.code],
-      }),
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
+/// HTTPS ([httpsPort]) ve CA indirme için düz HTTP ([httpPort]) dinlemeye başlar.
+/// Port 0 verilirse işletim sistemi boş bir port seçer (testler).
+Future<HubServers> startHub(
+  HubRuntime hub, {
+  required InternetAddress address,
+  int httpsPort = 8443,
+  int httpPort = 8080,
+  List<InternetAddress>? certificateAddresses,
+}) async {
+  final context = await hub.securityContext(addresses: certificateAddresses);
+  final https = await io.serve(
+    createApiHandler(hub),
+    address,
+    httpsPort,
+    securityContext: context,
+  );
+  final HttpServer http;
+  try {
+    http = await io.serve(createBootstrapHandler(hub), address, httpPort);
+  } on Object {
+    await https.close(force: true);
+    rethrow;
   }
-  return Response.notFound('not found');
+  return HubServers(https, http);
 }

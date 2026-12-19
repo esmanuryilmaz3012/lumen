@@ -1,0 +1,356 @@
+/// Hub kurulumu (`setup`) ve açılışı (`serve`).
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:lumen_core/lumen_core.dart';
+
+import 'auth/auth_service.dart';
+import 'config/hub_paths.dart';
+import 'crypto/keystore.dart';
+import 'hub_service.dart';
+import 'pki/der.dart';
+import 'pki/local_ca.dart';
+import 'pki/x509_builder.dart';
+import 'store/encrypted_log.dart';
+import 'store/hub_state.dart';
+
+/// Kurulum veya açılış başarısız olduğunda; mesaj kullanıcıya gösterilir.
+class HubSetupError implements Exception {
+  HubSetupError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// `hub.json`: şifresiz, gizli olmayan hub bilgileri.
+class HubInfo {
+  HubInfo({
+    required this.hubId,
+    required this.schoolName,
+    required this.createdAt,
+    required this.caFingerprint,
+    required this.caNotBefore,
+    required this.caNotAfter,
+    required this.rosterPublicKey,
+    required this.rosterKeyId,
+  });
+
+  factory HubInfo.fromJson(Map<String, Object?> j) => HubInfo(
+        hubId: j['hubId'] as String,
+        schoolName: j['schoolName'] as String,
+        createdAt: DateTime.parse(j['createdAt'] as String),
+        caFingerprint: j['caFingerprint'] as String,
+        caNotBefore: DateTime.parse(j['caNotBefore'] as String),
+        caNotAfter: DateTime.parse(j['caNotAfter'] as String),
+        rosterPublicKey: j['rosterPublicKey'] as String,
+        rosterKeyId: j['rosterKeyId'] as String,
+      );
+
+  static HubInfo read(HubPaths paths) {
+    try {
+      return HubInfo.fromJson(
+        jsonDecode(paths.hubInfo.readAsStringSync()) as Map<String, Object?>,
+      );
+    } on FileSystemException {
+      throw HubSetupError('hub kurulmamış: önce "lumen_hub setup" çalıştırın');
+    }
+  }
+
+  final String hubId;
+  final String schoolName;
+  final DateTime createdAt;
+  final String caFingerprint;
+  final DateTime caNotBefore;
+  final DateTime caNotAfter;
+
+  /// Ed25519 roster açık anahtarı, base64. Cihazlar roster imzasını bununla doğrular.
+  final String rosterPublicKey;
+  final String rosterKeyId;
+
+  Map<String, Object?> toJson() => {
+        'hubId': hubId,
+        'schoolName': schoolName,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'caFingerprint': caFingerprint,
+        'caNotBefore': caNotBefore.toUtc().toIso8601String(),
+        'caNotAfter': caNotAfter.toUtc().toIso8601String(),
+        'rosterPublicKey': rosterPublicKey,
+        'rosterKeyId': rosterKeyId,
+      };
+
+  /// Herkese açık `/hub-info` yanıtı.
+  Map<String, Object?> toPublicJson() => {
+        'hubId': hubId,
+        'schoolName': schoolName,
+        'coreVersion': lumenCoreVersion,
+        'caFingerprint': caFingerprint,
+        'rosterPublicKey': rosterPublicKey,
+        'rosterKeyId': rosterKeyId,
+        'supportedLocales': [for (final l in supportedLocales) l.code],
+      };
+
+  /// Eşleşme QR'ının içeriği (QR çizimi Adım 4/7'de).
+  Map<String, Object?> pairingPayload({
+    required List<InternetAddress> addresses,
+    required int httpsPort,
+    required int httpPort,
+    String? advertise,
+  }) {
+    final lan = [
+      for (final a in addresses)
+        if (!a.isLoopback) a.address,
+    ];
+    if (advertise != null) {
+      lan
+        ..remove(advertise)
+        ..insert(0, advertise);
+    }
+    final primary = lan.isNotEmpty ? lan.first : '127.0.0.1';
+    return {
+      'v': 1,
+      'hubId': hubId,
+      'school': schoolName,
+      'url': 'https://$primary:$httpsPort',
+      'addresses': lan,
+      'caUrl': 'http://$primary:$httpPort/ca.pem',
+      'caFingerprint': caFingerprint,
+    };
+  }
+}
+
+/// İlk kurulum. Anahtar deposu en son yazılır: yarıda kalan kurulum tekrar
+/// çalıştırılabilir, tamamlanmış kurulumun üzerine yazılmaz.
+Future<HubInfo> setupHub({
+  required HubPaths paths,
+  required String schoolName,
+  required String adminUsername,
+  required String adminDisplayName,
+  required String adminPassword,
+  required String adminPin,
+  required String passphrase,
+  KdfParams kdfParams = KdfParams.production,
+  DateTime? now,
+}) async {
+  if (paths.isSetUp) {
+    throw HubSetupError(
+        'bu klasörde zaten kurulu bir hub var: ${paths.root.path}');
+  }
+  if (schoolName.trim().isEmpty) throw HubSetupError('okul adı boş olamaz');
+  if (passphrase.length < 12) {
+    throw HubSetupError('anahtar deposu parolası en az 12 karakter olmalı');
+  }
+  final t = (now ?? DateTime.now()).toUtc();
+
+  final secrets = HubSecrets(
+    rosterSeed: randomBytes(32),
+    caKey: EcKeyPair.generate().privateBytes,
+    tlsKey: EcKeyPair.generate().privateBytes,
+    dataKey: randomBytes(32),
+  );
+  final ca = _caFrom(
+    secrets,
+    schoolName.trim(),
+    buildCertificate(
+      subject: LocalCa.caNameFor(schoolName.trim()),
+      subjectKey: EcKeyPair.fromPrivateBytes(secrets.caKey),
+      issuer: LocalCa.caNameFor(schoolName.trim()),
+      issuerKey: EcKeyPair.fromPrivateBytes(secrets.caKey),
+      notBefore: t.subtract(const Duration(hours: 1)),
+      notAfter: t.add(caValidity),
+      isCa: true,
+    ),
+  );
+  final signer = await RosterSigner.fromSeed(secrets.rosterSeed);
+
+  final info = HubInfo(
+    hubId: 'hub-${_hex(randomBytes(6))}',
+    schoolName: schoolName.trim(),
+    createdAt: t,
+    caFingerprint: ca.fingerprint,
+    caNotBefore: ca.cert.notBefore,
+    caNotAfter: ca.cert.notAfter,
+    rosterPublicKey: base64.encode(signer.publicKey.bytes),
+    rosterKeyId: signer.keyId,
+  );
+
+  await paths.root.create(recursive: true);
+  await writeAtomic(paths.caPem, utf8.encode(ca.cert.pem));
+  await writeAtomic(paths.hubInfo, utf8.encode(jsonEncode(info.toJson())));
+  if (paths.serverPem.existsSync()) await paths.serverPem.delete();
+  if (paths.serverMeta.existsSync()) await paths.serverMeta.delete();
+  if (paths.events.existsSync()) await paths.events.delete(recursive: true);
+
+  final store = await HubStateStore.create(
+    paths.state,
+    secrets.dataSecretKey,
+    HubState(hubId: info.hubId, schoolName: info.schoolName),
+  );
+  final auth = AuthService(store, secrets.dataSecretKey, kdfParams: kdfParams);
+  try {
+    await auth.createAccount(
+      username: adminUsername,
+      displayName: adminDisplayName,
+      role: AccountRole.admin,
+      password: adminPassword,
+      pin: adminPin,
+    );
+  } on AccountValidationError catch (e) {
+    throw HubSetupError('admin hesabı: ${e.message}');
+  }
+
+  await Keystore.write(paths.keystore, passphrase, secrets, params: kdfParams);
+  return info;
+}
+
+LocalCa _caFrom(HubSecrets secrets, String schoolName, Certificate cert) =>
+    LocalCa(
+      key: EcKeyPair.fromPrivateBytes(secrets.caKey),
+      name: LocalCa.caNameFor(schoolName),
+      cert: cert,
+    );
+
+/// Açılmış, çalışmaya hazır hub.
+class HubRuntime {
+  HubRuntime._({
+    required this.paths,
+    required this.info,
+    required this.service,
+    required this.ca,
+    required EcKeyPair tlsKey,
+    required DateTime Function() clock,
+  })  : _tlsKey = tlsKey,
+        _clock = clock;
+
+  final HubPaths paths;
+  final HubInfo info;
+  final HubService service;
+  final LocalCa ca;
+  final EcKeyPair _tlsKey;
+  final DateTime Function() _clock;
+
+  /// Anahtar deposunu parolayla açar ve tüm durumu yükler.
+  static Future<HubRuntime> open(
+    HubPaths paths,
+    String passphrase, {
+    KdfParams kdfParams = KdfParams.production,
+    DateTime Function()? clock,
+  }) async {
+    final now = clock ?? (() => DateTime.now().toUtc());
+    if (!paths.isSetUp) {
+      throw HubSetupError('hub kurulmamış: önce "lumen_hub setup" çalıştırın');
+    }
+    final HubSecrets secrets;
+    try {
+      secrets = await Keystore.open(paths.keystore, passphrase);
+    } on KeystoreError catch (e) {
+      throw HubSetupError(e.message);
+    }
+    final info = HubInfo.read(paths);
+
+    final signer = await RosterSigner.fromSeed(secrets.rosterSeed);
+    if (base64.encode(signer.publicKey.bytes) != info.rosterPublicKey) {
+      throw HubSetupError('hub.json ile anahtar deposu uyuşmuyor');
+    }
+    final caDer = fromPem(await paths.caPem.readAsString());
+    final ca = _caFrom(
+      secrets,
+      info.schoolName,
+      Certificate(
+        der: caDer,
+        notBefore: info.caNotBefore,
+        notAfter: info.caNotAfter,
+      ),
+    );
+    if (ca.fingerprint != info.caFingerprint) {
+      throw HubSetupError('ca.pem değiştirilmiş (parmak izi uyuşmuyor)');
+    }
+
+    final key = secrets.dataSecretKey;
+    final HubStateStore stateStore;
+    try {
+      stateStore = await HubStateStore.load(paths.state, key);
+    } on Exception {
+      throw HubSetupError('hub durumu okunamadı (state.enc)');
+    }
+    final writer = EventWriter(
+      deviceId: info.hubId,
+      now: () => now().millisecondsSinceEpoch,
+    );
+    Future<EncryptedEventStore> openStore(String classId) =>
+        EncryptedEventStore.open(paths.events, classId, key);
+    final stores = <String, EncryptedEventStore>{};
+    for (final c in stateStore.state.classes) {
+      final store = await openStore(c.id);
+      stores[c.id] = store;
+      writer.observe(store.log.events);
+    }
+
+    final service = HubService(
+      stateStore: stateStore,
+      auth: AuthService(stateStore, key, clock: now, kdfParams: kdfParams),
+      signer: signer,
+      dataKey: key,
+      eventStores: stores,
+      openStore: openStore,
+      writer: writer,
+      clock: now,
+    );
+    return HubRuntime._(
+      paths: paths,
+      info: info,
+      service: service,
+      ca: ca,
+      tlsKey: EcKeyPair.fromPrivateBytes(secrets.tlsKey),
+      clock: now,
+    );
+  }
+
+  /// HTTPS için güvenlik bağlamı. Sunucu sertifikası yoksa, süresi
+  /// azaldıysa veya hub'ın IP adresleri değiştiyse yeniden düzenlenir.
+  Future<SecurityContext> securityContext({
+    List<InternetAddress>? addresses,
+  }) async {
+    final ips = addresses ?? await hubIpAddresses();
+    final now = _clock();
+    var renew = !paths.serverPem.existsSync() || !paths.serverMeta.existsSync();
+    if (!renew) {
+      try {
+        final meta = ServerCertMeta.fromJson(
+          jsonDecode(await paths.serverMeta.readAsString())
+              as Map<String, Object?>,
+        );
+        renew = meta.needsRenewal(ips, now);
+      } on FormatException {
+        renew = true;
+      }
+    }
+    if (renew) {
+      final cert = ca.issueServerCert(
+        serverKey: _tlsKey,
+        ipAddresses: ips,
+        now: now,
+      );
+      await writeAtomic(paths.serverPem, utf8.encode(cert.pem));
+      await writeAtomic(
+        paths.serverMeta,
+        utf8.encode(
+          ServerCertMeta(
+            notAfter: cert.notAfter,
+            ipAddresses: [for (final ip in ips) ip.address],
+          ).encode(),
+        ),
+      );
+    }
+    final serverPem = await paths.serverPem.readAsString();
+    return SecurityContext(withTrustedRoots: false)
+      ..useCertificateChainBytes(utf8.encode(serverPem + ca.cert.pem))
+      ..usePrivateKeyBytes(utf8.encode(_tlsKey.privateKeyPem()));
+  }
+}
+
+String _hex(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

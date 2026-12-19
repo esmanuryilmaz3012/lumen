@@ -1,0 +1,349 @@
+/// `/api/v1` uç noktaları (yalnızca HTTPS üzerinden sunulur).
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:lumen_core/lumen_core.dart';
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+
+import '../auth/auth_service.dart';
+import '../hub_runtime.dart';
+import '../hub_service.dart';
+import '../store/hub_state.dart';
+
+/// İstek gövdesi üst sınırı.
+const maxBodyBytes = 1024 * 1024;
+
+/// Tek yanıtta dönen en fazla olay.
+const maxEventsPerPage = 1000;
+
+const _jsonHeaders = {
+  'content-type': 'application/json; charset=utf-8',
+  'cache-control': 'no-store',
+};
+
+Response jsonResponse(int status, Object? body) =>
+    Response(status, body: jsonEncode(body), headers: _jsonHeaders);
+
+Response _error(int status, String code, String message,
+        [Map<String, Object?>? extra]) =>
+    jsonResponse(status, {
+      'error': {'code': code, 'message': message, ...?extra},
+    });
+
+Map<String, Object?> healthJson() => {
+      'status': 'ok',
+      'coreVersion': lumenCoreVersion,
+      'supportedLocales': [for (final l in supportedLocales) l.code],
+    };
+
+Future<Map<String, Object?>> _body(Request request) async {
+  final length = request.contentLength;
+  if (length != null && length > maxBodyBytes) {
+    throw HubError(413, 'too_large', 'istek gövdesi çok büyük');
+  }
+  final bytes = <int>[];
+  await for (final chunk in request.read()) {
+    bytes.addAll(chunk);
+    if (bytes.length > maxBodyBytes) {
+      throw HubError(413, 'too_large', 'istek gövdesi çok büyük');
+    }
+  }
+  try {
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map<String, Object?>) {
+      throw HubError.badRequest('gövde bir JSON nesnesi olmalı');
+    }
+    return decoded;
+  } on FormatException {
+    throw HubError.badRequest('gövde geçerli JSON değil');
+  }
+}
+
+String _str(Map<String, Object?> body, String key) {
+  final v = body[key];
+  if (v is! String) throw HubError.badRequest('"$key" alanı gerekli');
+  return v;
+}
+
+/// Kimliği doğrulanmış hesap; yetki denetimi her uç noktada açıkça yapılır.
+const _accountKey = 'lumen.account';
+
+Account _account(Request r) => r.context[_accountKey]! as Account;
+
+Account _requireAdmin(Request r) {
+  final a = _account(r);
+  if (a.role != AccountRole.admin) throw HubError.forbidden();
+  return a;
+}
+
+String? _bearer(Request r) {
+  final h = r.headers['authorization'];
+  if (h == null || !h.startsWith('Bearer ')) return null;
+  final t = h.substring(7).trim();
+  return t.isEmpty ? null : t;
+}
+
+/// Hataları JSON'a çevirir; beklenmeyen hatanın ayrıntısı istemciye sızmaz.
+Middleware _errors() => (inner) => (request) async {
+      try {
+        return await inner(request);
+      } on HubError catch (e) {
+        return _error(e.status, e.code, e.message);
+      } on AccountValidationError catch (e) {
+        return _error(400, 'invalid_request', e.message);
+      } on EventConflictError catch (e) {
+        return _error(
+            409, 'event_conflict', 'aynı id ile farklı içerikte olay var', {
+          'eventId': e.incoming.id,
+        });
+      } on FormatException catch (e) {
+        return _error(400, 'invalid_request', 'geçersiz veri: ${e.message}');
+      } on TypeError {
+        return _error(400, 'invalid_request', 'alan türleri geçersiz');
+      }
+    };
+
+Middleware _authenticate(HubService service) => (inner) => (request) async {
+      final token = _bearer(request);
+      final account =
+          token == null ? null : await service.auth.authenticate(token);
+      if (account == null) {
+        return _error(401, 'unauthorized', 'oturum açmanız gerekiyor');
+      }
+      return inner(request.change(context: {_accountKey: account}));
+    };
+
+/// HTTPS işleyicisi: `/health` ve `/api/v1/...`.
+Handler createApiHandler(HubRuntime hub) {
+  final service = hub.service;
+
+  final public = Router()
+    ..get('/health', (Request _) => jsonResponse(200, healthJson()))
+    ..get(
+        '/hub-info', (Request _) => jsonResponse(200, hub.info.toPublicJson()))
+    ..post('/auth/login', (Request r) async {
+      final b = await _body(r);
+      final result = await service.auth.login(
+        _str(b, 'username'),
+        _str(b, 'password'),
+        _str(b, 'pin'),
+      );
+      return switch (result) {
+        LoginSuccess(:final token, :final account, :final expiresAt) =>
+          jsonResponse(200, {
+            'token': token,
+            'expiresAt': expiresAt.toIso8601String(),
+            'account': account.toPublicJson(),
+          }),
+        LoginLocked(:final until) => _error(
+            423,
+            'locked',
+            'çok fazla hatalı deneme; hesap geçici olarak kilitlendi',
+            {'lockedUntil': until.toIso8601String()},
+          ),
+        LoginInvalid() => _error(
+            401,
+            'invalid_credentials',
+            'kullanıcı adı, şifre veya PIN hatalı',
+          ),
+      };
+    });
+
+  final private = Router()
+    ..get('/me', (Request r) => jsonResponse(200, _account(r).toPublicJson()))
+    ..post('/auth/logout', (Request r) async {
+      await service.auth.logout(_bearer(r)!);
+      return jsonResponse(200, {'ok': true});
+    })
+    ..post('/admin/teachers', (Request r) async {
+      _requireAdmin(r);
+      final b = await _body(r);
+      final account = await service.createTeacher(
+        username: _str(b, 'username'),
+        displayName: _str(b, 'displayName'),
+        password: _str(b, 'password'),
+        pin: _str(b, 'pin'),
+      );
+      return jsonResponse(201, account.toPublicJson());
+    })
+    ..get('/classes', (Request r) {
+      final classes = service.classesFor(_account(r));
+      return jsonResponse(200, {
+        'classes': [
+          for (final c in classes)
+            {
+              ...c.toJson(),
+              'rosterVersion': service.roster(c.id).roster.version
+            },
+        ],
+      });
+    })
+    ..post('/classes', (Request r) async {
+      _requireAdmin(r);
+      final b = await _body(r);
+      final teacherIds = b['teacherIds'];
+      if (teacherIds is! List<Object?>) {
+        throw HubError.badRequest('"teacherIds" listesi gerekli');
+      }
+      final info = await service.createClass(_str(b, 'name'), [
+        for (final t in teacherIds) t! as String,
+      ]);
+      return jsonResponse(201, info.toJson());
+    })
+    ..get('/classes/<id>/roster', (Request r, String id) {
+      service.requireTeacherOf(_account(r), id);
+      return jsonResponse(200, service.roster(id).toJson());
+    })
+    ..post('/classes/<id>/members', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final result = await service.addMember(id, await _body(r));
+      return jsonResponse(201, {
+        'member': result.member.toJson(),
+        'rosterVersion': result.roster.roster.version,
+        if (result.inviteCode != null) 'inviteCode': result.inviteCode,
+        if (result.inviteExpiresAt != null)
+          'inviteExpiresAt': result.inviteExpiresAt!.toIso8601String(),
+      });
+    })
+    ..delete('/classes/<id>/members/<personId>', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      service.requireTeacherOf(_account(r), id);
+      final signed = await service.removeMember(id, personId);
+      return jsonResponse(200, {'rosterVersion': signed.roster.version});
+    })
+    ..post('/classes/<id>/events', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final raw = (await _body(r))['events'];
+      if (raw is! List<Object?>) {
+        throw HubError.badRequest('"events" listesi gerekli');
+      }
+      if (raw.length > maxEventsPerPage) {
+        throw HubError.badRequest(
+            'tek istekte en fazla $maxEventsPerPage olay');
+      }
+      final events = [
+        for (final e in raw) Event.fromJson(e! as Map<String, Object?>),
+      ];
+      final s = await service.appendEvents(id, events);
+      return jsonResponse(200, {
+        'added': s.added,
+        'duplicates': s.duplicates,
+        'lastSeq': s.lastSeq,
+      });
+    })
+    ..get('/classes/<id>/events', (Request r, String id) {
+      service.requireTeacherOf(_account(r), id);
+      final since = int.tryParse(r.url.queryParameters['since'] ?? '0');
+      if (since == null || since < 0) {
+        throw HubError.badRequest(
+            '"since" negatif olmayan bir tam sayı olmalı');
+      }
+      final all = service.eventsSince(id, since);
+      final page = all.take(maxEventsPerPage).toList();
+      return jsonResponse(200, {
+        'events': [for (final e in page) e.toJson()],
+        'lastSeq': service.lastSeq(id),
+        'hasMore': all.length > page.length,
+      });
+    });
+
+  final authed = const Pipeline()
+      .addMiddleware(_authenticate(service))
+      .addHandler(private.call);
+
+  final api = Cascade().add(public.call).add(authed).handler;
+
+  final root = Router(notFoundHandler: _notFound)
+    ..get('/health', (Request _) => jsonResponse(200, healthJson()))
+    ..mount('/api/v1/', api);
+
+  return const Pipeline()
+      .addMiddleware(_errors())
+      .addMiddleware(_securityHeaders())
+      .addHandler(root.call);
+}
+
+Response _notFound(Request _) => _error(404, 'not_found', 'bulunamadı');
+
+Middleware _securityHeaders() => (inner) => (request) async {
+      final response = await inner(request);
+      return response.change(
+        headers: {
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer'
+        },
+      );
+    };
+
+/// Düz HTTP işleyicisi: yalnızca CA sertifikası ve parmak izi sayfası.
+///
+/// Cihaz henüz CA'ya güvenmediği için ilk adım HTTP'dir. İndirilen sertifikanın
+/// doğruluğu QR'daki veya bu sayfadaki parmak iziyle karşılaştırılarak sağlanır.
+Handler createBootstrapHandler(HubRuntime hub) {
+  final router = Router(notFoundHandler: _notFound)
+    ..get('/health', (Request _) => jsonResponse(200, healthJson()))
+    ..get(
+      '/ca.pem',
+      (Request _) => Response.ok(
+        hub.ca.cert.pem,
+        headers: {
+          'content-type': 'application/x-pem-file',
+          'content-disposition': 'attachment; filename="lumen-ca.pem"',
+        },
+      ),
+    )
+    ..get(
+      '/ca.crt',
+      (Request _) => Response.ok(
+        hub.ca.cert.der,
+        headers: {
+          'content-type': 'application/x-x509-ca-cert',
+          'content-disposition': 'attachment; filename="lumen-ca.crt"',
+        },
+      ),
+    )
+    ..get(
+      '/',
+      (Request _) => Response.ok(
+        _bootstrapPage(hub.info),
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy':
+              "default-src 'none'; style-src 'unsafe-inline'",
+        },
+      ),
+    );
+  return router.call;
+}
+
+String _escape(String s) => const HtmlEscape().convert(s);
+
+String _bootstrapPage(HubInfo info) => '''<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen Hub — ${_escape(info.schoolName)}</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+code{display:block;word-break:break-all;background:#f3f3f3;padding:.75rem;border-radius:.5rem;font-size:.95rem}
+a.button{display:inline-block;margin:.25rem .5rem .25rem 0;padding:.6rem 1rem;border-radius:.5rem;background:#1f5fbf;color:#fff;text-decoration:none}
+</style>
+</head>
+<body>
+<h1>Lumen Hub</h1>
+<p>${_escape(info.schoolName)}</p>
+<h2>1. Okul sertifikasını indirin</h2>
+<p><a class="button" href="/ca.crt">Android / Windows (.crt)</a><a class="button" href="/ca.pem">Diğer (.pem)</a></p>
+<h2>2. Parmak izini karşılaştırın</h2>
+<p>Yüklemeden önce bu değerin öğretmeninizin gösterdiği QR koddaki değerle aynı olduğundan emin olun:</p>
+<code>${_escape(info.caFingerprint)}</code>
+</body>
+</html>
+''';
