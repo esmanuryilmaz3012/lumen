@@ -86,7 +86,8 @@ sequenceDiagram
 | Hub deposu | Şifreli, salt-eklemeli, hash zincirli dosyalar | Hub (ADR-013) |
 | Hub anahtarları | Her açılışta parola → Argon2id → AES-256-GCM | Hub (ADR-014) |
 | Cihaz–hub eşitleme zarfı | Tek kullanımlık X25519 → HKDF-SHA256 (istek/yanıt ayrı) → AES-256-GCM | `/sync`, `/me/sync`; QR ve dosya da aynı zarfı kullanır (ADR-016) |
-| `.lumen` dosyası | Argon2id → AES-GCM | Parola tabanlı |
+| `.lumen` dosyası | Argon2id (64 MiB, 3 tur) → AES-GCM | Parola tabanlı, en az 10 karakter (ADR-016) |
+| QR / `.lumen` göndereni | Ed25519 cihaz imzası + hub imzalı cihaz sertifikası | Yalnızca öğretmen telefonları (ADR-016) |
 | Yerel veritabanı | SQLite3MultipleCiphers, anahtar Keystore/Keychain'de (mobil, ADR-015); IndexedDB + WebCrypto AES-GCM (web) | Her cihaz |
 | Çevrimdışı PIN | Argon2id özeti, 5 hata → 5 dk kilit | Mobil (ADR-015) |
 | Öğrenci/veli kesiti | Ed25519 imzalı `MemberSlice` | Hub imzalar, cihaz doğrular (ADR-010) |

@@ -25,9 +25,13 @@ export 'src/sms/sms_length.dart';
 export 'src/sms/sms_policy.dart';
 export 'src/net/dns_message.dart';
 export 'src/sms/sms_templates.dart';
+export 'src/sync/device_cert.dart';
 export 'src/sync/event_rules.dart';
 export 'src/sync/hub_sync.dart';
+export 'src/sync/lumen_file.dart';
+export 'src/sync/qr_frames.dart';
 export 'src/sync/sealed.dart';
+export 'src/sync/transfer.dart';
 export 'src/util/canonical_json.dart';
 export 'src/util/dates.dart';
 

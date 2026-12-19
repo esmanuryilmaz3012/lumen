@@ -1,6 +1,7 @@
 /// Hub iş kuralları: sınıflar, roster yönetimi ve imzası, olay kabulü.
 library;
 
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
@@ -525,6 +526,39 @@ class HubService {
   /// sınıftan çıkarılan bir öğrenci için girilmiş yoklama, cihazın sonraki
   /// bütün eşitlemelerini kilitlemez; cihaz reddedilen olayı günlüğünden
   /// çıkarır ve kullanıcıya söyler.
+  /// Öğretmen cihazının Ed25519 anahtarını sertifikalar (ADR-016). Sertifika
+  /// belirteç ömrü kadar geçerlidir ve her LAN eşitlemesinde yenilenir.
+  Future<SignedDeviceCertificate?> _deviceCertificate(
+    Account account,
+    HubSyncRequest request,
+    Iterable<String> classIds,
+  ) async {
+    final key = request.devicePublicKey;
+    if (key == null) return null;
+    final List<int> bytes;
+    try {
+      bytes = base64.decode(key);
+    } on FormatException {
+      throw HubError.badRequest('cihaz anahtarı geçersiz');
+    }
+    if (bytes.length != 32) {
+      throw HubError.badRequest('cihaz anahtarı 32 bayt olmalı');
+    }
+    final now = _clock();
+    return signDeviceCertificate(
+      signer,
+      DeviceCertificate(
+        deviceId: request.deviceId,
+        accountId: account.id,
+        displayName: account.displayName,
+        classIds: classIds,
+        publicKey: key,
+        issuedAt: now,
+        expiresAt: now.add(tokenLifetime),
+      ),
+    );
+  }
+
   Future<HubSyncResponse> teacherSync(
     Account account,
     HubSyncRequest request,
@@ -603,6 +637,7 @@ class HubService {
         for (final id in pushes.keys)
           if (!mine.containsKey(id)) id,
       ],
+      certificate: await _deviceCertificate(account, request, mine.keys),
     );
   }
 

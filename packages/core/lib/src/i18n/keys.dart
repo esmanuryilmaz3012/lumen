@@ -152,6 +152,49 @@ abstract final class I18nKeys {
   static const adminFailed = 'admin.failed';
   static const adminSessionEnded = 'admin.sessionEnded';
   static const commonSave = 'common.save';
+
+  // Hub olmadan aktarım (ADR-016)
+  static const transferTitle = 'transfer.title';
+  static const transferHint = 'transfer.hint';
+  static const transferQrReceive = 'transfer.qrReceive';
+  static const transferQrReceiveHint = 'transfer.qrReceiveHint';
+  static const transferQrSend = 'transfer.qrSend';
+  static const transferQrSendHint = 'transfer.qrSendHint';
+  static const transferFileExport = 'transfer.fileExport';
+  static const transferFileExportHint = 'transfer.fileExportHint';
+  static const transferFileImport = 'transfer.fileImport';
+  static const transferFileImportHint = 'transfer.fileImportHint';
+  static const transferNeedsHubSync = 'transfer.needsHubSync';
+  static const transferShowKey = 'transfer.showKey';
+  static const transferScanFrames = 'transfer.scanFrames';
+  static const transferScanKey = 'transfer.scanKey';
+  static const transferShowFrames = 'transfer.showFrames';
+  static const transferFrame = 'transfer.frame';
+  static const transferTooBig = 'transfer.tooBig';
+  static const transferProgress = 'transfer.progress';
+  static const transferDone = 'transfer.done';
+  static const transferPassword = 'transfer.password';
+  static const transferPasswordRepeat = 'transfer.passwordRepeat';
+  static const transferPasswordRule = 'transfer.passwordRule';
+  static const transferPasswordMismatch = 'transfer.passwordMismatch';
+  static const transferPasswordWarning = 'transfer.passwordWarning';
+  static const transferCreateFile = 'transfer.createFile';
+  static const transferPickFile = 'transfer.pickFile';
+  static const transferOpen = 'transfer.open';
+  static const transferWorking = 'transfer.working';
+  static const transferSender = 'transfer.sender';
+  static const transferNewRecords = 'transfer.newRecords';
+  static const transferConfirm = 'transfer.confirm';
+  static const transferImported = 'transfer.imported';
+  static const transferRejected = 'transfer.rejected';
+  static const transferWrongPassword = 'transfer.wrongPassword';
+  static const transferWrongCode = 'transfer.wrongCode';
+  static const transferNotLumen = 'transfer.notLumen';
+  static const transferUntrusted = 'transfer.untrusted';
+  static const transferExpired = 'transfer.expired';
+  static const transferNotTeacher = 'transfer.notTeacher';
+  static const transferNoCommonClass = 'transfer.noCommonClass';
+  static const transferInvalid = 'transfer.invalid';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -307,6 +350,55 @@ const Map<String, Map<String, String>> translations = {
         'İşlem yapılamadı. Bilgileri ve hub bağlantısını kontrol edin.',
     'admin.sessionEnded': 'Oturum sona erdi. Yeniden giriş yapın.',
     'common.save': 'Kaydet',
+    'transfer.title': 'Hub olmadan eşitle',
+    'transfer.hint':
+        'Hub yokken kayıtları başka bir öğretmen telefonuyla QR veya dosya ile paylaşın. Kayıtlar hub\'a ilk bağlantıda iletilir.',
+    'transfer.qrReceive': 'QR ile al',
+    'transfer.qrReceiveHint': 'Bu telefon kayıtları alır.',
+    'transfer.qrSend': 'QR ile gönder',
+    'transfer.qrSendHint': 'Bu telefondaki kayıtlar diğer telefona gösterilir.',
+    'transfer.fileExport': 'Dosyaya aktar',
+    'transfer.fileExportHint':
+        'Parolalı .lumen dosyası: USB, Bluetooth veya mesajla taşınır.',
+    'transfer.fileImport': 'Dosyadan al',
+    'transfer.fileImportHint': '.lumen dosyasını açar.',
+    'transfer.needsHubSync':
+        'Göndermek için önce bu telefonu bir kez hub ile eşitleyin.',
+    'transfer.showKey': '1. Gönderen telefon bu kodu okusun.',
+    'transfer.scanFrames': '2. Gönderenin karelerini oku',
+    'transfer.scanKey': 'Alıcı telefondaki kodu okutun.',
+    'transfer.showFrames':
+        'Alıcı telefon tüm kareleri okuyana kadar ekranı ona doğru tutun.',
+    'transfer.frame': 'Kare {i}/{n}',
+    'transfer.tooBig':
+        'Bu aktarım uzun sürebilir ({n} kare). Dosya yolu daha hızlıdır.',
+    'transfer.progress': '{done}/{total} kare okundu',
+    'transfer.done': 'Bitti',
+    'transfer.password': 'Dosya parolası',
+    'transfer.passwordRepeat': 'Parolayı tekrar girin',
+    'transfer.passwordRule':
+        'Parola en az 10 karakter olmalı; aaaaaaaaaa veya 1234567890 gibi basit diziler olmaz.',
+    'transfer.passwordMismatch': 'Parolalar aynı değil.',
+    'transfer.passwordWarning':
+        'Parolayı dosyayla aynı yoldan göndermeyin; yüz yüze ya da telefonla söyleyin.',
+    'transfer.createFile': 'Dosyayı oluştur ve paylaş',
+    'transfer.pickFile': 'Dosya seç',
+    'transfer.open': 'Aç',
+    'transfer.working': 'Hazırlanıyor…',
+    'transfer.sender': 'Gönderen: {name}',
+    'transfer.newRecords': '{count} yeni kayıt',
+    'transfer.confirm': 'İçe aktar',
+    'transfer.imported': '{count} kayıt alındı.',
+    'transfer.rejected': '{count} kayıt kurala uymadığı için alınmadı.',
+    'transfer.wrongPassword': 'Parola yanlış ya da dosya bozuk.',
+    'transfer.wrongCode': 'Bu kod bir Lumen alıcı kodu değil.',
+    'transfer.notLumen': 'Seçilen dosya bir .lumen dosyası değil.',
+    'transfer.untrusted': 'Gönderen bu okulun hub\'ı tarafından tanınmıyor.',
+    'transfer.expired':
+        'Gönderenin izninin süresi dolmuş; gönderen önce hub ile eşitlemeli.',
+    'transfer.notTeacher': 'Gönderen bu sınıfın öğretmeni değil.',
+    'transfer.noCommonClass': 'Bu telefonla ortak sınıf yok.',
+    'transfer.invalid': 'Veri okunamadı. Yeniden deneyin.',
   },
   'ar': {
     'app.title': 'لومن',
@@ -458,6 +550,55 @@ const Map<String, Map<String, String>> translations = {
     'admin.failed': 'تعذر إتمام العملية. تحقق من البيانات ومن الاتصال بالخادم.',
     'admin.sessionEnded': 'انتهت الجلسة. سجّل الدخول مجددًا.',
     'common.save': 'حفظ',
+    'transfer.title': 'المزامنة بدون الخادم',
+    'transfer.hint':
+        'عند عدم توفر الخادم، شارك السجلات مع هاتف معلم آخر عبر رمز QR أو ملف. تُرسل السجلات إلى الخادم عند أول اتصال.',
+    'transfer.qrReceive': 'استلام عبر QR',
+    'transfer.qrReceiveHint': 'يستلم هذا الهاتف السجلات.',
+    'transfer.qrSend': 'إرسال عبر QR',
+    'transfer.qrSendHint': 'تُعرض سجلات هذا الهاتف على الهاتف الآخر.',
+    'transfer.fileExport': 'تصدير إلى ملف',
+    'transfer.fileExportHint':
+        'ملف .lumen محمي بكلمة مرور: يُنقل عبر USB أو Bluetooth أو رسالة.',
+    'transfer.fileImport': 'استيراد من ملف',
+    'transfer.fileImportHint': 'يفتح ملف .lumen.',
+    'transfer.needsHubSync':
+        'للإرسال، زامن هذا الهاتف مع الخادم مرة واحدة أولًا.',
+    'transfer.showKey': '1. ليقرأ الهاتف المرسل هذا الرمز.',
+    'transfer.scanFrames': '2. اقرأ إطارات المرسل',
+    'transfer.scanKey': 'امسح الرمز الظاهر على الهاتف المستلم.',
+    'transfer.showFrames':
+        'وجّه الشاشة نحو الهاتف المستلم حتى يقرأ جميع الإطارات.',
+    'transfer.frame': 'الإطار {i}/{n}',
+    'transfer.tooBig':
+        'قد يستغرق هذا النقل وقتًا طويلًا ({n} إطارًا). طريقة الملف أسرع.',
+    'transfer.progress': 'تمت قراءة {done}/{total} إطارًا',
+    'transfer.done': 'تم',
+    'transfer.password': 'كلمة مرور الملف',
+    'transfer.passwordRepeat': 'أعد إدخال كلمة المرور',
+    'transfer.passwordRule':
+        'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل، دون تسلسلات بسيطة مثل aaaaaaaaaa أو 1234567890.',
+    'transfer.passwordMismatch': 'كلمتا المرور غير متطابقتين.',
+    'transfer.passwordWarning':
+        'لا ترسل كلمة المرور بنفس طريقة إرسال الملف؛ قلها وجهًا لوجه أو عبر الهاتف.',
+    'transfer.createFile': 'أنشئ الملف وشاركه',
+    'transfer.pickFile': 'اختر ملفًا',
+    'transfer.open': 'فتح',
+    'transfer.working': 'جارٍ التحضير…',
+    'transfer.sender': 'المرسل: {name}',
+    'transfer.newRecords': '{count} سجل جديد',
+    'transfer.confirm': 'استيراد',
+    'transfer.imported': 'تم استلام {count} سجل.',
+    'transfer.rejected': 'لم يُستلم {count} سجل لأنها لا تطابق القواعد.',
+    'transfer.wrongPassword': 'كلمة المرور خاطئة أو الملف تالف.',
+    'transfer.wrongCode': 'هذا الرمز ليس رمز استلام Lumen.',
+    'transfer.notLumen': 'الملف المحدد ليس ملف .lumen.',
+    'transfer.untrusted': 'المرسل غير معروف لدى خادم هذه المدرسة.',
+    'transfer.expired':
+        'انتهت صلاحية إذن المرسل؛ يجب على المرسل المزامنة مع الخادم أولًا.',
+    'transfer.notTeacher': 'المرسل ليس معلم هذا الصف.',
+    'transfer.noCommonClass': 'لا يوجد صف مشترك مع هذا الهاتف.',
+    'transfer.invalid': 'تعذرت قراءة البيانات. حاول مرة أخرى.',
   },
   'en': {
     'app.title': 'Lumen',
@@ -613,5 +754,55 @@ const Map<String, Map<String, String>> translations = {
         'Could not complete. Check the details and the hub connection.',
     'admin.sessionEnded': 'Session ended. Please sign in again.',
     'common.save': 'Save',
+    'transfer.title': 'Sync without hub',
+    'transfer.hint':
+        'When there is no hub, share records with another teacher\'s phone by QR or file. Records reach the hub on the next connection.',
+    'transfer.qrReceive': 'Receive by QR',
+    'transfer.qrReceiveHint': 'This phone receives records.',
+    'transfer.qrSend': 'Send by QR',
+    'transfer.qrSendHint': 'This phone shows its records to the other phone.',
+    'transfer.fileExport': 'Export to file',
+    'transfer.fileExportHint':
+        'Password-protected .lumen file: carry it by USB, Bluetooth or message.',
+    'transfer.fileImport': 'Import from file',
+    'transfer.fileImportHint': 'Opens a .lumen file.',
+    'transfer.needsHubSync':
+        'To send, sync this phone with the hub once first.',
+    'transfer.showKey': '1. Let the sending phone scan this code.',
+    'transfer.scanFrames': '2. Scan the sender\'s frames',
+    'transfer.scanKey': 'Scan the code on the receiving phone.',
+    'transfer.showFrames':
+        'Hold the screen towards the receiving phone until it has read every frame.',
+    'transfer.frame': 'Frame {i}/{n}',
+    'transfer.tooBig':
+        'This transfer may take a while ({n} frames). The file option is faster.',
+    'transfer.progress': '{done}/{total} frames read',
+    'transfer.done': 'Done',
+    'transfer.password': 'File password',
+    'transfer.passwordRepeat': 'Repeat the password',
+    'transfer.passwordRule':
+        'Password must be at least 10 characters, with no simple sequences like aaaaaaaaaa or 1234567890.',
+    'transfer.passwordMismatch': 'Passwords do not match.',
+    'transfer.passwordWarning':
+        'Do not send the password the same way as the file; tell it in person or by phone.',
+    'transfer.createFile': 'Create and share file',
+    'transfer.pickFile': 'Choose file',
+    'transfer.open': 'Open',
+    'transfer.working': 'Preparing…',
+    'transfer.sender': 'Sender: {name}',
+    'transfer.newRecords': '{count} new records',
+    'transfer.confirm': 'Import',
+    'transfer.imported': '{count} records received.',
+    'transfer.rejected':
+        '{count} records did not follow the rules and were not received.',
+    'transfer.wrongPassword': 'Wrong password or damaged file.',
+    'transfer.wrongCode': 'This is not a Lumen receiver code.',
+    'transfer.notLumen': 'The selected file is not a .lumen file.',
+    'transfer.untrusted': 'The sender is not recognised by this school\'s hub.',
+    'transfer.expired':
+        'The sender\'s permission has expired; the sender must sync with the hub first.',
+    'transfer.notTeacher': 'The sender is not a teacher of this class.',
+    'transfer.noCommonClass': 'No class in common with this phone.',
+    'transfer.invalid': 'Could not read the data. Please try again.',
   },
 };

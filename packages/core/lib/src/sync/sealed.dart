@@ -277,3 +277,90 @@ Future<({SecretKey request, SecretKey response})> _deriveKeys({
       );
   return (request: await derive('req'), response: await derive('res'));
 }
+
+// ------------------------------------------------------- parolalı zarf
+
+/// Parolalı zarfın Argon2id parametreleri; başlığa yazılır.
+@immutable
+class PasswordKdfParams {
+  const PasswordKdfParams({required this.memoryKib, required this.iterations});
+
+  /// `.lumen` dosyası (ADR-016): 64 MiB, 3 tur.
+  static const production = PasswordKdfParams(memoryKib: 65536, iterations: 3);
+
+  /// Yalnızca testler.
+  static const testing = PasswordKdfParams(memoryKib: 64, iterations: 1);
+
+  final int memoryKib;
+  final int iterations;
+}
+
+/// Açarken kabul edilen en büyük değerler: kötü niyetli bir dosya cihazın
+/// belleğini tüketemesin.
+const _maxKdfMemoryKib = 262144;
+const _maxKdfIterations = 10;
+
+Future<SecretKey> _passwordKey(
+  String password,
+  List<int> salt,
+  int memoryKib,
+  int iterations,
+) =>
+    Argon2id(
+      parallelism: 1,
+      memory: memoryKib,
+      iterations: iterations,
+      hashLength: 32,
+    ).deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+
+/// Baytları parolayla şifreler (Argon2id + AES-256-GCM).
+Future<SealedBox> sealWithPassword(
+  String password,
+  List<int> plaintext, {
+  PasswordKdfParams params = PasswordKdfParams.production,
+}) async {
+  final salt = SecretKeyData.random(length: 16).bytes;
+  final header = {
+    'v': _version,
+    'kdf': 'argon2id',
+    'm': params.memoryKib,
+    't': params.iterations,
+    'p': 1,
+    'salt': base64.encode(salt),
+  };
+  final key = await _passwordKey(
+    password,
+    salt,
+    params.memoryKib,
+    params.iterations,
+  );
+  return SealedBox._seal(header, key, plaintext);
+}
+
+/// Parolalı zarfı açar. Yanlış parola: [SealError].
+Future<List<int>> openWithPassword(String password, SealedBox box) async {
+  final h = box.header;
+  final m = h['m'];
+  final t = h['t'];
+  final List<int> salt;
+  try {
+    salt = base64.decode(h['salt']! as String);
+  } on Object {
+    throw SealError('zarf başlığı geçersiz');
+  }
+  if (h['kdf'] != 'argon2id' ||
+      h['p'] != 1 ||
+      m is! int ||
+      t is! int ||
+      m < 8 ||
+      m > _maxKdfMemoryKib ||
+      t < 1 ||
+      t > _maxKdfIterations ||
+      salt.length < 16) {
+    throw SealError('desteklenmeyen parola parametreleri');
+  }
+  return box._open(await _passwordKey(password, salt, m, t));
+}

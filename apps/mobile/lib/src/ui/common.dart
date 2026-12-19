@@ -114,3 +114,20 @@ class PinField extends StatelessWidget {
     onSubmitted: onSubmitted,
   );
 }
+
+/// Hata metni: tema hata rengiyle, `error` anahtarıyla.
+class ErrorText extends StatelessWidget {
+  const ErrorText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Text(
+      text,
+      key: const Key('error'),
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
+}
