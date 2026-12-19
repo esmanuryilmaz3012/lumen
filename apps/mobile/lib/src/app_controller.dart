@@ -221,6 +221,42 @@ class AppController extends ChangeNotifier {
     return events;
   }
 
+  /// Sınıfa öğrenci/veli ekler (yalnızca hub'a bağlıyken, ADR-018).
+  Future<AddedMember> addMember(
+    String classId, {
+    required MemberRole role,
+    required String displayName,
+    String language = 'tr',
+    ContactMode contactMode = ContactMode.app,
+    List<String> linkedStudentIds = const [],
+  }) => _online(
+    () => access.addMember(
+      _session!.account,
+      classId,
+      role: role,
+      displayName: displayName,
+      language: language,
+      contactMode: contactMode,
+      linkedStudentIds: linkedStudentIds,
+    ),
+  );
+
+  Future<void> removeMember(String classId, String personId) =>
+      _online(() => access.removeMember(_session!.account, classId, personId));
+
+  Future<T> _online<T>(Future<T> Function() f) async {
+    try {
+      final r = await f();
+      _hubReachable = true;
+      return r;
+    } on SignInError catch (e) {
+      if (e.problem == SignInProblem.unreachable) _hubReachable = false;
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
+  }
+
   // ------------------------------------------------------------ eşitleme
 
   Future<SyncReport> sync() async {

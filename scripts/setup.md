@@ -102,7 +102,10 @@ cd C:\lw; flutter pub get; cd apps\mobile; flutter build apk --debug
 Öğretmen girişinden sonra ana ekranda "Sınıflarım" listesi çıkar. Sınıfa dokununca öğrenciler en
 riskli olan üstte sıralanır; "Yoklama" ve "Sınavlar" düğmeleri oradadır. Öğrenciye dokununca profil
 trafik ışığıyla açılır (ADR-018). Yoklama, not ve görüşme çevrimdışı kaydedilir; "Eşitle" ile hub'a
-gider. Risk bileşenleri `packages/lumen_ui`'dadır, testleri: `cd packages/lumen_ui; flutter test`.
+gider. "Öğrenciler ve veliler" ekranında ekleme/çıkarma yalnızca hub'a bağlıyken açıktır; eklenen
+kişinin davet kodu bir kez gösterilir. "İçerik" ekranında ödev ve ders notu (YouTube linki
+isteğe bağlı) eklenir. Risk bileşenleri `packages/lumen_ui`'dadır, testleri:
+`cd packages/lumen_ui; flutter test`.
 
 ### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
 1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).

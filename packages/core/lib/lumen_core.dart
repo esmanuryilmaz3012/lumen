@@ -7,6 +7,7 @@ library;
 
 export 'src/ai/ai.dart';
 export 'src/attendance/attendance.dart';
+export 'src/content/content.dart';
 export 'src/events/event.dart';
 export 'src/events/event_log.dart';
 export 'src/events/hlc.dart';

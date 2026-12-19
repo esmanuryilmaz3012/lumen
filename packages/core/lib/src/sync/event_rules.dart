@@ -5,6 +5,7 @@
 /// hub reddedip veri tutarsızlığı oluşmaz.
 library;
 
+import '../content/content.dart';
 import '../events/event.dart';
 import '../roster/roster.dart';
 import '../util/dates.dart';
@@ -83,6 +84,25 @@ String? clientEventProblem(
       }
     case EventTypes.meeting:
       if (!_isDay(e.data['date'])) return 'tarih YYYY-AA-GG olmalı';
+    case EventTypes.lessonNote:
+      if (e.data['classId'] != roster.classId) return 'sınıf uyuşmuyor';
+      if (!_text(e.data['title'])) return 'başlık gerekli';
+      if (e.data['body'] is! String) return 'ders notu metni gerekli';
+      final url = e.data['youtubeUrl'];
+      if (url != null && (url is! String || !isYoutubeUrl(url))) {
+        return 'yalnızca YouTube linki kabul edilir';
+      }
+    case EventTypes.assignment:
+      if (e.data['classId'] != roster.classId) return 'sınıf uyuşmuyor';
+      if (!_text(e.data['title'])) return 'başlık gerekli';
+      if (!_isDay(e.data['dueDate'])) return 'teslim tarihi YYYY-AA-GG olmalı';
+    case EventTypes.consent:
+      final guardian = roster.member(e.data['guardianId'] as String? ?? '');
+      if (guardian?.role != MemberRole.guardian ||
+          !guardian!.linkedStudentIds.contains(e.data['studentId'])) {
+        return 'veli bu öğrenciye bağlı değil';
+      }
+      if (e.data['granted'] is! bool) return 'rıza evet/hayır olmalı';
     case EventTypes.delete:
       final target = e.data['targetId'];
       if (target is! String || !exists(target)) {
@@ -106,6 +126,8 @@ void validateClientEvents(
     if (problem != null) throw EventRuleError(i, events[i].id, problem);
   }
 }
+
+bool _text(Object? s) => s is String && s.trim().isNotEmpty;
 
 bool _isDay(Object? d) {
   if (d is! String) return false;

@@ -6,27 +6,43 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/i18n.dart';
 
-/// Tarih satırı: dokununca takvim açılır. Gelecek gün seçilemez.
+/// Tarih satırı: dokununca takvim açılır. Varsayılan olarak geçmiş bir yıl
+/// seçilebilir, gelecek seçilemez; [future] ise bugünden bir yıl sonrasına
+/// kadar (ödev teslim tarihi).
 class DayTile extends StatelessWidget {
-  const DayTile({super.key, required this.day, required this.onChanged});
+  const DayTile({
+    super.key,
+    required this.day,
+    required this.onChanged,
+    this.future = false,
+    this.labelKey = I18nKeys.attendanceDate,
+  });
 
   /// UTC gece yarısı.
   final DateTime day;
   final ValueChanged<DateTime> onChanged;
+  final bool future;
+
+  /// `{date}` parametreli metin anahtarı.
+  final String labelKey;
 
   @override
   Widget build(BuildContext context) {
     final today = AppScope.of(context).today;
     return ListTile(
       leading: const Icon(Icons.calendar_today_outlined),
-      title: Text(context.t(I18nKeys.attendanceDate, {'date': formatDay(day)})),
+      title: Text(context.t(labelKey, {'date': formatDay(day)})),
       trailing: const Icon(Icons.edit_calendar_outlined),
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
           initialDate: DateTime(day.year, day.month, day.day),
-          firstDate: DateTime(today.year - 1, today.month, today.day),
-          lastDate: DateTime(today.year, today.month, today.day),
+          firstDate: future
+              ? DateTime(today.year, today.month, today.day)
+              : DateTime(today.year - 1, today.month, today.day),
+          lastDate: future
+              ? DateTime(today.year + 1, today.month, today.day)
+              : DateTime(today.year, today.month, today.day),
         );
         if (picked != null) onChanged(dayOf(picked));
       },
