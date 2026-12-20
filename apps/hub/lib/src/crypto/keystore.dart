@@ -15,6 +15,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:meta/meta.dart';
 
+import '../util/fs_retry.dart';
+
 /// Argon2id parametreleri. Dosyaya yazılır; açarken dosyadakiler kullanılır.
 @immutable
 class KdfParams {
@@ -242,5 +244,6 @@ Future<void> writeAtomic(File file, List<int> bytes) async {
   await file.parent.create(recursive: true);
   final tmp = File('${file.path}.tmp');
   await tmp.writeAsBytes(bytes, flush: true);
-  await tmp.rename(file.path);
+  // Windows'ta dizinleyici dosyayı kısa süre tutabilir (#26).
+  await renameWithRetry(tmp, file.path);
 }

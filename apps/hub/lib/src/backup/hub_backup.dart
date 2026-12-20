@@ -22,6 +22,7 @@ import 'package:pointycastle/export.dart' show SHA256Digest;
 import '../config/hub_paths.dart';
 import '../store/encrypted_log.dart';
 import '../store/hub_state.dart';
+import '../util/fs_retry.dart';
 
 const backupDirName = 'lumen-hub-backup';
 const _prevDirName = 'lumen-hub-backup-prev';
@@ -159,9 +160,9 @@ Future<BackupManifest> writeBackup(
   final prev = Directory(_join(target, _prevDirName));
   if (current.existsSync()) {
     if (prev.existsSync()) await prev.delete(recursive: true);
-    await current.rename(prev.path);
+    await renameWithRetry(current, prev.path);
   }
-  await tmp.rename(current.path);
+  await renameWithRetry(tmp, current.path);
   return manifest;
 }
 
