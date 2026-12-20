@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/i18n.dart';
 import '../common.dart';
 import 'attendance_screen.dart';
+import 'content_screen.dart';
 import 'exams_screen.dart';
+import 'members_screen.dart';
 import 'student_profile_screen.dart';
 
 /// Öğretmen ana ekranındaki "Sınıflarım" listesi.
@@ -122,6 +124,30 @@ class ClassScreen extends StatelessWidget {
                   label: Text(context.t(I18nKeys.teacherExams)),
                   onPressed: () =>
                       _push(context, ExamsScreen(classId: classId)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('open-students'),
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(context.t(I18nKeys.teacherStudents)),
+                  onPressed: () =>
+                      _push(context, MembersScreen(classId: classId)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('open-content'),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: Text(context.t(I18nKeys.teacherContent)),
+                  onPressed: () =>
+                      _push(context, ContentScreen(classId: classId)),
                 ),
               ),
             ],

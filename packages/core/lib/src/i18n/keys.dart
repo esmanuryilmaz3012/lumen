@@ -242,6 +242,50 @@ abstract final class I18nKeys {
   static const meetingNote = 'meeting.note';
   static const meetingNoteHint = 'meeting.noteHint';
   static const meetingDeleteConfirm = 'meeting.deleteConfirm';
+
+  // Öğretmen: öğrenci/veli, davet, rıza, içerik (Adım 6, ADR-018)
+  static const rosterRejected = 'roster.rejected';
+  static const teacherStudents = 'teacher.students';
+  static const teacherContent = 'teacher.content';
+  static const membersNeedsHub = 'members.needsHub';
+  static const membersAddStudent = 'members.addStudent';
+  static const membersAddGuardian = 'members.addGuardian';
+  static const membersName = 'members.name';
+  static const membersNameRequired = 'members.nameRequired';
+  static const membersLinked = 'members.linked';
+  static const membersLinkedRequired = 'members.linkedRequired';
+  static const membersLanguage = 'members.language';
+  static const membersContact = 'members.contact';
+  static const membersContactApp = 'members.contactApp';
+  static const membersContactSms = 'members.contactSms';
+  static const membersRemove = 'members.remove';
+  static const membersRemoveConfirm = 'members.removeConfirm';
+  static const membersGuardianOf = 'members.guardianOf';
+  static const membersNoStudentsYet = 'members.noStudentsYet';
+  static const inviteTitle = 'invite.title';
+  static const inviteInstructions = 'invite.instructions';
+  static const inviteExpires = 'invite.expires';
+  static const inviteOnce = 'invite.once';
+  static const inviteSmsNone = 'invite.smsNone';
+  static const inviteDone = 'invite.done';
+  static const consentLabel = 'consent.label';
+  static const consentFor = 'consent.for';
+  static const consentGiven = 'consent.given';
+  static const consentNone = 'consent.none';
+  static const profileGuardians = 'profile.guardians';
+  static const contentAssignments = 'content.assignments';
+  static const contentNotes = 'content.notes';
+  static const contentAddAssignment = 'content.addAssignment';
+  static const contentAddNote = 'content.addNote';
+  static const contentTitle = 'content.title';
+  static const contentTitleRequired = 'content.titleRequired';
+  static const contentBody = 'content.body';
+  static const contentDue = 'content.due';
+  static const contentYoutube = 'content.youtube';
+  static const contentYoutubeInvalid = 'content.youtubeInvalid';
+  static const contentOpen = 'content.open';
+  static const contentOpenFailed = 'content.openFailed';
+  static const contentDeleteConfirm = 'content.deleteConfirm';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -496,6 +540,51 @@ const Map<String, String> _coreTr = {
   'meeting.note': 'Kısa not (isteğe bağlı)',
   'meeting.noteHint': 'Sağlık, aile durumu gibi hassas bilgi yazmayın.',
   'meeting.deleteConfirm': 'Bu görüşme silinsin mi?',
+  'roster.rejected': 'Hub bu değişikliği kabul etmedi. Bilgileri kontrol edin.',
+  'teacher.students': 'Öğrenciler ve veliler',
+  'teacher.content': 'İçerik',
+  'members.needsHub':
+      'Öğrenci veya veli eklemek ve çıkarmak için hub bağlantısı gerekir.',
+  'members.addStudent': 'Öğrenci ekle',
+  'members.addGuardian': 'Veli ekle',
+  'members.name': 'Ad soyad',
+  'members.nameRequired': 'Adı yazın.',
+  'members.linked': 'Bağlı öğrenci(ler)',
+  'members.linkedRequired': 'En az bir öğrenci seçin.',
+  'members.language': 'Veli dili',
+  'members.contact': 'İletişim tercihi',
+  'members.contactApp': 'Veli uygulaması',
+  'members.contactSms': 'SMS ile bilgilendir',
+  'members.remove': 'Sınıftan çıkar',
+  'members.removeConfirm':
+      '{name} sınıftan çıkarılsın mı? Onun cihazlarındaki sınıf verisi de silinir.',
+  'members.guardianOf': 'Velisi olduğu: {names}',
+  'members.noStudentsYet': 'Veli eklemek için önce öğrenci ekleyin.',
+  'invite.title': 'Davet kodu',
+  'invite.instructions':
+      '{name} uygulamayı açıp kendi rolünü seçer ve bu kodu girer.',
+  'invite.expires': 'Son geçerlilik: {date}',
+  'invite.once': 'Kod yalnızca şimdi gösterilir; not alın.',
+  'invite.smsNone': 'Bu veli SMS ile bilgilendirilir; uygulama kodu üretilmez.',
+  'invite.done': 'Tamam',
+  'consent.label': 'SMS ve bilgilendirme için veli rızası',
+  'consent.for': '{student} için',
+  'content.assignments': 'Ödevler',
+  'content.notes': 'Ders notları',
+  'content.addAssignment': 'Ödev ekle',
+  'content.addNote': 'Ders notu ekle',
+  'content.title': 'Başlık',
+  'content.titleRequired': 'Başlığı yazın.',
+  'content.body': 'Metin',
+  'content.due': 'Teslim: {date}',
+  'content.youtube': 'YouTube linki (isteğe bağlı)',
+  'content.youtubeInvalid': 'Yalnızca YouTube linki kabul edilir.',
+  'content.open': 'Aç',
+  'content.openFailed': 'Link açılamadı; internet bağlantısını kontrol edin.',
+  'content.deleteConfirm': 'Bu kayıt silinsin mi?',
+  'consent.given': 'Rıza var',
+  'consent.none': 'Rıza yok',
+  'profile.guardians': 'Veliler ve rıza',
 };
 
 const Map<String, String> _coreAr = {
@@ -736,6 +825,51 @@ const Map<String, String> _coreAr = {
   'meeting.note': 'ملاحظة قصيرة (اختياري)',
   'meeting.noteHint': 'لا تكتب معلومات حساسة مثل الصحة أو الوضع العائلي.',
   'meeting.deleteConfirm': 'هل تريد حذف هذا اللقاء؟',
+  'roster.rejected': 'لم يقبل الخادم هذا التغيير. تحقّق من البيانات.',
+  'teacher.students': 'الطلاب وأولياء الأمور',
+  'teacher.content': 'المحتوى',
+  'members.needsHub':
+      'تتطلب إضافة الطلاب أو أولياء الأمور وإزالتهم الاتصالَ بالخادم.',
+  'members.addStudent': 'إضافة طالب',
+  'members.addGuardian': 'إضافة وليّ أمر',
+  'members.name': 'الاسم الكامل',
+  'members.nameRequired': 'اكتب الاسم.',
+  'members.linked': 'الطالب أو الطلاب المرتبطون',
+  'members.linkedRequired': 'اختر طالبًا واحدًا على الأقل.',
+  'members.language': 'لغة وليّ الأمر',
+  'members.contact': 'طريقة التواصل',
+  'members.contactApp': 'تطبيق وليّ الأمر',
+  'members.contactSms': 'الإبلاغ عبر الرسائل القصيرة',
+  'members.remove': 'إزالة من الصف',
+  'members.removeConfirm':
+      'هل تريد إزالة {name} من الصف؟ ستُحذف بيانات الصف من أجهزته أيضًا.',
+  'members.guardianOf': 'وليّ أمر: {names}',
+  'members.noStudentsYet': 'أضف طالبًا أولًا قبل إضافة وليّ أمر.',
+  'invite.title': 'رمز الدعوة',
+  'invite.instructions': 'يفتح {name} التطبيق ويختار دوره ويُدخل هذا الرمز.',
+  'invite.expires': 'صالح حتى: {date}',
+  'invite.once': 'يُعرض الرمز الآن فقط؛ دوّنه.',
+  'invite.smsNone':
+      'يُبلَّغ وليّ الأمر هذا عبر الرسائل القصيرة؛ لا يُنشأ رمز للتطبيق.',
+  'invite.done': 'تم',
+  'consent.label': 'موافقة وليّ الأمر على الرسائل القصيرة والإبلاغ',
+  'consent.for': 'بشأن {student}',
+  'content.assignments': 'الواجبات',
+  'content.notes': 'ملاحظات الدروس',
+  'content.addAssignment': 'إضافة واجب',
+  'content.addNote': 'إضافة ملاحظة درس',
+  'content.title': 'العنوان',
+  'content.titleRequired': 'اكتب العنوان.',
+  'content.body': 'النص',
+  'content.due': 'التسليم: {date}',
+  'content.youtube': 'رابط YouTube (اختياري)',
+  'content.youtubeInvalid': 'يُقبل رابط YouTube فقط.',
+  'content.open': 'فتح',
+  'content.openFailed': 'تعذّر فتح الرابط؛ تحقّق من الاتصال بالإنترنت.',
+  'content.deleteConfirm': 'هل تريد حذف هذا السجل؟',
+  'consent.given': 'توجد موافقة',
+  'consent.none': 'لا توجد موافقة',
+  'profile.guardians': 'أولياء الأمور والموافقة',
 };
 
 const Map<String, String> _coreEn = {
@@ -984,4 +1118,50 @@ const Map<String, String> _coreEn = {
   'meeting.noteHint':
       'Do not write sensitive details such as health or family situation.',
   'meeting.deleteConfirm': 'Delete this meeting?',
+  'roster.rejected': 'The hub did not accept this change. Check the details.',
+  'teacher.students': 'Students and guardians',
+  'teacher.content': 'Content',
+  'members.needsHub':
+      'Adding or removing students and guardians needs a connection to the hub.',
+  'members.addStudent': 'Add student',
+  'members.addGuardian': 'Add guardian',
+  'members.name': 'Full name',
+  'members.nameRequired': 'Enter the name.',
+  'members.linked': 'Linked student(s)',
+  'members.linkedRequired': 'Select at least one student.',
+  'members.language': 'Guardian\'s language',
+  'members.contact': 'Contact preference',
+  'members.contactApp': 'Guardian app',
+  'members.contactSms': 'Inform by SMS',
+  'members.remove': 'Remove from class',
+  'members.removeConfirm':
+      'Remove {name} from the class? Class data on their devices is deleted too.',
+  'members.guardianOf': 'Guardian of: {names}',
+  'members.noStudentsYet': 'Add a student before adding a guardian.',
+  'invite.title': 'Invite code',
+  'invite.instructions':
+      '{name} opens the app, picks their role and enters this code.',
+  'invite.expires': 'Valid until: {date}',
+  'invite.once': 'The code is shown only now; write it down.',
+  'invite.smsNone': 'This guardian is informed by SMS; no app code is created.',
+  'invite.done': 'Done',
+  'consent.label': 'Guardian consent for SMS and notifications',
+  'consent.for': 'For {student}',
+  'content.assignments': 'Assignments',
+  'content.notes': 'Lesson notes',
+  'content.addAssignment': 'Add assignment',
+  'content.addNote': 'Add lesson note',
+  'content.title': 'Title',
+  'content.titleRequired': 'Enter a title.',
+  'content.body': 'Text',
+  'content.due': 'Due: {date}',
+  'content.youtube': 'YouTube link (optional)',
+  'content.youtubeInvalid': 'Only YouTube links are accepted.',
+  'content.open': 'Open',
+  'content.openFailed':
+      'Could not open the link; check the internet connection.',
+  'content.deleteConfirm': 'Delete this item?',
+  'consent.given': 'Consent given',
+  'consent.none': 'No consent',
+  'profile.guardians': 'Guardians and consent',
 };

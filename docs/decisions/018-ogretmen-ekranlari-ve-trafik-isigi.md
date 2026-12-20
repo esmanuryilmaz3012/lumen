@@ -39,7 +39,22 @@ sınavların cihazda adlandırılması da tanımlanmamıştır.
 - **Görüşme notunda hassas bilgi uyarısı:** not alanının altında "Sağlık, aile durumu gibi hassas bilgi
   yazmayın" yazar (§10).
 - **Roster değişiklikleri çevrimiçi, kayıtlar çevrimdışı:** öğrenci/veli ekleme hub imzası gerektirir;
-  yoklama, not, görüşme ve içerik çevrimdışı yazılır, eşitlemede hub'a gider.
+  yoklama, not, görüşme ve içerik çevrimdışı yazılır, eşitlemede hub'a gider. Hub'a bağlı değilken
+  ekleme/çıkarma düğmeleri kapalıdır ve nedeni yazılır. Hub oturumu bitmişse istek hiç gönderilmez.
+  Değişiklikten hemen sonra güncel imzalı roster indirilir.
+- **Davet kodu yalnızca ekleme anında, büyük yazıyla gösterilir.** Hub kodun yalnızca özetini saklar;
+  ekran kapanınca kod bir daha gösterilemez. Planlanan QR çizilmedi: aktivasyon ekranı kodu elle
+  alır, 6 haneli bir kodun QR'ı işi kolaylaştırmaz. Süresi geçen kodu yenileme ve veli dili/iletişim
+  tercihini değiştirme hub alanındadır (ayrı issue).
+- **Veli rızası** (`consent` olayı) öğrenci/veli ekranında anahtarla verilir veya geri alınır,
+  çevrimdışı çalışır; öğrenci profilinde son durum görünür. Kural: veli o öğrenciye bağlı olmalı,
+  değer evet/hayır olmalı.
+- **İçerik kuralları** (hub ve cihaz aynı kodu kullanır): ders notu ve ödevde `classId` roster'ın
+  sınıfı olmalı, başlık boş olamaz, ödevin teslim tarihi gün biçiminde olmalı. Ders notundaki link
+  yalnızca YouTube adresi olabilir (`youtu.be/<id>`, `youtube.com/watch?v=`, `shorts/`, `embed/`,
+  `live/`, `playlist?list=`); başka site, kullanıcı adı/parola veya port içeren adres reddedilir.
+  Link ekranda QR olarak da gösterilir (öğrenci kendi telefonuyla okutur); "Aç" telefonun
+  tarayıcısında ya da YouTube uygulamasında açar.
 
 ## Sonuçlar
 - Risk her ekranda aynı renk, aynı kelime ve aynı biçimle görünür; web ayrı bir çizim yazmaz.

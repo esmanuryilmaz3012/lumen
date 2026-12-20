@@ -164,4 +164,99 @@ void main() {
       expect(exams.single.resultCount, 4);
     },
   );
+
+  group('öğrenci/veli yönetimi (çevrimiçi)', () {
+    test(
+      'öğrenci ekle → davet kodu → öğrenci kendi cihazında etkinleşir',
+      () async {
+        final (a, ta) = await teacherDevice(0);
+        final added = await a.access.addMember(
+          ta,
+          classId,
+          role: MemberRole.student,
+          displayName: 'Ece',
+        );
+        expect(added.inviteCode, matches(RegExp(r'^\d{6}$')));
+        expect(added.inviteExpiresAt, isNotNull);
+        expect(
+          a.store.roster(classId)!.roster.member(added.member.id)?.displayName,
+          'Ece',
+          reason: 'güncel roster hemen indirildi',
+        );
+
+        final phone = await DeviceFixture.create();
+        devices.add(phone);
+        phone.store.savePairing(await pairWithHub(hub.code));
+        final s = await phone.access.activate(added.inviteCode!, '2468');
+        expect(s.account.id, added.member.id);
+        expect(s.account.role, MemberRole.student);
+      },
+    );
+
+    test(
+      'SMS velisine kod üretilmez; bağlı öğrencisiz veli reddedilir',
+      () async {
+        final (a, ta) = await teacherDevice(0);
+        final sms = await a.access.addMember(
+          ta,
+          classId,
+          role: MemberRole.guardian,
+          displayName: 'Ali\'nin annesi',
+          language: 'ar',
+          contactMode: ContactMode.sms,
+          linkedStudentIds: ['s-a'],
+        );
+        expect(sms.inviteCode, isNull);
+        final m = a.store.roster(classId)!.roster.member(sms.member.id)!;
+        expect(m.language, 'ar');
+        expect(m.contactMode, ContactMode.sms);
+
+        await expectLater(
+          a.access.addMember(
+            ta,
+            classId,
+            role: MemberRole.guardian,
+            displayName: 'Bağsız veli',
+          ),
+          throwsA(
+            isA<SignInError>().having(
+              (e) => e.problem,
+              'problem',
+              SignInProblem.rosterChangeRejected,
+            ),
+          ),
+        );
+      },
+    );
+
+    test('çıkarılan öğrenci listeden düşer', () async {
+      final (a, ta) = await teacherDevice(0);
+      await a.access.removeMember(ta, classId, 's-d');
+      expect(a.store.roster(classId)!.roster.member('s-d'), isNull);
+      final app = AppController(store: a.store, access: a.access)
+        ..open(ActiveSession(ta, TokenValid()));
+      expect(
+        [for (final s in app.students(classId)) s.id],
+        ['s-a', 's-b', 's-c'],
+      );
+    });
+
+    test('hub oturumu bitmişse roster değişikliği istenmez', () async {
+      final (a, ta) = await teacherDevice(0);
+      ta
+        ..token = null
+        ..tokenExpiresAt = null;
+      await expectLater(
+        a.access.removeMember(ta, classId, 's-d'),
+        throwsA(
+          isA<SignInError>().having(
+            (e) => e.problem,
+            'problem',
+            SignInProblem.tokenExpired,
+          ),
+        ),
+      );
+      expect(a.store.roster(classId)!.roster.member('s-d'), isNotNull);
+    });
+  });
 }

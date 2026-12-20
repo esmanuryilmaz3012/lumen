@@ -41,6 +41,23 @@ enum SignInProblem {
   /// Hesap bu giriş için değil: yönetici "Öğretmen"den, öğretmen
   /// "Okul yöneticisi"nden girmeye çalıştı.
   wrongRole,
+
+  /// Hub oturumu sona ermiş; hub gerektiren işlem için yeniden giriş gerekir.
+  tokenExpired,
+
+  /// Hub roster değişikliğini reddetti (girdi kurala uymuyor).
+  rosterChangeRejected,
+}
+
+/// Sınıfa eklenen kişi ve (uygulama kullanacaksa) davet kodu.
+class AddedMember {
+  AddedMember(this.member, this.inviteCode, this.inviteExpiresAt);
+
+  final RosterMember member;
+
+  /// SMS ile bilgilendirilen veliye kod üretilmez: `null`.
+  final String? inviteCode;
+  final DateTime? inviteExpiresAt;
 }
 
 class SignInError implements Exception {
@@ -680,6 +697,75 @@ class AccessService {
     String type,
     Map<String, Object?> data,
   ) async => (await recordEvents(teacher, classId, [(type, data)])).single;
+
+  // ------------------------------------------------- roster değişikliği
+
+  /// Sınıfa öğrenci veya veli ekler. Roster hub imzası gerektirdiği için
+  /// yalnızca hub'a bağlıyken çalışır (ADR-018). Başarılıysa güncel imzalı
+  /// roster hemen indirilir.
+  Future<AddedMember> addMember(
+    LocalAccount teacher,
+    String classId, {
+    required MemberRole role,
+    required String displayName,
+    String language = 'tr',
+    ContactMode contactMode = ContactMode.app,
+    List<String> linkedStudentIds = const [],
+  }) => _rosterChange(teacher, classId, (client, token) async {
+    final res = await client.addMember(token, classId, {
+      'role': role.name,
+      'displayName': displayName,
+      'language': language,
+      'contactMode': contactMode.name,
+      if (linkedStudentIds.isNotEmpty) 'linkedStudentIds': linkedStudentIds,
+    });
+    final expires = res['inviteExpiresAt'] as String?;
+    return AddedMember(
+      RosterMember.fromJson(res['member']! as Map<String, Object?>),
+      res['inviteCode'] as String?,
+      expires == null ? null : DateTime.parse(expires),
+    );
+  });
+
+  /// Kişiyi sınıftan çıkarır (çevrimiçi).
+  Future<void> removeMember(
+    LocalAccount teacher,
+    String classId,
+    String personId,
+  ) => _rosterChange(
+    teacher,
+    classId,
+    (client, token) => client.removeMember(token, classId, personId),
+  );
+
+  Future<T> _rosterChange<T>(
+    LocalAccount teacher,
+    String classId,
+    Future<T> Function(HubClient client, String token) change,
+  ) async {
+    if (teacher.role != MemberRole.teacher ||
+        !teacher.classIds.contains(classId)) {
+      throw SignInError(SignInProblem.notInRoster);
+    }
+    if (tokenState(teacher) is TokenExpired) {
+      throw SignInError(SignInProblem.tokenExpired);
+    }
+    final token = teacher.token!;
+    final client = _client();
+    try {
+      final result = await change(client, token);
+      await _acceptRoster(_verifier(), await client.roster(token, classId));
+      return result;
+    } on HubApiError catch (e) {
+      if (e.status == 401) throw SignInError(SignInProblem.tokenExpired, e);
+      if (e.status == 403) throw SignInError(SignInProblem.notInRoster, e);
+      throw SignInError(SignInProblem.rosterChangeRejected, e);
+    } on HubUnreachable catch (e) {
+      throw SignInError(SignInProblem.unreachable, e);
+    } finally {
+      client.close();
+    }
+  }
 
   /// İmzayı doğrular; yalnızca yerel sürümden yeniyse kaydeder. Eski sürüm
   /// (geri alma saldırısı) kabul edilmez; geçerli sürüm döner.
