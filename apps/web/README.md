@@ -43,6 +43,11 @@ Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
 
 Metinler `packages/core/lib/src/i18n/keys_web.dart` dosyasındadır (`web.` önekli, tr/ar/en).
 
+## Yapay zekâ önerileri (A-2b, ADR-034)
+- Öğrenci penceresinde sınav analizi, devamsızlık kontrol listesi ve veli bilgilendirme taslağı
+  (taslak velinin dilinde); sınıf ekranındaki "Yapay zekâ" sekmesinde ders notunun sade açıklaması ve
+  çeviri. Her çıktıda kaynak etiketi ("Kaynak: şablon" / "hub modeli") ve öğretmen notu bulunur.
+- Çıktı saklanmaz, veliye kendiliğinden gitmez; veli metinleri yalnızca kopyalanır. Hub bağlantısı gerekir.
+
 ## Sonraki adımlar
-- YZ çıktılarının kaynak etiketiyle gösterimi: Ş'nin YZ uçları (PR #18) birleşince ayrı PR (A-2b).
 - Her ekranda Arapça sağdan sola denetimi ve kurulum sihirbazı (A-3).

@@ -98,6 +98,27 @@ abstract final class WebKeys {
   static const lumenWorkerFailed = 'web.lumen.workerFailed';
   static const lumenCreate = 'web.lumen.create';
   static const lumenExported = 'web.lumen.exported';
+  static const tabAi = 'web.tab.ai';
+  static const aiTitle = 'web.ai.title';
+  static const aiHint = 'web.ai.hint';
+  static const aiSource = 'web.ai.source';
+  static const aiStatusOn = 'web.ai.statusOn';
+  static const aiStatusOff = 'web.ai.statusOff';
+  static const aiStatusNotReady = 'web.ai.statusNotReady';
+  static const aiCopy = 'web.ai.copy';
+  static const aiCopied = 'web.ai.copied';
+  static const aiNotShared = 'web.ai.notShared';
+  static const aiRejected = 'web.ai.rejected';
+  static const aiSuggestions = 'web.ai.suggestions';
+  static const aiForGuardian = 'web.ai.forGuardian';
+  static const aiPatterns = 'web.ai.patterns';
+  static const aiLanguage = 'web.ai.language';
+  static const aiLessonTitle = 'web.ai.lessonTitle';
+  static const aiText = 'web.ai.text';
+  static const aiRun = 'web.ai.run';
+  static const aiTextRequired = 'web.ai.textRequired';
+  static const aiTextTooLong = 'web.ai.textTooLong';
+  static const aiTargetLanguage = 'web.ai.targetLanguage';
 }
 
 const Map<String, String> webTr = {
@@ -218,6 +239,30 @@ const Map<String, String> webTr = {
   'web.lumen.create': 'Dosyayı oluştur ve indir',
   'web.lumen.exported':
       '.lumen dosyası indirildi. Parolayı dosyayla aynı yoldan göndermeyin.',
+  'web.tab.ai': 'Yapay zekâ',
+  'web.ai.title': 'Yapay zekâ önerileri',
+  'web.ai.hint':
+      'Hub bağlantısı gerekir. Çıktılar saklanmaz; öğrenciye veya veliye kendiliğinden gitmez.',
+  'web.ai.source': 'Kaynak: {source}',
+  'web.ai.statusOn': 'Hub modeli açık ({model}).',
+  'web.ai.statusOff': 'Hub modeli kapalı; öneriler şablondan hazırlanır.',
+  'web.ai.statusNotReady':
+      'Hub modeli şu an hazır değil; öneriler şablondan hazırlanır.',
+  'web.ai.copy': 'Kopyala',
+  'web.ai.copied': 'Panoya kopyalandı.',
+  'web.ai.notShared':
+      'Bu metin veliye otomatik gitmez; isterseniz kopyalayıp kendiniz paylaşın.',
+  'web.ai.rejected': 'Hub isteği kabul etmedi ({code}).',
+  'web.ai.suggestions': 'Öneriler',
+  'web.ai.forGuardian': 'Veli için sade açıklama',
+  'web.ai.patterns': 'Örüntüler',
+  'web.ai.language': 'Dil',
+  'web.ai.lessonTitle': 'Başlık (isteğe bağlı)',
+  'web.ai.text': 'Metin',
+  'web.ai.run': 'Hazırla',
+  'web.ai.textRequired': 'Metin girin.',
+  'web.ai.textTooLong': 'Metin en fazla {max} karakter olabilir.',
+  'web.ai.targetLanguage': 'Hedef dil',
 };
 
 const Map<String, String> webAr = {
@@ -336,6 +381,30 @@ const Map<String, String> webAr = {
   'web.lumen.create': 'إنشاء الملف وتنزيله',
   'web.lumen.exported':
       'تم تنزيل ملف ‎.lumen‎. لا ترسل كلمة المرور بالطريقة نفسها التي ترسل بها الملف.',
+  'web.tab.ai': 'الذكاء الاصطناعي',
+  'web.ai.title': 'اقتراحات الذكاء الاصطناعي',
+  'web.ai.hint':
+      'يلزم الاتصال بالخادم المحلي. لا تُحفظ النتائج ولا تُرسل إلى الطالب أو ولي الأمر تلقائيًا.',
+  'web.ai.source': 'المصدر: {source}',
+  'web.ai.statusOn': 'نموذج الخادم المحلي يعمل ({model}).',
+  'web.ai.statusOff': 'نموذج الخادم المحلي متوقف؛ تُعدّ الاقتراحات من القوالب.',
+  'web.ai.statusNotReady':
+      'نموذج الخادم المحلي غير جاهز الآن؛ تُعدّ الاقتراحات من القوالب.',
+  'web.ai.copy': 'نسخ',
+  'web.ai.copied': 'تم النسخ.',
+  'web.ai.notShared':
+      'لا يُرسل هذا النص إلى ولي الأمر تلقائيًا؛ يمكنك نسخه ومشاركته بنفسك.',
+  'web.ai.rejected': 'لم يقبل الخادم الطلب ({code}).',
+  'web.ai.suggestions': 'اقتراحات',
+  'web.ai.forGuardian': 'شرح مبسّط لولي الأمر',
+  'web.ai.patterns': 'أنماط',
+  'web.ai.language': 'اللغة',
+  'web.ai.lessonTitle': 'العنوان (اختياري)',
+  'web.ai.text': 'النص',
+  'web.ai.run': 'إعداد',
+  'web.ai.textRequired': 'أدخل النص.',
+  'web.ai.textTooLong': 'يجب ألا يتجاوز النص {max} حرف.',
+  'web.ai.targetLanguage': 'اللغة الهدف',
 };
 
 const Map<String, String> webEn = {
@@ -460,4 +529,28 @@ const Map<String, String> webEn = {
   'web.lumen.create': 'Create and download file',
   'web.lumen.exported':
       'The .lumen file was downloaded. Do not send the password the same way as the file.',
+  'web.tab.ai': 'AI',
+  'web.ai.title': 'AI suggestions',
+  'web.ai.hint':
+      'Needs the hub. Outputs are not stored and never go to the student or guardian on their own.',
+  'web.ai.source': 'Source: {source}',
+  'web.ai.statusOn': 'Hub model is on ({model}).',
+  'web.ai.statusOff': 'Hub model is off; suggestions come from templates.',
+  'web.ai.statusNotReady':
+      'Hub model is not ready; suggestions come from templates.',
+  'web.ai.copy': 'Copy',
+  'web.ai.copied': 'Copied to clipboard.',
+  'web.ai.notShared':
+      'This text is not sent to the guardian automatically; copy it and share it yourself if you wish.',
+  'web.ai.rejected': 'The hub did not accept the request ({code}).',
+  'web.ai.suggestions': 'Suggestions',
+  'web.ai.forGuardian': 'Plain explanation for the guardian',
+  'web.ai.patterns': 'Patterns',
+  'web.ai.language': 'Language',
+  'web.ai.lessonTitle': 'Title (optional)',
+  'web.ai.text': 'Text',
+  'web.ai.run': 'Prepare',
+  'web.ai.textRequired': 'Enter the text.',
+  'web.ai.textTooLong': 'The text can be at most {max} characters.',
+  'web.ai.targetLanguage': 'Target language',
 };

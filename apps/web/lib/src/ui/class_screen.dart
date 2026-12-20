@@ -13,6 +13,7 @@ import '../auth/web_access.dart';
 import '../class_overview.dart';
 import '../i18n.dart';
 import '../report/class_report.dart';
+import 'ai_view.dart';
 import 'common.dart';
 import 'exams_tab.dart';
 import 'sms_tab.dart';
@@ -27,10 +28,13 @@ class ClassScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final cd = app.data.classData(classId);
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: LumenScaffold(
         title: isolated(cd?.name ?? classId),
         bottom: TabBar(
+          // Beş sekme dar pencerede kesilmesin diye kaydırılabilir.
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
           tabs: [
             Tab(key: const Key('tab-risk'), text: context.t(WebKeys.tabRisk)),
             Tab(
@@ -39,6 +43,7 @@ class ClassScreen extends StatelessWidget {
             ),
             Tab(key: const Key('tab-exams'), text: context.t(WebKeys.tabExams)),
             Tab(key: const Key('tab-sms'), text: context.t(WebKeys.tabSms)),
+            Tab(key: const Key('tab-ai'), text: context.t(WebKeys.tabAi)),
           ],
         ),
         body: FutureBuilder(
@@ -59,6 +64,7 @@ class ClassScreen extends StatelessWidget {
                 _AttendanceTab(roster: roster.roster, classId: classId),
                 ExamsTab(roster: roster.roster, classId: classId),
                 SmsTab(roster: roster.roster, classId: classId),
+                AiTab(classId: classId),
               ],
             );
           },
@@ -239,7 +245,17 @@ class _RiskTab extends StatelessWidget {
             content: SizedBox(
               width: 520,
               child: SingleChildScrollView(
-                child: StudentRiskView(status: r.status, languageCode: code),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StudentRiskView(status: r.status, languageCode: code),
+                    StudentAiPanel(
+                      roster: roster,
+                      classId: classId,
+                      studentId: r.member.id,
+                    ),
+                  ],
+                ),
               ),
             ),
             actions: [
