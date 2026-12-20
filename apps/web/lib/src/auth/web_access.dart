@@ -378,6 +378,9 @@ class WebAccess {
     final before = {...a.classIds};
     var classes = {...a.classIds};
     final allowed = <String>{};
+    // Hub bu anahtar için cihaz sertifikası verir: `.lumen` göndermek için
+    // gerekir (ADR-016, ADR-032).
+    final deviceKey = (await data.deviceSigner()).publicKeyBase64;
     // Sonsuz döngüye karşı üst sınır: 100 × 1000 olay.
     for (var round = 0; round < 100; round++) {
       var budget = hubSyncPageSize;
@@ -396,8 +399,13 @@ class WebAccess {
       final res = await client.sync(
         a.token!,
         key,
-        HubSyncRequest(deviceId: data.deviceId, classes: pushes),
+        HubSyncRequest(
+          deviceId: data.deviceId,
+          classes: pushes,
+          devicePublicKey: round == 0 ? deviceKey : null,
+        ),
       );
+      if (res.certificate case final cert?) a.certificate = cert;
       var more = false;
       for (final pull in res.classes) {
         final cd = data.classOrNew(pull.classId, pull.classId);

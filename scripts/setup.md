@@ -132,8 +132,11 @@ kesitten gelir; hub olmadan da açılır, "Eşitle" ile yenilenir. Açıklamalar
 ### Derleme
 ```powershell
 cd apps/web
-flutter build web --wasm --no-web-resources-cdn
+dart run tool/build.dart
 ```
+- Komut önce `flutter build web --wasm --no-web-resources-cdn` çalıştırır, sonra `.lumen` şifreleme
+  işçisini (`worker/lumen_kdf_worker.dart`) `build/web/lumen_kdf_worker.js` olarak derler (ADR-032).
+  Yalnızca `flutter build web` çalıştırılırsa `.lumen` aktarımı "şifreleme bileşeni yüklenemedi" der.
 - `--no-web-resources-cdn` zorunludur: CanvasKit ve yazı tipleri internetten değil hub'dan gelir.
 - Çıktı `apps/web/build/web/` klasörüdür ve repoya girmez. Hub bu klasörü kendisi bulur (komut repo
   kökünden çalıştırıldığında). Başka bir yerdeyse `LUMEN_WEB_DIR` ile gösterilir:
@@ -171,10 +174,17 @@ cd apps/web
 flutter test
 ```
 Testler gerçek hub API'siyle süreç içinde (ağsız) konuşur: giriş, roster kuralları, PIN kilidi,
-toplu yoklama, eşitleme ve risk tablosunun core ile aynı sonucu vermesi.
+toplu yoklama, eşitleme, risk tablosunun core ile aynı sonucu vermesi, sınav içe aktarma (CSV, Excel),
+SMS kuyruğu, sınıf raporu ve iki tarayıcı arasında `.lumen` aktarımı.
 
 ### Sahte veri
-`scripts/seed-data/` — bkz. oradaki README.
+Deneme için uydurma verili bir hub (2 sınıf, 50 öğrenci, her risk rengi):
+```powershell
+dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
+```
+Betik parolaları ve PIN'leri sorar, hiçbir yere yazmaz. Ayrıntılar: `scripts/seed-data/README.md`.
+`hub-data/` klasörleri `.gitignore`'dadır; repoya girmez.
 
 ## Hub, SMS, YZ (Ş)
 

@@ -3,7 +3,7 @@
 Hub'ın HTTPS adresinden sunulan, internet olmadan çalışan öğretmen uygulaması (ADR-030).
 Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
 
-## Şu an olanlar (A-1)
+## Şu an olanlar (A-1, A-2)
 - **Giriş:** ilk giriş hub'a (kullanıcı adı + şifre + PIN); sonra hub kapalıyken yalnızca PIN.
   Her girişte imzalı roster doğrulanır; roster'da olmayan öğretmen giremez. 5 hatalı PIN → 5 dakika kilit.
 - **Sınıflarım:** sınıf başına öğrenci sayısı, kırmızı/sarı/yeşil sayıları, hub'a gitmemiş kayıtlar.
@@ -16,6 +16,13 @@ Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
 - **Dil:** tek genel düğme (tr, ar, en); Arapça'da sağdan sola.
 - **Çevrimdışı:** `web/lumen_sw.js` + hub'ın ürettiği `/lumen-precache.json`.
 - **Yerel veri:** IndexedDB, dışa aktarılamaz WebCrypto AES-256-GCM anahtarıyla şifreli.
+- **Sınavlar (A-2):** CSV ve Excel (`.xlsx`) dosyasından toplu not; önizlemede ad eşleştirme ve
+  sorunlu satırlar, öğrenci adlarıyla şablon CSV (ADR-033).
+- **Sınıf raporu (A-2):** A4, yazdırma penceresi; öğretmen "PDF olarak kaydet"i seçer. Arapça sağdan sola.
+- **SMS kuyruğu (A-2):** Ş-1'in hub uçlarıyla taslak, tek tek onay, iptal, yeniden deneme; rızasız
+  veli atlanır, onaysız mesaj gitmez (ADR-040, ADR-033).
+- **`.lumen` (A-2):** hub olmadan dosyayla aktarım; web telefonlarla aynı kurallarla bir öğretmen
+  cihazıdır (cihaz sertifikası, imza). Argon2id Web Worker'da çalışır (ADR-032).
 
 ## Klasörler
 | Yol | İçerik |
@@ -25,11 +32,17 @@ Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
 | `lib/src/storage/` | Anahtar-değer deposu, şifreleme, yerel veri modeli |
 | `lib/src/platform/` | Tarayıcıya özgü kod (IndexedDB, WebCrypto, fetch, service worker); testlerde saplama |
 | `lib/src/ui/` | Ekranlar |
+| `lib/src/exams/` | CSV ve `.xlsx` okuma, ad eşleştirme, sınav olayları |
+| `lib/src/report/` | Yazdırılabilir sınıf raporu (HTML) |
+| `lib/src/sms/` | SMS kuyruğu istemcisi |
+| `lib/src/transfer/` | `.lumen` aktarımı |
+| `worker/` | `.lumen` şifreleme işçisi (Web Worker, `tool/build.dart` derler) |
+| `tool/build.dart` | Tek komutla derleme: Flutter + işçi |
 | `web/` | `index.html`, `manifest.json`, `flutter_bootstrap.js` şablonu, `lumen_sw.js` |
 | `assets/fonts/` | Noto Sans ve Noto Sans Arabic (OFL, lisans metinleri yanında) |
 
 Metinler `packages/core/lib/src/i18n/keys_web.dart` dosyasındadır (`web.` önekli, tr/ar/en).
 
 ## Sonraki adımlar
-CSV/Excel sınav içe aktarma, PDF sınıf raporu, SMS kuyruğu görüntüleme, `.lumen` içe/dışa aktarma ve
-kurulum sihirbazı A'nın sonraki görevlerindedir.
+- YZ çıktılarının kaynak etiketiyle gösterimi: Ş'nin YZ uçları (PR #18) birleşince ayrı PR (A-2b).
+- Her ekranda Arapça sağdan sola denetimi ve kurulum sihirbazı (A-3).

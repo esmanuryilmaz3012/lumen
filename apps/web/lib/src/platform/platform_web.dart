@@ -246,3 +246,135 @@ String? loadLanguagePreference() => web.window.localStorage.getItem(_langKey);
 
 void saveLanguagePreference(String code) =>
     web.window.localStorage.setItem(_langKey, code);
+
+// ------------------------------------------------------------ dosya işleri
+
+/// Ağır `.lumen` şifrelemesini yapan işçi (`worker/lumen_kdf_worker.dart`,
+/// `tool/build.dart` derler). Argon2id (64 MiB) ana iş parçacığını dondurmaz.
+const _workerUrl = 'lumen_kdf_worker.js';
+
+FileIo browserFiles() => _BrowserFiles();
+
+class _BrowserFiles implements FileIo {
+  @override
+  Future<PickedFile?> pick(String accept) {
+    final c = Completer<PickedFile?>();
+    final input = web.HTMLInputElement()
+      ..type = 'file'
+      ..accept = accept;
+    input.onchange = ((web.Event _) {
+      final f = input.files?.item(0);
+      if (f == null) {
+        if (!c.isCompleted) c.complete(null);
+        return;
+      }
+      unawaited(
+        f.arrayBuffer().toDart.then(
+          (buf) {
+            if (!c.isCompleted) {
+              c.complete(PickedFile(f.name, buf.toDart.asUint8List()));
+            }
+          },
+          onError: (Object e) {
+            if (!c.isCompleted) c.completeError(e);
+          },
+        ),
+      );
+    }).toJS;
+    // Vazgeçilirse `cancel` gelir (Chrome 113+, Firefox 91+).
+    input.addEventListener(
+      'cancel',
+      ((web.Event _) {
+        if (!c.isCompleted) c.complete(null);
+      }).toJS,
+    );
+    input.click();
+    return c.future;
+  }
+
+  @override
+  void save(String name, List<int> bytes, String mimeType) {
+    final blob = web.Blob(
+      [Uint8List.fromList(bytes).toJS].toJS,
+      web.BlobPropertyBag(type: mimeType),
+    );
+    final url = web.URL.createObjectURL(blob);
+    final a = web.HTMLAnchorElement()
+      ..href = url
+      ..download = name;
+    web.document.body!.append(a);
+    a.click();
+    a.remove();
+    // İndirme başladıktan sonra bellek bırakılır.
+    Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
+  }
+
+  @override
+  Future<void> printHtml(String html) async {
+    // Görünmez çerçeve: açılır pencere engelleyicisine takılmaz. `srcdoc`
+    // aynı kökendir ve hub'ın CSP'sine (frame-src 'self') uyar; blob adresi
+    // engellenir. Ağ gerekmez.
+    final frame = web.HTMLIFrameElement()
+      ..style.position = 'fixed'
+      ..style.width = '0'
+      ..style.height = '0'
+      ..style.border = '0';
+    final loaded = Completer<void>();
+    frame.onload = ((web.Event _) {
+      if (!loaded.isCompleted) loaded.complete();
+    }).toJS;
+    frame.srcdoc = html.toJS;
+    web.document.body!.append(frame);
+    await loaded.future;
+    // Yazı tipleri yüklensin; yoksa Arapça yedek yazı tipiyle basılır.
+    final doc = frame.contentDocument;
+    if (doc != null) await doc.fonts.ready.toDart;
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    // Yazdırma penceresi kapandıktan sonra çerçeve kalkar.
+    Timer(const Duration(minutes: 1), () => frame.remove());
+  }
+
+  @override
+  Future<List<int>> encodeLumen(List<int> transfer, String password) =>
+      _runWorker('encode', transfer, password);
+
+  @override
+  Future<List<int>> decodeLumen(List<int> file, String password) =>
+      _runWorker('decode', file, password);
+
+  Future<List<int>> _runWorker(String op, List<int> data, String password) {
+    final c = Completer<List<int>>();
+    final web.Worker worker;
+    try {
+      worker = web.Worker(_workerUrl.toJS);
+    } on Object {
+      return Future.error(LumenCodecError('worker'));
+    }
+    void finish(void Function() f) {
+      worker.terminate();
+      if (!c.isCompleted) f();
+    }
+
+    worker.onmessage = ((web.MessageEvent e) {
+      final r = e.data! as JSObject;
+      final ok = (r['ok']! as JSBoolean).toDart;
+      if (ok) {
+        final bytes = (r['data']! as JSUint8Array).toDart;
+        finish(() => c.complete(Uint8List.fromList(bytes)));
+      } else {
+        final reason = (r['error']! as JSString).toDart;
+        finish(() => c.completeError(LumenCodecError(reason)));
+      }
+    }).toJS;
+    worker.onerror = ((web.Event _) {
+      finish(() => c.completeError(LumenCodecError('worker')));
+    }).toJS;
+    final msg = JSObject()
+      ..['op'] = op.toJS
+      ..['password'] = password.toJS
+      ..['data'] = Uint8List.fromList(data).toJS;
+    worker.postMessage(msg);
+    return c.future;
+  }
+}

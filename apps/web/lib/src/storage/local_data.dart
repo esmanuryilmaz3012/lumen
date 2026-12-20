@@ -5,6 +5,7 @@
 /// `meta` (son eşitleme), `account:<id>`, `class:<id>`.
 library;
 
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:lumen_core/lumen_core.dart';
@@ -63,6 +64,7 @@ class WebAccount {
     this.tokenExpiresAt,
     this.failedAttempts = 0,
     this.lockedUntil,
+    this.certificate,
   });
 
   factory WebAccount.fromJson(Map<String, Object?> j) => WebAccount(
@@ -75,6 +77,11 @@ class WebAccount {
     tokenExpiresAt: _date(j['tokenExpiresAt']),
     failedAttempts: (j['failedAttempts'] as int?) ?? 0,
     lockedUntil: _date(j['lockedUntil']),
+    certificate: j['certificate'] == null
+        ? null
+        : SignedDeviceCertificate.fromJson(
+            j['certificate']! as Map<String, Object?>,
+          ),
   );
 
   final String id;
@@ -87,6 +94,10 @@ class WebAccount {
   int failedAttempts;
   DateTime? lockedUntil;
 
+  /// Hub'ın bu tarayıcıya verdiği cihaz sertifikası: `.lumen` göndermek için
+  /// gerekir (ADR-016, ADR-032). Eşitlemede yenilenir.
+  SignedDeviceCertificate? certificate;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'username': username,
@@ -97,6 +108,7 @@ class WebAccount {
     'tokenExpiresAt': tokenExpiresAt?.toUtc().toIso8601String(),
     'failedAttempts': failedAttempts,
     'lockedUntil': lockedUntil?.toUtc().toIso8601String(),
+    'certificate': certificate?.toJson(),
   };
 }
 
@@ -156,6 +168,7 @@ class LocalData {
   final EncryptedStore _store;
 
   String? _deviceId;
+  List<int>? _signerSeed;
 
   /// Bu tarayıcının cihaz kimliği.
   String get deviceId => _deviceId!;
@@ -179,6 +192,7 @@ class LocalData {
       }
       d
         .._deviceId = null
+        .._signerSeed = null
         ..hub = null
         ..lastSyncAt = null
         ..lastSyncPath = null
@@ -196,6 +210,8 @@ class LocalData {
       if (v is! Map<String, Object?>) continue;
       if (key == 'device') {
         _deviceId = v['deviceId']! as String;
+        final seed = v['signerSeed'] as String?;
+        _signerSeed = seed == null ? null : base64.decode(seed);
       } else if (key == 'hub') {
         hub = HubIdentity.fromJson(v);
       } else if (key == 'meta') {
@@ -221,7 +237,23 @@ class LocalData {
         rnd.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ].join();
     _deviceId = 'web-$hex';
-    await _store.write('device', {'deviceId': _deviceId});
+    await _saveDevice();
+  }
+
+  Future<void> _saveDevice() => _store.write('device', {
+    'deviceId': _deviceId,
+    if (_signerSeed != null) 'signerSeed': base64.encode(_signerSeed!),
+  });
+
+  /// Tarayıcının Ed25519 imza anahtarı (`.lumen` paketini imzalar). Tohum
+  /// şifreli depoda durur; yoksa üretilir.
+  Future<DeviceSigner> deviceSigner() async {
+    final seed = _signerSeed;
+    if (seed != null) return DeviceSigner.fromSeed(seed);
+    final signer = await DeviceSigner.generate();
+    _signerSeed = signer.seed;
+    await _saveDevice();
+    return signer;
   }
 
   // ----------------------------------------------------------------- hub

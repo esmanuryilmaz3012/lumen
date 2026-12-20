@@ -12,7 +12,10 @@ import '../attendance_sheet.dart';
 import '../auth/web_access.dart';
 import '../class_overview.dart';
 import '../i18n.dart';
+import '../report/class_report.dart';
 import 'common.dart';
+import 'exams_tab.dart';
+import 'sms_tab.dart';
 
 class ClassScreen extends StatelessWidget {
   const ClassScreen({super.key, required this.classId});
@@ -24,7 +27,7 @@ class ClassScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final cd = app.data.classData(classId);
     return DefaultTabController(
-      length: 2,
+      length: 4,
       child: LumenScaffold(
         title: isolated(cd?.name ?? classId),
         bottom: TabBar(
@@ -34,6 +37,8 @@ class ClassScreen extends StatelessWidget {
               key: const Key('tab-attendance'),
               text: context.t(WebKeys.tabAttendance),
             ),
+            Tab(key: const Key('tab-exams'), text: context.t(WebKeys.tabExams)),
+            Tab(key: const Key('tab-sms'), text: context.t(WebKeys.tabSms)),
           ],
         ),
         body: FutureBuilder(
@@ -52,6 +57,8 @@ class ClassScreen extends StatelessWidget {
               children: [
                 _RiskTab(roster: roster.roster, classId: classId),
                 _AttendanceTab(roster: roster.roster, classId: classId),
+                ExamsTab(roster: roster.roster, classId: classId),
+                SmsTab(roster: roster.roster, classId: classId),
               ],
             );
           },
@@ -86,6 +93,13 @@ class _RiskTab extends StatelessWidget {
           }),
         ),
         Text(context.t(WebKeys.pendingCount, {'count': cd.pending.length})),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('report'),
+          onPressed: () => _printReport(context, rows),
+          icon: const Icon(Icons.print),
+          label: Text(context.t(WebKeys.reportButton)),
+        ),
         const SizedBox(height: 12),
         WideTable(
           child: DataTable(
@@ -167,6 +181,50 @@ class _RiskTab extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
+    );
+  }
+
+  /// Sınıf raporu: yazdırma penceresi açılır, öğretmen "PDF olarak kaydet"i
+  /// seçebilir. Önce kişisel veri uyarısı gösterilir.
+  Future<void> _printReport(BuildContext context, List<StudentRow> rows) async {
+    final app = AppScope.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.t(WebKeys.reportButton)),
+        content: SizedBox(
+          width: 440,
+          child: Text(context.t(WebKeys.reportWarning)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('report-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.t(WebKeys.reportPrint)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final now = app.access.today();
+    await app.files.printHtml(
+      classReportHtml(
+        ClassReport(
+          schoolName: app.data.hub?.schoolName ?? '',
+          className: app.data.classData(classId)?.name ?? classId,
+          teacherName: app.session!.account.displayName,
+          term: termFor(now),
+          today: now,
+          rows: rows,
+          languageCode: app.languageCode,
+          // Flutter yazı tiplerini `assets/<varlık yolu>` altına koyar.
+          fontBaseUrl: Uri.base.resolve('assets/assets/fonts/').toString(),
+        ),
+      ),
     );
   }
 

@@ -22,6 +22,9 @@ dependencies:
   material_ui: ^1.14.0
   # IndexedDB, WebCrypto ve fetch için (dart:js_interop).
   web: ^1.1.0
+  # .xlsx bir zip + XML'dir; kendi küçük okuyucumuz bunlarla çalışır (ADR-033).
+  archive: ^4.7.1
+  xml: ^7.0.1
 
 dev_dependencies:
   flutter_test:

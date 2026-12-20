@@ -44,6 +44,60 @@ abstract final class WebKeys {
   static const storageWiped = 'web.storageWiped';
   static const rosterInvalid = 'web.rosterInvalid';
   static const termInfo = 'web.termInfo';
+  static const tabExams = 'web.tab.exams';
+  static const tabSms = 'web.tab.sms';
+  static const refresh = 'web.refresh';
+  static const smsPickTitle = 'web.sms.pickTitle';
+  static const smsPickConfirm = 'web.sms.pickConfirm';
+  static const smsDraftsCreated = 'web.sms.draftsCreated';
+  static const smsSkippedTitle = 'web.sms.skippedTitle';
+  static const smsApproveTitle = 'web.sms.approveTitle';
+  static const smsTo = 'web.sms.to';
+  static const smsSegments = 'web.sms.segments';
+  static const smsRejected = 'web.sms.rejected';
+  static const examImport = 'web.exam.import';
+  static const examImportHint = 'web.exam.importHint';
+  static const examTemplate = 'web.exam.template';
+  static const examFileUnreadable = 'web.exam.fileUnreadable';
+  static const examFileEmpty = 'web.exam.fileEmpty';
+  static const examImported = 'web.exam.imported';
+  static const examDate = 'web.exam.date';
+  static const examResults = 'web.exam.results';
+  static const examNameColumn = 'web.exam.nameColumn';
+  static const examScoreColumn = 'web.exam.scoreColumn';
+  static const examColumnN = 'web.exam.columnN';
+  static const examLine = 'web.exam.line';
+  static const examFileName = 'web.exam.fileName';
+  static const examRowStatus = 'web.exam.rowStatus';
+  static const examChooseStudent = 'web.exam.chooseStudent';
+  static const examRowOk = 'web.exam.rowOk';
+  static const examRowUnmatched = 'web.exam.rowUnmatched';
+  static const examRowAmbiguous = 'web.exam.rowAmbiguous';
+  static const examRowEmpty = 'web.exam.rowEmpty';
+  static const examRowDuplicate = 'web.exam.rowDuplicate';
+  static const examRowExcluded = 'web.exam.rowExcluded';
+  static const examExclude = 'web.exam.exclude';
+  static const examInclude = 'web.exam.include';
+  static const examReady = 'web.exam.ready';
+  static const examFixRows = 'web.exam.fixRows';
+  static const examNothing = 'web.exam.nothing';
+  static const examSave = 'web.exam.save';
+  static const reportButton = 'web.report.button';
+  static const reportWarning = 'web.report.warning';
+  static const reportPrint = 'web.report.print';
+  static const reportTitle = 'web.report.title';
+  static const reportTeacher = 'web.report.teacher';
+  static const reportTerm = 'web.report.term';
+  static const reportDate = 'web.report.date';
+  static const reportCounts = 'web.report.counts';
+  static const reportPrivacy = 'web.report.privacy';
+  static const lumenButton = 'web.lumen.button';
+  static const lumenHint = 'web.lumen.hint';
+  static const lumenNeedsHubSync = 'web.lumen.needsHubSync';
+  static const lumenNoCommonClass = 'web.lumen.noCommonClass';
+  static const lumenWorkerFailed = 'web.lumen.workerFailed';
+  static const lumenCreate = 'web.lumen.create';
+  static const lumenExported = 'web.lumen.exported';
 }
 
 const Map<String, String> webTr = {
@@ -98,6 +152,72 @@ const Map<String, String> webTr = {
       'Sınıf listesinin imzası doğrulanamadı. Bu veriye güvenilmez; okul '
           'yöneticinize haber verin.',
   'web.termInfo': 'Dönem: {start} – {end}',
+  'web.tab.exams': 'Sınavlar',
+  'web.tab.sms': 'SMS',
+  'web.refresh': 'Yenile',
+  'web.sms.pickTitle': 'SMS hazırlanacak öğrenciler',
+  'web.sms.pickConfirm': 'Taslak hazırla',
+  'web.sms.draftsCreated':
+      '{count} taslak hazırlandı; her biri onayınızı bekliyor.',
+  'web.sms.skippedTitle': 'Hazırlanamayanlar',
+  'web.sms.approveTitle': 'Bu mesaj gönderilsin mi?',
+  'web.sms.to': 'Öğrenci: {student} · Veli numarası: {phone}',
+  'web.sms.segments': 'Bu mesaj {count} SMS olarak gider.',
+  'web.sms.rejected': 'Hub işlemi kabul etmedi ({code}). Kuyruğu yenileyin.',
+  'web.exam.import': 'Dosyadan not al (CSV, Excel)',
+  'web.exam.importHint':
+      'Bir sınavın notlarını tablo dosyasından alın: bir sütunda öğrenci adı, bir sütunda not. Kaydetmeden önce her satırı görürsünüz.',
+  'web.exam.template': 'Şablonu indir',
+  'web.exam.fileUnreadable':
+      'Dosya okunamadı. CSV ya da Excel (.xlsx) dosyası seçin.',
+  'web.exam.fileEmpty': 'Dosyada satır yok.',
+  'web.exam.imported': '{count} not kaydedildi; hub\'a bağlanınca iletilecek.',
+  'web.exam.date': 'Tarih',
+  'web.exam.results': 'Notlar',
+  'web.exam.nameColumn': 'Ad sütunu:',
+  'web.exam.scoreColumn': 'Not',
+  'web.exam.columnN': '{n}. sütun',
+  'web.exam.line': 'Satır',
+  'web.exam.fileName': 'Dosyadaki ad',
+  'web.exam.rowStatus': 'Durum',
+  'web.exam.chooseStudent': 'Öğrenci seçin',
+  'web.exam.rowOk': 'Hazır',
+  'web.exam.rowUnmatched':
+      'Bu adda öğrenci yok; listeden seçin ya da satırı çıkarın.',
+  'web.exam.rowAmbiguous':
+      'Bu ada birden çok öğrenci uyuyor; hangisi olduğunu seçin.',
+  'web.exam.rowEmpty': 'Not boş: sınava girmedi sayılır, kayıt yazılmaz.',
+  'web.exam.rowDuplicate': 'Bu öğrenci başka bir satırda da var.',
+  'web.exam.rowExcluded': 'Çıkarıldı',
+  'web.exam.exclude': 'Satırı çıkar',
+  'web.exam.include': 'Satırı geri al',
+  'web.exam.ready': '{count} not kaydedilmeye hazır.',
+  'web.exam.fixRows': 'Kırmızı satırları düzeltin ya da çıkarın.',
+  'web.exam.nothing': 'Kaydedilecek not yok.',
+  'web.exam.save': 'Notları kaydet',
+  'web.report.button': 'Sınıf raporu (yazdır / PDF)',
+  'web.report.warning':
+      'Rapor öğrencilerin kişisel verilerini içerir. Yazdırma penceresinde "PDF olarak kaydet"i seçebilirsiniz; dosyayı ve kâğıdı güvenli saklayın, paylaşmayın.',
+  'web.report.print': 'Yazdır',
+  'web.report.title': 'Sınıf raporu',
+  'web.report.teacher': 'Öğretmen',
+  'web.report.term': 'Dönem',
+  'web.report.date': 'Rapor tarihi',
+  'web.report.counts':
+      '{students} öğrenci: {red} kırmızı, {yellow} sarı, {green} yeşil',
+  'web.report.privacy':
+      'Kişisel veri içerir. Güvenli saklayın; işiniz bitince imha edin.',
+  'web.lumen.button': 'Dosyayla aktar',
+  'web.lumen.hint':
+      'Hub yokken kayıtlarınızı başka bir öğretmen cihazıyla parolalı .lumen dosyasıyla paylaşın. Alınan kayıtlar hub\'a ilk bağlantıda iletilir.',
+  'web.lumen.needsHubSync':
+      'Göndermek için önce bu tarayıcıyı bir kez hub ile eşitleyin.',
+  'web.lumen.noCommonClass': 'Bu dosyada sizin sınıflarınızdan biri yok.',
+  'web.lumen.workerFailed':
+      'Şifreleme bileşeni yüklenemedi. Sayfayı yenileyin; sorun sürerse yöneticinize haber verin.',
+  'web.lumen.create': 'Dosyayı oluştur ve indir',
+  'web.lumen.exported':
+      '.lumen dosyası indirildi. Parolayı dosyayla aynı yoldan göndermeyin.',
 };
 
 const Map<String, String> webAr = {
@@ -151,6 +271,71 @@ const Map<String, String> webAr = {
       'تعذر التحقق من توقيع قائمة الصف. لا يمكن الوثوق بهذه البيانات؛ أبلغ '
           'إدارة المدرسة.',
   'web.termInfo': 'الفصل الدراسي: {start} – {end}',
+  'web.tab.exams': 'الاختبارات',
+  'web.tab.sms': 'الرسائل القصيرة',
+  'web.refresh': 'تحديث',
+  'web.sms.pickTitle': 'الطلاب الذين ستُعدّ لهم رسائل',
+  'web.sms.pickConfirm': 'إعداد المسودات',
+  'web.sms.draftsCreated': 'تم إعداد {count} مسودة؛ كل منها ينتظر موافقتك.',
+  'web.sms.skippedTitle': 'لم يتم الإعداد',
+  'web.sms.approveTitle': 'هل تُرسل هذه الرسالة؟',
+  'web.sms.to': 'الطالب: {student} · رقم ولي الأمر: {phone}',
+  'web.sms.segments': 'ستُرسل هذه الرسالة على شكل {count} رسائل قصيرة.',
+  'web.sms.rejected': 'لم يقبل الخادم العملية ({code}). حدّث القائمة.',
+  'web.exam.import': 'استيراد الدرجات من ملف (CSV، Excel)',
+  'web.exam.importHint':
+      'استورد درجات اختبار من ملف جدول: عمود لاسم الطالب وعمود للدرجة. سترى كل صف قبل الحفظ.',
+  'web.exam.template': 'تنزيل القالب',
+  'web.exam.fileUnreadable':
+      'تعذّرت قراءة الملف. اختر ملف CSV أو Excel ‏(.xlsx).',
+  'web.exam.fileEmpty': 'لا توجد صفوف في الملف.',
+  'web.exam.imported': 'تم حفظ {count} درجة؛ ستُرسل عند الاتصال بالخادم.',
+  'web.exam.date': 'التاريخ',
+  'web.exam.results': 'الدرجات',
+  'web.exam.nameColumn': 'عمود الاسم:',
+  'web.exam.scoreColumn': 'الدرجة',
+  'web.exam.columnN': 'العمود {n}',
+  'web.exam.line': 'الصف',
+  'web.exam.fileName': 'الاسم في الملف',
+  'web.exam.rowStatus': 'الحالة',
+  'web.exam.chooseStudent': 'اختر الطالب',
+  'web.exam.rowOk': 'جاهز',
+  'web.exam.rowUnmatched':
+      'لا يوجد طالب بهذا الاسم؛ اختر من القائمة أو أزل الصف.',
+  'web.exam.rowAmbiguous': 'يطابق هذا الاسم أكثر من طالب؛ اختر الطالب الصحيح.',
+  'web.exam.rowEmpty':
+      'الدرجة فارغة: يُعدّ غائبًا عن الاختبار ولا يُسجَّل شيء.',
+  'web.exam.rowDuplicate': 'هذا الطالب موجود في صف آخر أيضًا.',
+  'web.exam.rowExcluded': 'مستبعد',
+  'web.exam.exclude': 'إزالة الصف',
+  'web.exam.include': 'إعادة الصف',
+  'web.exam.ready': '{count} درجة جاهزة للحفظ.',
+  'web.exam.fixRows': 'صحّح الصفوف الحمراء أو أزلها.',
+  'web.exam.nothing': 'لا توجد درجات للحفظ.',
+  'web.exam.save': 'حفظ الدرجات',
+  'web.report.button': 'تقرير الصف (طباعة / PDF)',
+  'web.report.warning':
+      'يحتوي التقرير على بيانات شخصية للطلاب. يمكنك اختيار "حفظ بتنسيق PDF" في نافذة الطباعة؛ احفظ الملف والورق بأمان ولا تشاركهما.',
+  'web.report.print': 'طباعة',
+  'web.report.title': 'تقرير الصف',
+  'web.report.teacher': 'المعلم',
+  'web.report.term': 'الفصل الدراسي',
+  'web.report.date': 'تاريخ التقرير',
+  'web.report.counts':
+      '{students} طالبًا: {red} أحمر، {yellow} أصفر، {green} أخضر',
+  'web.report.privacy':
+      'يحتوي على بيانات شخصية. احفظه بأمان وأتلفه عند الانتهاء.',
+  'web.lumen.button': 'النقل عبر ملف',
+  'web.lumen.hint':
+      'عند عدم توفر الخادم، شارك سجلاتك مع جهاز معلم آخر عبر ملف ‎.lumen‎ محمي بكلمة مرور. تُرسل السجلات المستلمة إلى الخادم عند أول اتصال.',
+  'web.lumen.needsHubSync':
+      'لكي ترسل، زامن هذا المتصفح مع الخادم مرة واحدة أولًا.',
+  'web.lumen.noCommonClass': 'لا يحتوي هذا الملف على أي من صفوفك.',
+  'web.lumen.workerFailed':
+      'تعذّر تحميل مكوّن التشفير. حدّث الصفحة؛ وإن استمرت المشكلة أبلغ المسؤول.',
+  'web.lumen.create': 'إنشاء الملف وتنزيله',
+  'web.lumen.exported':
+      'تم تنزيل ملف ‎.lumen‎. لا ترسل كلمة المرور بالطريقة نفسها التي ترسل بها الملف.',
 };
 
 const Map<String, String> webEn = {
@@ -206,4 +391,73 @@ const Map<String, String> webEn = {
       'The class list signature could not be verified. This data cannot be '
           'trusted; tell your school administrator.',
   'web.termInfo': 'Term: {start} – {end}',
+  'web.tab.exams': 'Exams',
+  'web.tab.sms': 'SMS',
+  'web.refresh': 'Refresh',
+  'web.sms.pickTitle': 'Students to prepare SMS for',
+  'web.sms.pickConfirm': 'Prepare drafts',
+  'web.sms.draftsCreated':
+      '{count} drafts prepared; each one waits for your approval.',
+  'web.sms.skippedTitle': 'Not prepared',
+  'web.sms.approveTitle': 'Send this message?',
+  'web.sms.to': 'Student: {student} · Guardian number: {phone}',
+  'web.sms.segments': 'This message is sent as {count} SMS.',
+  'web.sms.rejected':
+      'The hub did not accept this ({code}). Refresh the queue.',
+  'web.exam.import': 'Import scores from file (CSV, Excel)',
+  'web.exam.importHint':
+      'Import one exam\'s scores from a spreadsheet: one column with the student name, one with the score. You see every row before saving.',
+  'web.exam.template': 'Download template',
+  'web.exam.fileUnreadable':
+      'The file could not be read. Choose a CSV or Excel (.xlsx) file.',
+  'web.exam.fileEmpty': 'The file has no rows.',
+  'web.exam.imported':
+      '{count} scores saved; they are sent when the hub is reachable.',
+  'web.exam.date': 'Date',
+  'web.exam.results': 'Scores',
+  'web.exam.nameColumn': 'Name column:',
+  'web.exam.scoreColumn': 'Score',
+  'web.exam.columnN': 'Column {n}',
+  'web.exam.line': 'Row',
+  'web.exam.fileName': 'Name in file',
+  'web.exam.rowStatus': 'Status',
+  'web.exam.chooseStudent': 'Choose student',
+  'web.exam.rowOk': 'Ready',
+  'web.exam.rowUnmatched':
+      'No student with this name; choose one or remove the row.',
+  'web.exam.rowAmbiguous':
+      'More than one student has this name; choose the right one.',
+  'web.exam.rowEmpty':
+      'Score is empty: counted as not taken, nothing is saved.',
+  'web.exam.rowDuplicate': 'This student is also in another row.',
+  'web.exam.rowExcluded': 'Removed',
+  'web.exam.exclude': 'Remove row',
+  'web.exam.include': 'Restore row',
+  'web.exam.ready': '{count} scores ready to save.',
+  'web.exam.fixRows': 'Fix or remove the rows in red.',
+  'web.exam.nothing': 'There are no scores to save.',
+  'web.exam.save': 'Save scores',
+  'web.report.button': 'Class report (print / PDF)',
+  'web.report.warning':
+      'The report contains students\' personal data. In the print window you can choose "Save as PDF"; keep the file and paper safe and do not share them.',
+  'web.report.print': 'Print',
+  'web.report.title': 'Class report',
+  'web.report.teacher': 'Teacher',
+  'web.report.term': 'Term',
+  'web.report.date': 'Report date',
+  'web.report.counts':
+      '{students} students: {red} red, {yellow} yellow, {green} green',
+  'web.report.privacy':
+      'Contains personal data. Keep it safe and destroy it when done.',
+  'web.lumen.button': 'Transfer by file',
+  'web.lumen.hint':
+      'When the hub is unavailable, share your records with another teacher device using a password-protected .lumen file. Received records are sent to the hub at the next connection.',
+  'web.lumen.needsHubSync':
+      'To send, first sync this browser with the hub once.',
+  'web.lumen.noCommonClass': 'This file contains none of your classes.',
+  'web.lumen.workerFailed':
+      'The encryption component could not be loaded. Reload the page; if it persists, tell your administrator.',
+  'web.lumen.create': 'Create and download file',
+  'web.lumen.exported':
+      'The .lumen file was downloaded. Do not send the password the same way as the file.',
 };

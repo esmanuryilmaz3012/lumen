@@ -2,6 +2,7 @@
 /// Testler Dart VM'de koştuğu için yerlerine saplama (stub) gelir.
 library;
 
+export 'files.dart';
 export 'platform_stub.dart' if (dart.library.js_interop) 'platform_web.dart';
 
 /// Çevrimdışı modun durumu (ADR-009, ADR-030).
