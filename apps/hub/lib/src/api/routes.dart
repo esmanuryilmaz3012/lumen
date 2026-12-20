@@ -509,7 +509,8 @@ Handler createApiHandler(HubRuntime hub) {
       return jsonResponse(200, view);
     })
     ..post('/classes/<id>/events', (Request r, String id) async {
-      service.requireTeacherOf(_account(r), id);
+      final account = _account(r);
+      service.requireTeacherOf(account, id);
       final raw = (await _body(r))['events'];
       if (raw is! List<Object?>) {
         throw HubError.badRequest('"events" listesi gerekli');
@@ -521,7 +522,7 @@ Handler createApiHandler(HubRuntime hub) {
       final events = [
         for (final e in raw) Event.fromJson(e! as Map<String, Object?>),
       ];
-      final s = await service.appendEvents(id, events);
+      final s = await service.appendEvents(id, events, sender: account);
       return jsonResponse(200, {
         'added': s.added,
         'duplicates': s.duplicates,

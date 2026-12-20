@@ -659,7 +659,14 @@ class HubService {
 
   /// Olayları doğrular ve ekler. Önce hepsi doğrulanır; biri bile geçersizse
   /// hiçbiri yazılmaz. Aynı olay tekrar gelirse yinelenen sayılır.
-  Future<AppendSummary> appendEvents(String classId, List<Event> events) async {
+  ///
+  /// [sender] verilirse `ai_note` olaylarında onaylayanın gönderen öğretmen
+  /// olduğu da denetlenir (#33, ADR-046).
+  Future<AppendSummary> appendEvents(
+    String classId,
+    List<Event> events, {
+    Account? sender,
+  }) async {
     final store = _stores[classId];
     if (store == null) throw HubError.notFound('sınıf bulunamadı');
     try {
@@ -670,6 +677,13 @@ class HubService {
       );
     } on EventRuleError catch (e) {
       throw HubError.badRequest(e.toString());
+    }
+    if (sender != null) {
+      for (final e in events) {
+        if (approverProblem(e, sender) case final problem?) {
+          throw HubError.badRequest('${e.id}: $problem');
+        }
+      }
     }
 
     var added = 0;
@@ -685,6 +699,15 @@ class HubService {
     writer.observe(events);
     return AppendSummary(added, duplicates, store.lastSeq);
   }
+
+  /// `ai_note`'u onaylayan, gönderen öğretmen olmalı (#33, ADR-046). Core
+  /// kuralı (`aiNoteProblem`) yalnızca onaylayanın roster'da öğretmen olduğunu
+  /// bilir; oturumu bilen hub bunu ekler. Öğretmenin roster kişi id'si hesap
+  /// id'siyle aynıdır.
+  static String? approverProblem(Event e, Account sender) =>
+      e.type == EventTypes.aiNote && e.data['approvedBy'] != sender.id
+          ? 'not başka bir öğretmen adına onaylanamaz'
+          : null;
 
   // -------------------------------------------------- kurtarma (ADR-044)
 
@@ -746,6 +769,9 @@ class HubService {
 
   /// Cihazın sınıf günlüğündeki olaylar. Her olay ayrı değerlendirilir: kurala
   /// uyan cihaz olayı veya hub'ın kendi yazdığı olay kabul edilir.
+  ///
+  /// [approverProblem] burada uygulanmaz: cihaz, başka öğretmenlerin
+  /// onayladığı notlar dahil eski günlüğünün tamamını geri verir (ADR-046).
   Future<({int added, int duplicates, List<RejectedEvent> rejected})>
       recoverEvents(String classId, List<Event> events) async {
     _requireRecovery();
@@ -868,10 +894,15 @@ class HubService {
         final okIds = <String>{};
         for (final e in push.events) {
           final problem = clientEventProblem(
-            r,
-            e,
-            exists: (id) => store.log.contains(id) || okIds.contains(id),
-          );
+                r,
+                e,
+                exists: (id) => store.log.contains(id) || okIds.contains(id),
+              ) ??
+              // Yalnızca bu cihazın ürettiği notlar: QR/.lumen ile başka
+              // öğretmenden aktarılan notlar da bu yoldan gelir (ADR-046).
+              (e.deviceId == request.deviceId
+                  ? approverProblem(e, account)
+                  : null);
           final existing =
               store.log[e.id] ?? ok.where((o) => o.id == e.id).firstOrNull;
           if (problem != null) {
