@@ -56,12 +56,27 @@ class LumenScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      centerTitle: true,
       title: Text(title),
       actions: [...actions, const LangButton(), const SizedBox(width: 8)],
       bottom: bottom,
     ),
     body: SafeArea(child: body),
     bottomNavigationBar: const StatusStrip(),
+  );
+}
+
+/// Ekran gövdesi: içerik sayfanın ortasında durur; dil sağdan sola ya da
+/// soldan sağa olsun, kenara yapışmaz. Geniş tablolar sığmazsa yatay kayar.
+class CenteredPage extends StatelessWidget {
+  const CenteredPage({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [for (final c in children) c is SizedBox ? c : Center(child: c)],
   );
 }
 
@@ -86,6 +101,7 @@ class StatusStrip extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Wrap(
+          alignment: WrapAlignment.center,
           spacing: 24,
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,

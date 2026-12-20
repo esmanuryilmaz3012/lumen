@@ -120,17 +120,25 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
                   context.t(I18nKeys.appTitle),
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 4),
-                Text(context.t(I18nKeys.appDescription)),
+                Text(
+                  context.t(I18nKeys.appDescription),
+                  textAlign: TextAlign.center,
+                ),
                 if (school != null) ...[
                   const SizedBox(height: 4),
-                  Text(school, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    isolated(school),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ],
                 if (_error != null) ...[
                   const SizedBox(height: 16),
@@ -144,6 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
                 const SizedBox(height: 16),
                 Wrap(
+                  alignment: WrapAlignment.center,
                   spacing: 16,
                   runSpacing: 16,
                   children: [

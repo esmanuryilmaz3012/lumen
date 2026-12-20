@@ -77,8 +77,7 @@ class _RiskTab extends StatelessWidget {
     final rows = classRiskRows(roster, cd.log, asOf: now);
     String average(double v) =>
         v.toStringAsFixed(1).replaceAll('.', localeFor(code).decimalSeparator);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return CenteredPage(
       children: [
         Text(
           context.t(WebKeys.termInfo, {
@@ -92,7 +91,7 @@ class _RiskTab extends StatelessWidget {
           child: DataTable(
             key: const Key('risk-table'),
             dataRowMinHeight: 64,
-            dataRowMaxHeight: 72,
+            dataRowMaxHeight: double.infinity,
             columns: [
               DataColumn(label: Text(context.t(WebKeys.colStudent))),
               DataColumn(label: Text(context.t(I18nKeys.riskParamAbsence))),
@@ -145,10 +144,16 @@ class _RiskTab extends StatelessWidget {
                     ),
                     DataCell(RiskCell(light: r.status.overall)),
                     DataCell(Text(r.status.scoreText(code))),
+                    // Açıklama alt alta yazılır; tablo ekrana sığar ve ortada
+                    // durur.
                     DataCell(
-                      Text(
-                        [for (final k in r.status.reasonKeys) context.t(k)]
-                            .join(' · '),
+                      Container(
+                        width: 300,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          [for (final k in r.status.reasonKeys) context.t(k)]
+                              .join('\n'),
+                        ),
                       ),
                     ),
                   ],
@@ -268,10 +273,10 @@ class _AttendanceTabState extends State<_AttendanceTab> {
   Widget build(BuildContext context) {
     final cd = AppScope.of(context).data.classData(widget.classId)!;
     final students = studentsOf(widget.roster);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return CenteredPage(
       children: [
         Wrap(
+          alignment: WrapAlignment.center,
           spacing: 12,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,

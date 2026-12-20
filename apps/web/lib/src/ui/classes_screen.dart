@@ -87,8 +87,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final classes = snap.data!;
-          return ListView(
-            padding: const EdgeInsets.all(24),
+          return CenteredPage(
             children: [
               if (tokenState is TokenExpiring)
                 _banner(
