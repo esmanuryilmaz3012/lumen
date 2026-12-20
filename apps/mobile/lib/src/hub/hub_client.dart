@@ -215,6 +215,14 @@ class HubClient {
     token: token,
   );
 
+  /// Yapay zeka görevi (ADR-043): `{task, locale?, studentId?, ...}` →
+  /// `{task, source, locale, data}`. Çıktı hub'da saklanmaz.
+  Future<Map<String, Object?>> generateAi(
+    String token,
+    String classId,
+    Map<String, Object?> body,
+  ) => _send('POST', '/api/v1/classes/$classId/ai', token: token, body: body);
+
   Future<SignedRoster> roster(String token, String classId) async =>
       SignedRoster.fromJson(
         await _send('GET', '/api/v1/classes/$classId/roster', token: token),

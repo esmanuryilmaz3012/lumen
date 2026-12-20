@@ -83,6 +83,7 @@ class _GuardianHomeState extends State<GuardianHome> {
         ),
         const SizedBox(height: 8),
         StudentRiskView(status: view.status, languageCode: lang),
+        TeacherNotes(notes: app.memberAiNotes(child.id)),
 
         SectionTitle(
           icon: Icons.event_busy_outlined,

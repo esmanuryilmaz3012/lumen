@@ -1,3 +1,4 @@
+import '../member/ai_notes.dart';
 import '../roster/roster.dart';
 import 'event.dart';
 import 'event_log.dart';
@@ -21,6 +22,8 @@ const _redactKeep = {
 /// - Öğrenci: yalnızca kendi olayları + sınıf geneli içerik.
 /// - Veli: yalnızca bağlı öğrencilerinin olayları + sınıf geneli içerik.
 /// - Görüşme kayıtlarının notu çıkarılır; SMS onayı ve roster olayları girmez.
+/// - Onaylı YZ notu (ADR-020) öğrencinin velisine; hedef kitlesi izin
+///   veriyorsa öğrencinin kendisine de gider.
 ///
 /// Kesit **tek yönlüdür** (hub → cihaz). Öğrenci/veli cihazı eşitlemede yalnızca
 /// kendi `deviceId`'siyle ürettiği olayları gönderir; kesitteki (sadeleştirilmiş)
@@ -40,7 +43,10 @@ EventLog projectForMember(EventLog log, Roster roster, String personId) {
     if (e.type == EventTypes.delete) continue; // ikinci geçişte
     final visible = EventTypes.classWide.contains(e.type) ||
         (_studentScopedTypes.contains(e.type) &&
-            allowedStudents.contains(e.studentId));
+            allowedStudents.contains(e.studentId)) ||
+        (e.type == EventTypes.aiNote &&
+            allowedStudents.contains(e.studentId) &&
+            AiNoteAudience.reaches(e.data['audience'], me.role));
     if (!visible) continue;
     final keep = _redactKeep[e.type];
     included.add(
