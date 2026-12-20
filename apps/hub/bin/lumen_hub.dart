@@ -37,6 +37,12 @@ Future<void> main(List<String> args) async {
       ..addFlag('mdns',
           defaultsTo: true,
           help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)')
+      ..addOption('ai-model',
+          help: 'Katman 2a yerel model adı (ör. gemma3:4b). Verilmezse '
+              'yapay zeka yalnızca şablonlarla çalışır (ADR-043).')
+      ..addOption('ollama-url',
+          defaultsTo: 'http://127.0.0.1:11434',
+          help: 'Ollama adresi; yalnızca bu bilgisayar (loopback) kabul edilir')
       ..addOption('backup-dir',
           help: 'Sürekli şifreli yedek klasörü (ör. USB bellek, ADR-044)'),
   );
@@ -172,15 +178,18 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
       'Bu yalnızca geliştirme içindir.',
     );
   }
+  final aiModel = _aiModel(cmd);
   final backupDir = cmd.option('backup-dir');
   final hub = await HubRuntime.open(
     paths,
     passphrase,
     warn: stderr.writeln,
+    aiModel: aiModel,
     backupDir: backupDir == null ? null : Directory(backupDir),
   );
   // Açılışta bir yedek alınır: klasör yazılamıyorsa hemen görülür.
   await hub.backup?.flush(force: true);
+  final aiStatus = await hub.ai.status();
   final httpsPort = _port(cmd, 'https-port');
   final httpPort = _port(cmd, 'http-port');
   final addresses = await hubIpAddresses();
@@ -221,6 +230,13 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     ..writeln(mdns == null
         ? '  Yerel ağ duyurusu:  kapalı'
         : '  Yerel ağ duyurusu:  ${mdns.service.instance}')
+    ..writeln(switch (aiStatus) {
+      {'enabled': false} => '  Yapay zeka:         şablonlar (Katman 1)',
+      {'available': true} =>
+        '  Yapay zeka:         şablonlar + yerel model ${aiModel!.name}',
+      _ => '  Yapay zeka:         şablonlar; yerel model ${aiModel!.name} '
+          'bulunamadı (Ollama çalışıyor mu? scripts/download-model)',
+    })
     ..writeln(hub.backup == null
         ? '  Yedek:              kapalı (--backup-dir verin; hub bozulursa '
             'veri yalnızca cihazlardan geri toplanabilir)'
@@ -256,6 +272,18 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   await servers.close();
   await hub.close();
   exit(0);
+}
+
+/// `--ai-model` verilmezse `null`: Katman 2a kapalı.
+LocalModel? _aiModel(ArgResults cmd) {
+  final name = cmd.option('ai-model');
+  if (name == null || name.trim().isEmpty) return null;
+  final url = Uri.tryParse(cmd.option('ollama-url')!);
+  if (url == null || !OllamaModel.isLoopbackUrl(url)) {
+    throw HubSetupError(
+        '--ollama-url bu bilgisayarı göstermeli (127.0.0.1, ::1 veya localhost)');
+  }
+  return OllamaModel(name: name.trim(), baseUrl: url);
 }
 
 Future<void> _backup(HubPaths paths, ArgResults cmd) async {

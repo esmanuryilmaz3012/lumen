@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:lumen_core/lumen_core.dart';
 
+import 'ai/ai_service.dart';
+import 'ai/local_model.dart';
 import 'auth/activation_limiter.dart';
 import 'backup/hub_backup.dart';
 import 'auth/auth_service.dart';
@@ -300,6 +302,7 @@ class HubRuntime {
     required this.info,
     required this.service,
     required this.ca,
+    required this.ai,
     required EcKeyPair tlsKey,
     required DateTime Function() clock,
     this.backup,
@@ -314,6 +317,9 @@ class HubRuntime {
   late final SmsService sms = SmsService(service);
   final LocalCa ca;
 
+  /// Yapay zeka (Katman 1 her zaman; Katman 2a yalnızca model verilirse).
+  final AiService ai;
+
   /// Sürekli yedek (`serve --backup-dir`, ADR-044); kapalıysa `null`.
   final BackupScheduler? backup;
   final EcKeyPair _tlsKey;
@@ -326,6 +332,7 @@ class HubRuntime {
     KdfParams kdfParams = KdfParams.production,
     DateTime Function()? clock,
     void Function(String message)? warn,
+    LocalModel? aiModel,
     Directory? backupDir,
     Duration backupDebounce = const Duration(seconds: 30),
   }) async {
@@ -422,6 +429,7 @@ class HubRuntime {
       info: info,
       service: service,
       ca: ca,
+      ai: AiService(service, model: aiModel, clock: now),
       tlsKey: EcKeyPair.fromPrivateBytes(secrets.tlsKey),
       clock: now,
       backup: backup,

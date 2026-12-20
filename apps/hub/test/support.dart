@@ -73,6 +73,7 @@ class TestHub {
 
   static Future<TestHub> create({
     DateTime Function()? clock,
+    LocalModel? aiModel,
     Directory? backupDir,
   }) async {
     final dir = await Directory.systemTemp.createTemp('lumen-hub-');
@@ -87,7 +88,7 @@ class TestHub {
       passphrase: passphrase,
       kdfParams: KdfParams.testing,
     );
-    await hub.start(clock: clock, backupDir: backupDir);
+    await hub.start(clock: clock, aiModel: aiModel, backupDir: backupDir);
     return hub;
   }
 
@@ -112,12 +113,17 @@ class TestHub {
   late Api api;
   late HttpClient _client;
 
-  Future<void> start({DateTime Function()? clock, Directory? backupDir}) async {
+  Future<void> start({
+    DateTime Function()? clock,
+    LocalModel? aiModel,
+    Directory? backupDir,
+  }) async {
     runtime = await HubRuntime.open(
       paths,
       passphrase,
       kdfParams: KdfParams.testing,
       clock: clock,
+      aiModel: aiModel,
       backupDir: backupDir,
       backupDebounce: const Duration(milliseconds: 20),
     );
