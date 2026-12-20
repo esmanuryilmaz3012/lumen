@@ -67,11 +67,15 @@ jobs:
       - name: Web testleri
         working-directory: apps/web
         run: flutter test
+      # Sahte okul verisi betiği (A-2): her renk ve trend görünmeli.
+      - name: Sahte veri testleri
+        working-directory: scripts/seed-data
+        run: dart test
       # CDN'siz: CanvasKit ve yazı tipleri hub'dan gelir; internet gerekmez
-      # (ADR-030).
-      - name: Web derlemesi (wasm, CDN'siz)
+      # (ADR-030). Ardından .lumen şifreleme işçisi derlenir (ADR-032).
+      - name: Web derlemesi (wasm, CDN'siz, işçi)
         working-directory: apps/web
-        run: flutter build web --wasm --no-web-resources-cdn
+        run: dart run tool/build.dart
       - name: CanvasKit yerel, service worker lumen_sw.js
         working-directory: apps/web/build/web
         run: |
@@ -81,6 +85,7 @@ jobs:
           fi
           grep -q '"useLocalCanvasKit":true' flutter_bootstrap.js || { echo "CanvasKit CDN'den yükleniyor."; exit 1; }
           test -f lumen_sw.js
+          test -f lumen_kdf_worker.js || { echo ".lumen işçisi derlenmemiş (ADR-032)."; exit 1; }
 
   # ---
 
