@@ -164,7 +164,7 @@ class NetworkStatus extends StatelessWidget {
           last == null
               ? context.t(I18nKeys.syncNever)
               : context.t(I18nKeys.syncLast, {
-                  'date': _formatDate(context, last.toLocal()),
+                  'date': formatDateTime(context, last.toLocal()),
                   'path': context.t(switch (app.lastSyncPath) {
                     SyncPath.qr => I18nKeys.syncPathQr,
                     SyncPath.file => I18nKeys.syncPathFile,
@@ -177,7 +177,7 @@ class NetworkStatus extends StatelessWidget {
   }
 }
 
-String _formatDate(BuildContext context, DateTime t) {
+String formatDateTime(BuildContext context, DateTime t) {
   final l = MaterialLocalizations.of(context);
   return latinDigits(
     '${l.formatShortDate(t)} ${l.formatTimeOfDay(TimeOfDay.fromDateTime(t))}',
