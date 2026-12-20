@@ -15,6 +15,7 @@ import 'src/hub_runtime.dart';
 
 export 'src/ai/ai_service.dart';
 export 'src/ai/local_model.dart';
+export 'src/backup/hub_backup.dart';
 export 'src/auth/auth_service.dart'
     show usernameProblem, displayNameProblem, passwordProblem, pinProblem;
 export 'src/api/routes.dart' show createApiHandler, createBootstrapHandler;
