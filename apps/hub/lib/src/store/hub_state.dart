@@ -1,5 +1,5 @@
 /// Hub'ın kalıcı durumu: hesaplar, oturumlar, sınıflar, imzalı roster'lar,
-/// davet kodları. Veri anahtarıyla (DEK) şifreli tek dosyada, atomik yazılır.
+/// davet kodları, veli telefonları, SMS kuyruğu ve gateway'ler. Veri anahtarıyla (DEK) şifreli tek dosyada, atomik yazılır.
 library;
 
 import 'dart:io';
@@ -90,16 +90,18 @@ class MemberSubject {
       };
 }
 
-/// Oturum: ya bir hub hesabına (admin/öğretmen) ya da bir roster üyesine aittir.
+/// Oturum: bir hub hesabına (admin/öğretmen), bir roster üyesine ya da bir
+/// SMS gateway telefonuna aittir.
 class Session {
   Session({
     required this.tokenHash,
     required this.expiresAt,
     this.accountId,
     this.member,
+    this.gatewayId,
   }) : assert(
-          (accountId == null) != (member == null),
-          'oturum ya hesaba ya üyeye ait olmalı',
+          [accountId, member, gatewayId].where((x) => x != null).length == 1,
+          'oturum tek bir sahibe (hesap, üye veya gateway) ait olmalı',
         );
 
   factory Session.fromJson(Map<String, Object?> j) => Session(
@@ -108,6 +110,7 @@ class Session {
         member: j['member'] == null
             ? null
             : MemberSubject.fromJson(j['member'] as Map<String, Object?>),
+        gatewayId: j['gatewayId'] as String?,
         expiresAt: DateTime.parse(j['expiresAt'] as String),
       );
 
@@ -115,12 +118,16 @@ class Session {
   final String tokenHash;
   final String? accountId;
   final MemberSubject? member;
+
+  /// SMS gateway telefonunun oturumu (ADR-041); yalnızca `/gateway/*` açar.
+  final String? gatewayId;
   final DateTime expiresAt;
 
   Map<String, Object?> toJson() => {
         'tokenHash': tokenHash,
         if (accountId != null) 'accountId': accountId,
         if (member != null) 'member': member!.toJson(),
+        if (gatewayId != null) 'gatewayId': gatewayId,
         'expiresAt': expiresAt.toUtc().toIso8601String(),
       };
 }
@@ -184,6 +191,67 @@ class Invite {
       };
 }
 
+/// Kuyruktaki SMS ve gateway kirası (ADR-040, ADR-041).
+///
+/// Gateway'e verilen mesaj [leaseUntil] zamanına kadar başka bir gateway'e
+/// verilmez. Durum bildirimi gelmezse kira dolar ve mesaj yeniden verilir.
+class QueuedSms {
+  QueuedSms(this.draft, {this.leaseUntil, this.gatewayId});
+
+  factory QueuedSms.fromJson(Map<String, Object?> j) => QueuedSms(
+        SmsDraft.fromJson(j['draft']! as Map<String, Object?>),
+        leaseUntil: j['leaseUntil'] == null
+            ? null
+            : DateTime.parse(j['leaseUntil'] as String),
+        gatewayId: j['gatewayId'] as String?,
+      );
+
+  SmsDraft draft;
+  DateTime? leaseUntil;
+  String? gatewayId;
+
+  Map<String, Object?> toJson() => {
+        'draft': draft.toJson(),
+        if (leaseUntil != null)
+          'leaseUntil': leaseUntil!.toUtc().toIso8601String(),
+        if (gatewayId != null) 'gatewayId': gatewayId,
+      };
+}
+
+/// Eşleşmiş SMS gateway telefonu (ADR-041).
+class GatewayDevice {
+  GatewayDevice({
+    required this.id,
+    required this.name,
+    required this.pairedAt,
+    this.lastSeenAt,
+  });
+
+  factory GatewayDevice.fromJson(Map<String, Object?> j) => GatewayDevice(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        pairedAt: DateTime.parse(j['pairedAt'] as String),
+        lastSeenAt: j['lastSeenAt'] == null
+            ? null
+            : DateTime.parse(j['lastSeenAt'] as String),
+      );
+
+  final String id;
+  final String name;
+  final DateTime pairedAt;
+  DateTime? lastSeenAt;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'pairedAt': pairedAt.toUtc().toIso8601String(),
+        'lastSeenAt': lastSeenAt?.toUtc().toIso8601String(),
+      };
+}
+
+/// Veli telefonunun anahtarı: kişi id'leri yalnızca sınıf içinde tekildir.
+String contactKey(String classId, String personId) => '$classId/$personId';
+
 class HubState {
   HubState({
     required this.hubId,
@@ -193,11 +261,17 @@ class HubState {
     List<ClassInfo>? classes,
     Map<String, SignedRoster>? rosters,
     List<Invite>? invites,
+    Map<String, String>? contacts,
+    List<QueuedSms>? smsQueue,
+    List<GatewayDevice>? gateways,
   })  : accounts = accounts ?? [],
         sessions = sessions ?? [],
         classes = classes ?? [],
         rosters = rosters ?? {},
-        invites = invites ?? [];
+        invites = invites ?? [],
+        contacts = contacts ?? {},
+        smsQueue = smsQueue ?? [],
+        gateways = gateways ?? [];
 
   factory HubState.fromJson(Map<String, Object?> j) => HubState(
         hubId: j['hubId'] as String,
@@ -222,6 +296,20 @@ class HubState {
           for (final i in j['invites'] as List<Object?>)
             Invite.fromJson(i as Map<String, Object?>),
         ],
+        // Adım 8 öncesi durum dosyalarında bu alanlar yoktur.
+        contacts: {
+          for (final e
+              in ((j['contacts'] as Map<String, Object?>?) ?? const {}).entries)
+            e.key: e.value! as String,
+        },
+        smsQueue: [
+          for (final q in (j['smsQueue'] as List<Object?>?) ?? const [])
+            QueuedSms.fromJson(q! as Map<String, Object?>),
+        ],
+        gateways: [
+          for (final g in (j['gateways'] as List<Object?>?) ?? const [])
+            GatewayDevice.fromJson(g! as Map<String, Object?>),
+        ],
       );
 
   final String hubId;
@@ -231,6 +319,25 @@ class HubState {
   final List<ClassInfo> classes;
   final Map<String, SignedRoster> rosters;
   final List<Invite> invites;
+
+  /// Veli telefonları, E.164 (ADR-040). Roster'a ve cihazlara gitmez.
+  final Map<String, String> contacts;
+  final List<QueuedSms> smsQueue;
+  final List<GatewayDevice> gateways;
+
+  QueuedSms? smsById(String id) {
+    for (final q in smsQueue) {
+      if (q.draft.id == id) return q;
+    }
+    return null;
+  }
+
+  GatewayDevice? gatewayById(String id) {
+    for (final g in gateways) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
 
   Account? accountById(String id) {
     for (final a in accounts) {
@@ -261,6 +368,9 @@ class HubState {
         'classes': [for (final c in classes) c.toJson()],
         'rosters': {for (final e in rosters.entries) e.key: e.value.toJson()},
         'invites': [for (final i in invites) i.toJson()],
+        'contacts': contacts,
+        'smsQueue': [for (final q in smsQueue) q.toJson()],
+        'gateways': [for (final g in gateways) g.toJson()],
       };
 }
 

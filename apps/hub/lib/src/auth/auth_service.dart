@@ -14,6 +14,10 @@ const lockThreshold = 5;
 const lockDuration = Duration(minutes: 5);
 const tokenLifetime = Duration(days: 30);
 
+/// SMS gateway belirteci (varsayım, ADR-041): okulda sabit duran telefon her
+/// ay yeniden eşleşmesin diye uzun; gateway silinince hemen geçersizleşir.
+const gatewayTokenLifetime = Duration(days: 365);
+
 sealed class LoginResult {}
 
 class LoginSuccess extends LoginResult {
@@ -156,16 +160,19 @@ class AuthService {
   Future<(String, DateTime)> _newSession({
     String? accountId,
     MemberSubject? member,
+    String? gatewayId,
   }) async {
     final now = _clock();
     _state.sessions.removeWhere((s) => !s.expiresAt.isAfter(now));
     final token = base64Url.encode(randomBytes(32)).replaceAll('=', '');
-    final expiresAt = now.add(tokenLifetime);
+    final expiresAt =
+        now.add(gatewayId == null ? tokenLifetime : gatewayTokenLifetime);
     _state.sessions.add(
       Session(
         tokenHash: await keyedHash(_dataKey, token),
         accountId: accountId,
         member: member,
+        gatewayId: gatewayId,
         expiresAt: expiresAt,
       ),
     );
@@ -177,6 +184,21 @@ class AuthService {
     final result = await _newSession(member: member);
     await _store.save();
     return result;
+  }
+
+  /// SMS gateway oturumu (eşleşme kodu sonrası, ADR-041). Kaydeder.
+  Future<(String, DateTime)> createGatewaySession(String gatewayId) async {
+    final result = await _newSession(gatewayId: gatewayId);
+    await _store.save();
+    return result;
+  }
+
+  /// Gateway belirtecini doğrular; gateway silinmişse veya başka türde bir
+  /// belirteçse `null`.
+  Future<Session?> authenticateGateway(String token) async {
+    final s = await _session(token);
+    final id = s?.gatewayId;
+    return id == null || _state.gatewayById(id) == null ? null : s;
   }
 
   Future<Session?> _session(String token) async {

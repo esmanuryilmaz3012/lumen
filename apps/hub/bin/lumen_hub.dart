@@ -196,7 +196,17 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     ..writeln(mdns == null
         ? '  Yerel ağ duyurusu:  kapalı'
         : '  Yerel ağ duyurusu:  ${mdns.service.instance}')
+    ..writeln(
+        'SMS gateway eşleştirmek için buraya "gateway" yazıp Enter\'a basın.')
     ..writeln('Durdurmak için Ctrl+C.');
+
+  // Hub konsolu: komutlar yalnızca okul bilgisayarının önündeki kişiden gelir.
+  final console =
+      stdin.transform(utf8.decoder).transform(const LineSplitter()).listen(
+            (line) => _consoleCommand(hub, pairing, line),
+            onError: (Object _) {},
+            cancelOnError: true,
+          );
 
   final done = Completer<void>();
   void stop(ProcessSignal _) {
@@ -207,9 +217,40 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   if (!Platform.isWindows) ProcessSignal.sigterm.watch().listen(stop);
   await done.future;
   stdout.writeln('Kapatılıyor…');
+  await console.cancel();
   await mdns?.close();
   await servers.close();
   exit(0);
+}
+
+void _consoleCommand(
+  HubRuntime hub,
+  Map<String, Object?> pairing,
+  String line,
+) {
+  switch (line.trim().toLowerCase()) {
+    case '':
+      return;
+    case 'gateway':
+      final code = hub.sms.issuePairingCode();
+      final payload = {
+        ...pairing,
+        'kind': 'gateway',
+        'code': code.code,
+      };
+      final local = code.expiresAt.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      stdout
+        ..writeln(renderQr(pairingQrData(payload)))
+        ..writeln('SMS gateway eşleşmesi: gateway telefonunda Lumen SMS '
+            'Gateway uygulamasıyla bu QR\'ı okutun.')
+        ..writeln('  Kod:        ${code.code}  (tek kullanımlık)')
+        ..writeln('  Geçerlilik: $hh:$mm\'e kadar')
+        ..writeln('Yeni kod istemek önceki kodu geçersiz kılar.');
+    default:
+      stdout.writeln('Bilinmeyen komut. Kullanılabilir: gateway');
+  }
 }
 
 Future<void> _pairing(HubPaths paths, ArgResults cmd) async {

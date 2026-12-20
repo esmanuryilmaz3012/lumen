@@ -19,6 +19,7 @@ export 'src/api/routes.dart' show createApiHandler, createBootstrapHandler;
 export 'src/config/hub_paths.dart';
 export 'src/crypto/keystore.dart' show KdfParams;
 export 'src/hub_runtime.dart';
+export 'src/sms/sms_service.dart';
 
 /// Sunucusuz işleyici; yalnızca `/health`. Testler ve sağlık kontrolü içindir.
 Handler createHubHandler() => (Request request) {
