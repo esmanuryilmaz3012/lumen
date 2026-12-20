@@ -54,6 +54,8 @@ Bu klasör repoya girmez.
 | `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
 | `POST /classes/{id}/events` | sınıfın öğretmeni | `{"events": [...]}`; aynı id farklı içerik: 409 |
 | `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
+| `GET /ai/status` | oturum | `{enabled, model, available}`: Katman 2a açık mı, model hazır mı (ADR-043) |
+| `POST /classes/{id}/ai` | sınıfın öğretmeni | `{task, locale?, studentId?, title?, text?, targetLocale?}` → `{task, source, locale, data}`. Görevler: `examAnalysis`, `absenceChecklist`, `guardianDraft` (`studentId` gerekli), `lessonExplain`, `translate` (`text` ≤ 4000, `targetLocale`). `source`: `template` veya `hubModel`. Çıktı saklanmaz (ADR-043) |
 
 Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini görmez (KVKK).
 Üye belirteci yalnızca `/me/*` uç noktalarını açar; hesap belirteci `/me/*`'yi açmaz.
@@ -66,6 +68,22 @@ hub kimliği, CA parmak izinin ilk 16 hanesi ve okul adı vardır. Port açılam
 çalışmaya devam eder; cihazlar QR ile eşleşir. Kapatmak için `serve --no-mdns`. mDNS yalnızca adres
 verir; cihazlar hub'ın kimliğini sabitlenmiş CA ile doğrular (ADR-016).
 
+## Yapay zeka (ADR-005, ADR-043)
+Katman 1 şablonları her zaman çalışır; internet ve model gerekmez. Katman 2a (yerel model) varsayılan
+olarak **kapalıdır** ve yalnızca bayrakla açılır:
+
+```
+scripts/download-model.sh            # Ollama + gemma3:4b (isteğe bağlı)
+lumen_hub serve --ai-model gemma3:4b [--ollama-url http://127.0.0.1:11434]
+```
+
+- Model yalnızca bu bilgisayarda çalışır; `--ollama-url` loopback değilse hub açılmaz.
+- Modele yalnızca kimliksizleştirilmiş olgular gider: adlar `[STUDENT-1]` gibi kodlara, telefon, TC ve
+  e-posta `[PHONE]`, `[ID]`, `[EMAIL]` işaretlerine çevrilir; kişi id'si gitmez.
+- Çıktı JSON şemasıyla istenir ve doğrulanır. Sağlık veya aile terimi geçen, uydurma kod içeren ya da
+  geç gelen çıktı atılır, şablon döner.
+- Sonuç hub'da saklanmaz ve günlüğe yazılmaz. Öğretmen onayı olmadan öğrenci veya veliye gitmez.
+
 ## Kod
 ```
 lib/hub.dart                 setupHub, HubRuntime, startHub
@@ -73,6 +91,7 @@ lib/src/pki/                 DER kodlayıcı, X.509 üreticisi, yerel CA (ADR-00
 lib/src/crypto/              anahtar deposu, AES-GCM yardımcıları, şifre/PIN özetleri
 lib/src/store/               şifreli olay günlüğü, hub durumu
 lib/src/auth/                giriş, kilit, oturumlar
+lib/src/ai/                  Katman 2a yerel model istemcisi (Ollama), yapay zeka servisi
 lib/src/hub_service.dart     sınıf, roster işlemleri, olay ekleme ve LAN eşitlemesi
 lib/src/net/                 mDNS yanıtlayıcı (DNS kodlayıcı core'da)
 lib/src/api/routes.dart      HTTP uç noktaları

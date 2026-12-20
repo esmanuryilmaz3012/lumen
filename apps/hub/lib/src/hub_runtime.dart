@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:lumen_core/lumen_core.dart';
 
+import 'ai/ai_service.dart';
+import 'ai/local_model.dart';
 import 'auth/activation_limiter.dart';
 import 'auth/auth_service.dart';
 import 'config/hub_paths.dart';
@@ -249,6 +251,7 @@ class HubRuntime {
     required this.info,
     required this.service,
     required this.ca,
+    required this.ai,
     required EcKeyPair tlsKey,
     required DateTime Function() clock,
   })  : _tlsKey = tlsKey,
@@ -258,6 +261,9 @@ class HubRuntime {
   final HubInfo info;
   final HubService service;
   final LocalCa ca;
+
+  /// Yapay zeka (Katman 1 her zaman; Katman 2a yalnızca model verilirse).
+  final AiService ai;
   final EcKeyPair _tlsKey;
   final DateTime Function() _clock;
 
@@ -268,6 +274,7 @@ class HubRuntime {
     KdfParams kdfParams = KdfParams.production,
     DateTime Function()? clock,
     void Function(String message)? warn,
+    LocalModel? aiModel,
   }) async {
     final now = clock ?? (() => DateTime.now().toUtc());
     if (!paths.isSetUp) {
@@ -349,6 +356,7 @@ class HubRuntime {
       info: info,
       service: service,
       ca: ca,
+      ai: AiService(service, model: aiModel, clock: now),
       tlsKey: EcKeyPair.fromPrivateBytes(secrets.tlsKey),
       clock: now,
     );

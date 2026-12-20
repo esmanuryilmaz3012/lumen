@@ -224,6 +224,13 @@ class HubService {
     return c;
   }
 
+  /// Sınıfın olay günlüğü (yapay zeka olguları için; yetki çağıranda).
+  EventLog classLog(String classId) {
+    final store = _stores[classId];
+    if (store == null) throw HubError.notFound('sınıf bulunamadı');
+    return store.log;
+  }
+
   SignedRoster roster(String classId) {
     final r = state.rosters[classId];
     if (r == null) throw HubError.notFound('roster bulunamadı');

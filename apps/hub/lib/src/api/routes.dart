@@ -310,6 +310,15 @@ Handler createApiHandler(HubRuntime hub) {
         'lastSeq': s.lastSeq,
       });
     })
+    ..get('/ai/status', (Request r) async {
+      _account(r);
+      return jsonResponse(200, await hub.ai.status());
+    })
+    ..post('/classes/<id>/ai', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final result = await hub.ai.generate(id, await _body(r));
+      return jsonResponse(200, result.toJson());
+    })
     ..get('/classes/<id>/events', (Request r, String id) {
       service.requireTeacherOf(_account(r), id);
       final since = int.tryParse(r.url.queryParameters['since'] ?? '0');
