@@ -1,0 +1,49 @@
+name: lumen_web
+description: Lumen öğretmen masaüstü (Flutter Web PWA); hub tarafından sunulur.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cryptography: ^2.9.0
+  lumen_core:
+    path: ../../packages/core
+  lumen_ui:
+    path: ../../packages/lumen_ui
+  # Flutter 3.47'den beri Material ayrı pakettir (ADR-015).
+  material_ui: ^1.14.0
+  # IndexedDB, WebCrypto ve fetch için (dart:js_interop).
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Testler gerçek hub API'siyle, ağ olmadan süreç içinde konuşur.
+  lumen_hub:
+    path: ../hub
+  shelf: ^1.4.0
+
+flutter:
+  uses-material-design: true
+  # Çevrimdışıyken Arapça ve Türkçe harfler internetten indirilemez; yazı
+  # tipleri uygulamayla gelir (OFL, lisanslar assets/fonts altında; ADR-030).
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+          weight: 700
