@@ -13,6 +13,7 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'src/api/routes.dart';
 import 'src/hub_runtime.dart';
 
+export 'src/backup/hub_backup.dart';
 export 'src/auth/auth_service.dart'
     show usernameProblem, displayNameProblem, passwordProblem, pinProblem;
 export 'src/api/routes.dart' show createApiHandler, createBootstrapHandler;

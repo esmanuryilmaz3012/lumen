@@ -9,6 +9,9 @@ dart run bin/lumen_hub.dart setup     # ilk kurulum: okul adı, admin hesabı, a
 dart run bin/lumen_hub.dart serve     # parola sorar; HTTPS 8443, CA indirme sayfası HTTP 8080
                                       # çalışırken "gateway" yazın: SMS gateway eşleşme QR'ı (ADR-041)
 dart run bin/lumen_hub.dart pairing   # cihaz eşleşmesi için QR içeriği (JSON)
+dart run bin/lumen_hub.dart serve --backup-dir <klasör>   # sürekli şifreli yedek (ADR-044)
+dart run bin/lumen_hub.dart backup --to <klasör>          # hub kapalıyken tek seferlik yedek
+dart run bin/lumen_hub.dart restore --from <klasör>       # yedek hub: başka bilgisayara kur
 dart test
 ```
 Ortak seçenek: `--data-dir <klasör>`. Varsayılan veri klasörü:
@@ -56,6 +59,9 @@ Bu klasör repoya girmez.
 | `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
 | `POST /classes/{id}/events` | sınıfın öğretmeni | `{"events": [...]}`; aynı id farklı içerik: 409 |
 | `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
+| `POST /classes/{id}/recovery/roster` | sınıfın öğretmeni, yalnızca kurtarma döneminde | cihazın son imzalı roster'ı; hub'ın kendi anahtarıyla doğrulanır, sürüm büyükse benimsenir → `{rosterVersion, adopted}`. Başka anahtar: 400; kurtarma yoksa 409 `not_in_recovery` (ADR-044) |
+| `POST /classes/{id}/recovery/events` | sınıfın öğretmeni, yalnızca kurtarma döneminde | `{"events": [...]}` (≤ 1000): cihazın tüm günlüğü; her olay ayrı değerlendirilir → `{added, duplicates, rejected, lastSeq}`. Hub kimliğiyle yalnızca `roster_change` ve `sms_approval` kabul edilir |
+| `GET /admin/recovery`, `POST /admin/recovery/end` | admin | kurtarma dönemi durumu (`active`, `epoch`, `expiresAt`) ve bitirme |
 
 ### SMS (Adım 8, ADR-040, ADR-041)
 | Uç nokta | Yetki | İş |
@@ -92,6 +98,25 @@ Gateway belirteci yalnızca `/gateway/*` uç noktalarını açar; başka belirte
 
 Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
 
+## Yedek hub (§16, ADR-044)
+Hub bozulursa başka bir bilgisayar aynı kimlikle hub olur ve veri kaybolmaz.
+
+1. **Yedek:** `serve --backup-dir <klasör>` (ör. USB bellek). Hub açılışta, her değişiklikten 30 sn
+   sonra ve kapanırken `<klasör>/lumen-hub-backup/` altına yedek yazar; bir öncekini
+   `lumen-hub-backup-prev/` olarak tutar. Yedekteki dosyalar zaten şifrelidir; hub parolası olmadan
+   açılmaz. Sunucu sertifikası yedeklenmez, yeni bilgisayarda yeniden üretilir. Yedek yazılamazsa hub
+   durmaz, uyarı yazar.
+2. **Geri yükleme:** yeni bilgisayarda `restore --from <klasör>`, eski hub'ın parolasıyla. Hedef veri
+   klasörü boş olmalıdır. Manifestteki SHA-256 özetleri doğrulanır; parola yanlışsa kopyalananlar
+   silinir. Hub aynı hub id, CA ve anahtarlarla açılır: cihazlar yeniden eşleşmez, yalnızca yeni
+   adresi mDNS ya da `pairing` QR'ı ile bulur.
+3. **Kurtarma dönemi (30 gün ya da admin bitirene kadar):** `/hub-info` `restoreEpoch` döner.
+   Öğretmen cihazları son imzalı roster'ı ve tüm günlüğü `recovery/*` uçlarına gönderir; yedekten
+   sonraki olaylar böylece geri gelir.
+
+**Eski hub bilgisayarını bir daha açmayın:** iki hub aynı kimlikle çalışmamalı. Yedekten sonra açılan
+hesaplar, sınıflar, üye oturumları ve davet kodları kaybolur; sürekli yedek bu pencereyi ~30 sn'ye indirir.
+
 ## Yerel ağ duyurusu (mDNS)
 `serve`, hub'ı UDP 5353'te `_lumen._tcp.local` olarak duyurur (PTR, SRV, TXT, A). TXT'de yalnızca
 hub kimliği, CA parmak izinin ilk 16 hanesi ve okul adı vardır. Port açılamazsa uyarı yazılır ve hub
@@ -104,6 +129,7 @@ lib/hub.dart                 setupHub, HubRuntime, startHub
 lib/src/pki/                 DER kodlayıcı, X.509 üreticisi, yerel CA (ADR-009)
 lib/src/crypto/              anahtar deposu, AES-GCM yardımcıları, şifre/PIN özetleri
 lib/src/store/               şifreli olay günlüğü, hub durumu
+lib/src/backup/              sürekli yedek, doğrulama, geri yükleme (ADR-044)
 lib/src/auth/                giriş, kilit, oturumlar
 lib/src/hub_service.dart     sınıf, roster işlemleri, olay ekleme ve LAN eşitlemesi
 lib/src/net/                 mDNS yanıtlayıcı (DNS kodlayıcı core'da)

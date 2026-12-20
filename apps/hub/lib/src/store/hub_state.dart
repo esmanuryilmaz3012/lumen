@@ -154,6 +154,33 @@ class ClassInfo {
       };
 }
 
+/// Yedekten geri yükleme sonrası kurtarma dönemi (ADR-044). Bu dönemde
+/// öğretmen cihazları yedekten sonraki olayları ve son imzalı roster'ı geri
+/// gönderebilir.
+class RecoveryInfo {
+  const RecoveryInfo({required this.epoch, required this.startedAt});
+
+  factory RecoveryInfo.fromJson(Map<String, Object?> j) => RecoveryInfo(
+        epoch: j['epoch']! as String,
+        startedAt: DateTime.parse(j['startedAt']! as String),
+      );
+
+  /// Kurtarma süresi: admin daha önce bitirmezse.
+  static const lifetime = Duration(days: 30);
+
+  /// Her geri yüklemede yeni; cihazlar bu değer değişince bir kez gönderir.
+  final String epoch;
+  final DateTime startedAt;
+
+  DateTime get expiresAt => startedAt.add(lifetime);
+  bool isActive(DateTime now) => now.isBefore(expiresAt);
+
+  Map<String, Object?> toJson() => {
+        'epoch': epoch,
+        'startedAt': startedAt.toUtc().toIso8601String(),
+      };
+}
+
 /// Öğrenci veya veli için tek kullanımlık davet kodu (aktivasyon Adım 4'te).
 class Invite {
   Invite({
@@ -264,6 +291,7 @@ class HubState {
     Map<String, String>? contacts,
     List<QueuedSms>? smsQueue,
     List<GatewayDevice>? gateways,
+    this.recovery,
   })  : accounts = accounts ?? [],
         sessions = sessions ?? [],
         classes = classes ?? [],
@@ -310,6 +338,9 @@ class HubState {
           for (final g in (j['gateways'] as List<Object?>?) ?? const [])
             GatewayDevice.fromJson(g! as Map<String, Object?>),
         ],
+        recovery: j['recovery'] == null
+            ? null
+            : RecoveryInfo.fromJson(j['recovery']! as Map<String, Object?>),
       );
 
   final String hubId;
@@ -324,6 +355,9 @@ class HubState {
   final Map<String, String> contacts;
   final List<QueuedSms> smsQueue;
   final List<GatewayDevice> gateways;
+
+  /// Yedekten geri yüklendiyse kurtarma dönemi (ADR-044); yoksa `null`.
+  RecoveryInfo? recovery;
 
   QueuedSms? smsById(String id) {
     for (final q in smsQueue) {
@@ -371,6 +405,7 @@ class HubState {
         'contacts': contacts,
         'smsQueue': [for (final q in smsQueue) q.toJson()],
         'gateways': [for (final g in gateways) g.toJson()],
+        if (recovery != null) 'recovery': recovery!.toJson(),
       };
 }
 
@@ -408,6 +443,16 @@ class HubStateStore {
   final HubState state;
   Future<void> _tail = Future.value();
 
+  /// Her kayıttan sonra çağrılır (sürekli yedek, ADR-044).
+  void Function()? onWrite;
+
+  /// Durum dosyasını, yazma kuyruğunda bekleyerek tutarlı biçimde kopyalar.
+  Future<void> snapshotTo(File target) {
+    final result = _tail.then((_) => _file.copy(target.path));
+    _tail = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
   Future<void> save() {
     final result = _tail.then((_) async {
       final data = await sealed.sealJson(
@@ -416,6 +461,7 @@ class HubStateStore {
         aad: _aad.codeUnits,
       );
       await writeAtomic(_file, data);
+      onWrite?.call();
     });
     _tail = result.then((_) {}, onError: (_) {});
     return result;

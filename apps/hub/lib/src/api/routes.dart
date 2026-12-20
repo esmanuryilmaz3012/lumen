@@ -172,7 +172,13 @@ Handler createApiHandler(HubRuntime hub) {
   final public = Router()
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
     ..get(
-        '/hub-info', (Request _) => jsonResponse(200, hub.info.toPublicJson()))
+        '/hub-info',
+        (Request _) => jsonResponse(200, {
+              ...hub.info.toPublicJson(),
+              // Yedekten geri yüklendiyse (ADR-044); cihazlar bu değer
+              // değişince olaylarını ve son roster'ı bir kez geri gönderir.
+              'restoreEpoch': service.activeRecovery?.epoch,
+            }))
     ..post('/activate', (Request r) async {
       final b = await _body(r);
       final grant = await service.activate(
@@ -263,6 +269,56 @@ Handler createApiHandler(HubRuntime hub) {
     ..post('/auth/logout', (Request r) async {
       await service.auth.logout(_bearer(r)!);
       return jsonResponse(200, {'ok': true});
+    })
+    ..get('/admin/recovery', (Request r) {
+      _requireAdmin(r);
+      final rec = service.activeRecovery;
+      return jsonResponse(200, {
+        'active': rec != null,
+        if (rec != null) ...{
+          'epoch': rec.epoch,
+          'startedAt': rec.startedAt.toUtc().toIso8601String(),
+          'expiresAt': rec.expiresAt.toUtc().toIso8601String(),
+        },
+      });
+    })
+    ..post('/admin/recovery/end', (Request r) async {
+      _requireAdmin(r);
+      await service.endRecovery();
+      return jsonResponse(200, {'active': false});
+    })
+    ..post('/classes/<id>/recovery/roster', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final SignedRoster signed;
+      try {
+        signed = SignedRoster.fromJson(await _body(r));
+      } on HubError {
+        rethrow;
+      } on Object {
+        throw HubError.badRequest('imzalı roster bekleniyordu');
+      }
+      final (version, adopted) = await service.recoverRoster(id, signed);
+      return jsonResponse(200, {'rosterVersion': version, 'adopted': adopted});
+    })
+    ..post('/classes/<id>/recovery/events', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final raw = (await _body(r))['events'];
+      if (raw is! List<Object?>) {
+        throw HubError.badRequest('"events" listesi gerekli');
+      }
+      if (raw.length > maxEventsPerPage) {
+        throw HubError.badRequest(
+            'tek istekte en fazla $maxEventsPerPage olay');
+      }
+      final res = await service.recoverEvents(id, [
+        for (final e in raw) Event.fromJson(e! as Map<String, Object?>),
+      ]);
+      return jsonResponse(200, {
+        'added': res.added,
+        'duplicates': res.duplicates,
+        'rejected': [for (final x in res.rejected) x.toJson()],
+        'lastSeq': service.lastSeq(id),
+      });
     })
     ..get('/admin/teachers', (Request r) {
       _requireAdmin(r);
