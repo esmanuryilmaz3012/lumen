@@ -6,25 +6,18 @@ library;
 
 import 'package:lumen_core/lumen_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../auth/sign_in.dart';
 import '../../i18n/i18n.dart';
 import '../common.dart';
-import '../transfer_screen.dart' show QrView;
+import '../content_cards.dart';
 import 'teacher_common.dart';
-
-/// Link açıcı; testlerde değiştirilir.
-typedef LinkOpener = Future<bool> Function(Uri url);
-
-Future<bool> _openExternally(Uri url) =>
-    launchUrl(url, mode: LaunchMode.externalApplication);
 
 class ContentScreen extends StatelessWidget {
   const ContentScreen({
     super.key,
     required this.classId,
-    this.openLink = _openExternally,
+    this.openLink = openExternally,
   });
 
   final String classId;
@@ -56,18 +49,6 @@ class ContentScreen extends StatelessWidget {
       ]);
     } on SignInError catch (err) {
       if (context.mounted) showMessage(context, signInMessage(context, err));
-    }
-  }
-
-  Future<void> _open(BuildContext context, String url) async {
-    var opened = false;
-    try {
-      opened = await openLink(Uri.parse(url.trim()));
-    } on Object {
-      opened = false;
-    }
-    if (!opened && context.mounted) {
-      showMessage(context, context.t(I18nKeys.contentOpenFailed));
     }
   }
 
@@ -120,67 +101,15 @@ class ContentScreen extends StatelessWidget {
           Text(context.t(I18nKeys.contentAssignments), style: text.titleMedium),
           if (assignments.isEmpty) Text(context.t(I18nKeys.commonEmpty)),
           for (final a in assignments)
-            Card(
-              child: ListTile(
-                key: Key('assignment-${a.id}'),
-                leading: const Icon(Icons.assignment_outlined),
-                title: Text(a.data['title']! as String),
-                subtitle: Text(
-                  context.t(I18nKeys.contentDue, {
-                    'date': a.data['dueDate']! as String,
-                  }),
-                ),
-                trailing: deleteButton(a),
-              ),
-            ),
+            AssignmentTile(event: a, trailing: deleteButton(a)),
           const SizedBox(height: 16),
           Text(context.t(I18nKeys.contentNotes), style: text.titleMedium),
           if (notes.isEmpty) Text(context.t(I18nKeys.commonEmpty)),
           for (final n in notes)
-            Card(
-              key: Key('note-${n.id}'),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            n.data['title']! as String,
-                            style: text.titleMedium,
-                          ),
-                        ),
-                        deleteButton(n),
-                      ],
-                    ),
-                    if ((n.data['body'] as String? ?? '').isNotEmpty)
-                      Text(n.data['body']! as String),
-                    if (n.data['youtubeUrl'] case final String url) ...[
-                      const SizedBox(height: 12),
-                      Center(child: QrView(url, size: 180)),
-                      const SizedBox(height: 8),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          url,
-                          style: text.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      Center(
-                        child: TextButton.icon(
-                          key: Key('open-${n.id}'),
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(context.t(I18nKeys.contentOpen)),
-                          onPressed: () => _open(context, url),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            LessonNoteCard(
+              event: n,
+              openLink: openLink,
+              trailing: deleteButton(n),
             ),
         ],
       ),

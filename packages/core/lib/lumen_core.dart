@@ -18,6 +18,8 @@ export 'src/i18n/keys_sms_ai.dart';
 export 'src/i18n/keys_web.dart';
 export 'src/i18n/locales.dart';
 export 'src/meetings/meetings.dart';
+export 'src/member/explanations.dart';
+export 'src/member/member_view.dart';
 export 'src/net/dns_message.dart';
 export 'src/risk/risk_config.dart';
 export 'src/risk/risk_engine.dart';
