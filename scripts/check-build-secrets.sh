@@ -36,9 +36,14 @@ for t in "${targets[@]}"; do
     mkdir -p "$dir"
     unzip -qq -o "$t" -d "$dir"
   fi
-  if LC_ALL=C grep -rEaol "$PATTERN" "$dir" >"$work/hits" 2>/dev/null; then
+  # Derlenmiş kodda bitişik tanımlayıcılar ("…sk-surfaceContainer…") "sk-"
+  # kalıbına takılabilir; gerçek anahtarlarda rakam bulunur, rakamsızlar elenir.
+  LC_ALL=C grep -rEao "$PATTERN" "$dir" 2>/dev/null \
+    | awk '{ m = $0; sub(/^[^:]*:/, "", m); if (m ~ /^sk-/ && m !~ /[0-9]/) next; print }' \
+    >"$work/hits" || true
+  if [ -s "$work/hits" ]; then
     echo "ANAHTAR BULUNDU: $t" >&2
-    sed "s#^$work/##" "$work/hits" >&2
+    cut -d: -f1 "$work/hits" | sort -u | sed "s#^$work/##" >&2
     found=1
   else
     echo "temiz: $t"

@@ -77,9 +77,9 @@ iOS: §13'teki dört akış (giriş, yoklama, risk ışığı, eşitleme) Ş-6'd
 **9. İstemci build'inde anahtar yok**
 - CI `secrets-guard`: kaynak kodda `AIza…` taraması.
 - `scripts/check-build-secrets.sh`: mobil APK, gateway APK ve web derlemesi (`apps/web/build/web`) açılıp taranır.
-  - Aranan kalıplar: Google/Gemini `AIza…`, `sk-ant-…`, `sk-…`, özel anahtar başlığı, `GEMINI_API_KEY=` / `GOOGLE_API_KEY=`.
+  - Aranan kalıplar: Google/Gemini `AIza…`, `sk-ant-…`, `sk-…` (rakam içerenler; derlenmiş koddaki bitişik tanımlayıcılar elenir), özel anahtar başlığı, `GEMINI_API_KEY=` / `GOOGLE_API_KEY=`.
   - CI'da her derlemeden sonra çalışır.
-  - Sahte bir anahtarla yakaladığı yerelde denendi.
+  - Yerelde mobil ve gateway debug APK temiz çıktı; sahte anahtarla yakaladığı denendi.
 - Mimari olarak da istemcide bulut anahtarı yoktur: model yalnızca hub'da, loopback Ollama (ADR-043).
 
 **10. İnternetsiz hub**
