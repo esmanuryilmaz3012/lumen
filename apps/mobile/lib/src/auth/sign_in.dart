@@ -114,6 +114,30 @@ class SyncReport {
 
   /// Hub'ın adresi değişmişti; yerel ağda bulunup güncellendi.
   bool relocated = false;
+
+  /// Hub yedekten açılmıştı ve bu cihaz kurtarma adımını yaptı (ADR-044).
+  bool recovered = false;
+
+  /// Kurtarmada hub'a yeniden eklenen olay sayısı.
+  int recoveryAdded = 0;
+
+  /// Kurtarmada hub'ın kabul etmediği olaylar. Normal eşitlemenin tersine
+  /// bunlar yerelden **silinmez**; kullanıcıya gösterilir.
+  final List<RecoveryRejection> recoveryRejected = [];
+
+  /// Yedekte bulunmayan sınıflar (yedekten sonra açılmış, ADR-044).
+  final List<String> recoveryMissingClasses = [];
+}
+
+/// Yedek hub'ın kurtarmada kabul etmediği bir olay.
+class RecoveryRejection {
+  const RecoveryRejection(this.classId, this.eventId, this.reason);
+
+  final String classId;
+  final String eventId;
+
+  /// Hub'ın gerekçesi (hub dilinde, Türkçe).
+  final String reason;
 }
 
 typedef HubClientFactory = HubClient Function(HubPairing pairing);
@@ -435,14 +459,20 @@ class AccessService {
     try {
       final verifier = _verifier();
       SimplePublicKey? key;
+      final epoch = await _newRestoreEpoch(client);
+      // Dönem ancak bütün öğretmen hesapları kurtarmayı yapınca kaydedilir.
+      var recoveryDone = true;
       for (final a in store.accounts()) {
+        final teacher = a.role == MemberRole.teacher;
         if (tokenState(a) is TokenExpired) {
           report.needsReauth.add(a.id);
+          if (teacher) recoveryDone = false;
           continue;
         }
         try {
           key ??= await _syncKey(client);
-          if (a.role == MemberRole.teacher) {
+          if (teacher) {
+            if (epoch != null) await _recover(client, a, report);
             await _syncTeacher(client, verifier, a, key, report);
           } else {
             await _syncMember(client, verifier, a, key);
@@ -459,6 +489,7 @@ class AccessService {
               ..tokenExpiresAt = null;
             store.saveAccount(a);
             report.needsReauth.add(a.id);
+            if (teacher) recoveryDone = false;
           } else {
             rethrow;
           }
@@ -472,12 +503,85 @@ class AccessService {
         }
       }
       if (report.reachedHub) store.markSynced(_clock(), SyncPath.lan);
+      if (epoch != null && recoveryDone) {
+        store.savePairing(store.pairing!.withRestoreEpoch(epoch));
+      }
       return report;
     } on HubUnreachable catch (e) {
       throw SignInError(SignInProblem.unreachable, e);
     } finally {
       client.close();
     }
+  }
+
+  /// Hub yedekten açıldıysa ve bu cihaz o dönemin kurtarmasını henüz
+  /// yapmadıysa dönemin kimliği; değilse `null` (ADR-044). Yalnızca geçerli
+  /// oturumlu bir öğretmen hesabı varsa sorulur: kurtarma öğretmen işidir.
+  Future<String?> _newRestoreEpoch(HubClient client) async {
+    final teacherOnline = store.accounts().any(
+      (a) => a.role == MemberRole.teacher && tokenState(a) is! TokenExpired,
+    );
+    if (!teacherOnline) return null;
+    final info = await client.hubInfo();
+    final p = store.pairing!;
+    if (info['hubId'] != p.hubId) {
+      throw HubApiError(200, 'bad_response', 'hub-info eşleşmiyor');
+    }
+    final epoch = info['restoreEpoch'];
+    return epoch is String && epoch != p.restoreEpoch ? epoch : null;
+  }
+
+  /// Yedekten açılan hub'a bu öğretmenin sınıflarını geri verir (#20):
+  /// önce son imzalı roster, sonra **tüm** günlük (hub'dan gelenler dahil)
+  /// sayfa sayfa. Reddedilen olaylar silinmez, rapora yazılır. Ardından
+  /// `hubSeq` sıfırlanır; normal eşitleme hub'ın günlüğünü baştan çeker.
+  Future<void> _recover(
+    HubClient client,
+    LocalAccount a,
+    SyncReport report,
+  ) async {
+    final token = a.token!;
+    for (final c in a.classIds) {
+      try {
+        if (store.roster(c) case final signed?) {
+          await client.recoveryRoster(token, c, signed);
+        }
+        final events = store.eventLog(c).events;
+        for (var i = 0; i < events.length; i += hubSyncPageSize) {
+          final end = i + hubSyncPageSize < events.length
+              ? i + hubSyncPageSize
+              : events.length;
+          final b = await client.recoveryEvents(
+            token,
+            c,
+            events.sublist(i, end),
+          );
+          report.recoveryAdded += (b['added'] as num?)?.toInt() ?? 0;
+          final rejected = [
+            for (final r in (b['rejected'] as List<Object?>?) ?? const [])
+              RejectedEvent.fromJson(r! as Map<String, Object?>),
+          ];
+          // Bekleyen bir olay reddedildiyse normal eşitleme onu yeniden
+          // gönderip reddedilince silerdi. Gönderilmiş sayılır ve yerelde
+          // kalır; kullanıcı ne yapacağına karar verir.
+          store.markSent(c, [for (final x in rejected) x.id]);
+          report.recoveryRejected.addAll([
+            for (final x in rejected) RecoveryRejection(c, x.id, x.reason),
+          ]);
+        }
+        store.setHubSeq(c, 0);
+      } on HubApiError catch (e) {
+        if (e.status == 404) {
+          // Sınıf yedekte yok (yedekten sonra açılmış): admin yeniden açar.
+          report.recoveryMissingClasses.add(c);
+          continue;
+        }
+        // Hub kurtarma dönemini kapatmış: geri verilecek bir yer kalmadı.
+        if (e.status == 409 && e.code == 'not_in_recovery') break;
+        rethrow;
+      }
+    }
+    report.recovered = true;
   }
 
   /// Hub'ın X25519 eşitleme anahtarı. Adım 4'te eşleşmiş cihazda yoksa

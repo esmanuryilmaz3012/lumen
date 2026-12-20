@@ -365,6 +365,13 @@ abstract final class I18nKeys {
   static const aiUndoConfirm = 'aiScreen.undoConfirm';
   static const aiNoteTitle = 'aiNote.title';
   static const aiNoteApproved = 'aiNote.approved';
+
+  // Yedek hub kurtarması (ADR-021)
+  static const syncRecovered = 'home.syncRecovered';
+  static const syncRecoveryTitle = 'home.syncRecoveryTitle';
+  static const syncRecoveryNote = 'home.syncRecoveryNote';
+  static const syncRecoveryMissing = 'home.syncRecoveryMissing';
+  static const commonClose = 'common.close';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -743,6 +750,14 @@ const Map<String, String> _coreTr = {
       'Bu not geri alınsın mı? Bir sonraki eşitlemede öğrenci ve veli cihazından da kalkar.',
   'aiNote.title': 'Öğretmeninizden notlar',
   'aiNote.approved': 'Öğretmen onayladı · {date}',
+  'home.syncRecovered':
+      'Hub yedekten açılmış; bu telefondaki {count} kayıt hub\'a geri yüklendi.',
+  'home.syncRecoveryTitle': 'Yedek hub\'a aktarılamayan kayıtlar',
+  'home.syncRecoveryNote':
+      'Bu kayıtlar telefonda duruyor, silinmedi. Okul yöneticisine bildirin.',
+  'home.syncRecoveryMissing':
+      'Şu sınıflar yedekte yok: {classes}. Okul yöneticisine bildirin.',
+  'common.close': 'Kapat',
   'sms.length.parts.one': '{n} parça',
   'sms.length.parts.two': '{n} parça',
   'sms.length.parts.few': '{n} parça',
@@ -1117,6 +1132,14 @@ const Map<String, String> _coreAr = {
       'هل تريد سحب هذه الملاحظة؟ ستُحذف أيضًا من جهاز الطالب ووليّ الأمر في المزامنة التالية.',
   'aiNote.title': 'ملاحظات من معلمك',
   'aiNote.approved': 'وافق عليها المعلم · {date}',
+  'home.syncRecovered':
+      'فُتح الخادم المحلي من نسخة احتياطية. عدد السجلات المعادة من هذا الهاتف: {count}.',
+  'home.syncRecoveryTitle': 'سجلات لم تُنقل إلى الخادم الاحتياطي',
+  'home.syncRecoveryNote':
+      'هذه السجلات باقية في الهاتف ولم تُحذف. أبلغ إدارة المدرسة.',
+  'home.syncRecoveryMissing':
+      'هذه الصفوف غير موجودة في النسخة الاحتياطية: {classes}. أبلغ إدارة المدرسة.',
+  'common.close': 'إغلاق',
   'sms.length.parts.one': '{n} جزء',
   'sms.length.parts.two': '{n} جزأين',
   'sms.length.parts.few': '{n} أجزاء',
@@ -1502,6 +1525,14 @@ const Map<String, String> _coreEn = {
       'Withdraw this note? It is also removed from the student and guardian devices at the next sync.',
   'aiNote.title': 'Notes from your teacher',
   'aiNote.approved': 'Approved by the teacher · {date}',
+  'home.syncRecovered':
+      'The hub was restored from a backup; {count} records from this phone were sent back to it.',
+  'home.syncRecoveryTitle': 'Records the backup hub did not accept',
+  'home.syncRecoveryNote':
+      'These records are still on this phone; nothing was deleted. Please tell the school administrator.',
+  'home.syncRecoveryMissing':
+      'These classes are not in the backup: {classes}. Please tell the school administrator.',
+  'common.close': 'Close',
   'sms.length.parts.one': '{n} SMS part',
   'sms.length.parts.two': '{n} SMS parts',
   'sms.length.parts.few': '{n} SMS parts',

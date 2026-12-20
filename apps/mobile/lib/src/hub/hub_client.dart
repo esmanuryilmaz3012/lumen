@@ -243,6 +243,36 @@ class HubClient {
   ) => _sealed('/api/v1/me/sync', token, hubSyncKey, const {});
 
   /// Öğretmen LAN eşitlemesi: gönderir ve alır (ADR-016).
+  // ------------------------------------- yedek hub kurtarması (ADR-044)
+
+  /// Cihazdaki son imzalı roster'ı yedekten açılan hub'a verir. Hub yalnızca
+  /// kendi imzasını ve kendisindekinden yüksek sürümü benimser.
+  Future<Map<String, Object?>> recoveryRoster(
+    String token,
+    String classId,
+    SignedRoster roster,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/recovery/roster',
+    token: token,
+    body: roster.toJson(),
+  );
+
+  /// Cihazın günlüğünden bir sayfa (en fazla [hubSyncPageSize] olay).
+  /// Yanıt: `{added, duplicates, rejected: [{id, reason}], lastSeq}`.
+  Future<Map<String, Object?>> recoveryEvents(
+    String token,
+    String classId,
+    List<Event> events,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/recovery/events',
+    token: token,
+    body: {
+      'events': [for (final e in events) e.toJson()],
+    },
+  );
+
   Future<HubSyncResponse> sync(
     String token,
     SimplePublicKey hubSyncKey,
