@@ -78,6 +78,19 @@ class HubClient {
     ];
   }
 
+  /// Müdür: sınıflar ve öğrenci sayıları (ADR-042).
+  Future<List<Map<String, Object?>>> adminRiskClasses(String token) async {
+    final b = await _send('GET', '/api/v1/admin/classes', token: token);
+    return [
+      for (final c in b['classes']! as List<Object?>)
+        c! as Map<String, Object?>,
+    ];
+  }
+
+  /// Müdür: sınıfın risk girdileri `{classId, term, asOf, students}`.
+  Future<Map<String, Object?>> adminClassRisk(String token, String classId) =>
+      _send('GET', '/api/v1/admin/classes/$classId/risk', token: token);
+
   Future<Map<String, Object?>> createTeacher(
     String token, {
     required String username,

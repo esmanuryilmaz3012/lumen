@@ -145,9 +145,13 @@ List<StudentRiskStatus> evaluateClass(
         config: config,
       ),
   ];
-  statuses.sort((a, b) {
+  return sortByRisk(statuses);
+}
+
+/// En yüksek riskli öğrenci önce; eşitlikte öğrenci kimliği sırası. Öğretmen,
+/// veli ve müdür listeleri aynı sırayı kullanır (ADR-018, ADR-022).
+List<StudentRiskStatus> sortByRisk(List<StudentRiskStatus> statuses) => statuses
+  ..sort((a, b) {
     final byScore = (b.result.score).compareTo(a.result.score);
     return byScore != 0 ? byScore : a.studentId.compareTo(b.studentId);
   });
-  return statuses;
-}

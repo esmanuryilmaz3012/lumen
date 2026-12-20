@@ -107,6 +107,9 @@ class HubFixture {
 
   Future<void> dispose() async {
     await servers.close();
+    // Bekleyen veya süren sürekli yedek bitmeden klasör silinirse Windows
+    // dosyayı kilitli bulur (errno 32).
+    await runtime.close();
     await dir.delete(recursive: true);
   }
 }

@@ -1,6 +1,6 @@
 /// Okul yöneticisi (müdür) ekranları (§3.3, ADR-017): giriş, öğretmen ekleme,
-/// sınıf açma ve sınıfa öğretmen atama. Yalnızca hub'a bağlıyken çalışır;
-/// cihaza hiçbir şey kaydedilmez.
+/// sınıf açma, sınıfa öğretmen atama ve sınıfların risk durumu (ADR-022).
+/// Yalnızca hub'a bağlıyken çalışır; cihaza hiçbir şey kaydedilmez.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,7 @@ import 'package:lumen_core/lumen_core.dart';
 import '../auth/local_auth.dart';
 import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
+import 'admin_risk_screen.dart';
 import 'common.dart';
 
 String adminMessage(BuildContext context, AdminError e) => switch (e.problem) {
@@ -131,6 +132,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   List<TeacherInfo> _teachers = const [];
   List<ClassSummary> _classes = const [];
+  List<RiskClassSummary> _riskClasses = const [];
   bool _loading = true;
   String? _error;
 
@@ -154,10 +156,12 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       final teachers = await widget.session.teachers();
       final classes = await widget.session.classes();
+      final riskClasses = await widget.session.riskClasses();
       if (!mounted) return;
       setState(() {
         _teachers = teachers;
         _classes = classes;
+        _riskClasses = riskClasses;
       });
     } on AdminError catch (e) {
       if (mounted) setState(() => _error = adminMessage(context, e));
@@ -299,6 +303,39 @@ class _AdminScreenState extends State<AdminScreen> {
                     tooltip: context.t(I18nKeys.adminAssignTeacher),
                     icon: const Icon(Icons.person_add_alt),
                     onPressed: () => _assign(c),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                context.t(I18nKeys.adminRiskTitle),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (!_loading && _riskClasses.isEmpty)
+              Text(context.t(I18nKeys.adminNoClasses)),
+            for (final c in _riskClasses)
+              Card(
+                child: ListTile(
+                  key: Key('risk-class-${c.id}'),
+                  leading: const Icon(Icons.traffic_outlined),
+                  title: Text(c.name),
+                  subtitle: Text(
+                    context.t(I18nKeys.adminRiskStudents, {
+                      'count': c.studentCount,
+                    }),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdminClassRiskScreen(
+                        session: widget.session,
+                        classId: c.id,
+                        className: c.name,
+                      ),
+                    ),
                   ),
                 ),
               ),
