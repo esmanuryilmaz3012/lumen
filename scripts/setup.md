@@ -178,16 +178,24 @@ toplu yoklama, eşitleme ve risk tablosunun core ile aynı sonucu vermesi.
 
 ## Hub, SMS, YZ (Ş)
 
+Hub'ın ayrıntılı belgesi `apps/hub/README.md`, gateway'inki `apps/sms_gateway/README.md` dosyasındadır.
+Kararlar: ADR-009, ADR-013, ADR-014, ADR-016 (hub), ADR-040, ADR-041, ADR-045 (SMS), ADR-043 (YZ),
+ADR-044 (yedek hub).
+
 ### Hub'ı yerelde çalıştırma
 ```bash
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data setup
-dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve --backup-dir ./hub-yedek
 ```
-- `setup` okul adını, admin kullanıcısını, şifre ve PIN'i ve anahtar deposu parolasını sorar.
-- `serve` her açılışta parolayı sorar. HTTPS API 8443'te, CA indirme sayfası `http://<ip>:8080/` adresindedir.
+- `setup` okul adını, admin kullanıcısını, şifre ve PIN'i ve anahtar deposu parolasını sorar. Parola
+  hiçbir yere kaydedilmez; unutulursa veri açılamaz.
+- `serve` her açılışta parolayı sorar. HTTPS API ve web masaüstü 8443'te, CA indirme sayfası
+  `http://<ip>:8080/` adresindedir.
 - `serve` ve `pairing` eşleşme QR'ını terminale çizer; mobil uygulama bunu "Okul kurulumu (Hub)" ekranında tarar.
-- `hub-data/` `.gitignore`'dadır. Ayrıntılar: `apps/hub/README.md`, ADR-009, ADR-013, ADR-014.
+- `serve` penceresine `gateway` yazıp Enter'a basmak SMS gateway eşleşme QR'ını gösterir.
+- `hub-data/` ve `hub-yedek/` `.gitignore`'dadır; repoya girmez.
 - Windows `curl` okul CA'sında iptal denetimi yapamaz: `curl --ssl-no-revoke --cacert ca.pem https://127.0.0.1:8443/health`.
+  macOS/Linux: `curl --cacert hub-data/pki/ca.pem https://127.0.0.1:8443/health`.
 - **Sabit IP önerilir.** Modemin DHCP ayarlarından hub bilgisayarına sabit bir adres ayırın. Adres
   değişirse telefonlar hub'ı yerel ağda (mDNS) yeniden bulur. Ancak hub'ın sertifikası yeni adresi ancak
   hub yeniden başlatılınca içerir (ADR-016).
@@ -199,8 +207,59 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve
 
 Hub internet gerektirmez.
 
-### Hub modeli (opsiyonel, Katman 2a)
-```powershell
-./scripts/download-model.ps1
+### Yedek hub (ADR-044)
+`serve --backup-dir <klasör>` her değişiklikten 30 sn sonra şifreli yedek alır. Hub bozulursa başka
+bir bilgisayarda:
+```bash
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data restore --from <yedek klasörü>
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve --backup-dir <yeni yedek yeri>
 ```
-Model dosyaları repoya girmez.
+Eski hub'ın parolası sorulur. Hedef klasör boş olmalıdır. Eski hub bilgisayarı bir daha açılmaz. Hub kapalıyken
+tek seferlik yedek: `backup --to <klasör>`.
+
+### SMS gateway telefonu (ADR-041)
+```bash
+cd apps/sms_gateway
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+flutter test
+```
+Eşleşme: hub penceresinde `gateway` → telefonda "Hub QR kodunu tara" → SMS izni. Ayrıntı ve hata
+nedenleri: `apps/sms_gateway/README.md`.
+
+**Gerçek SMS yalnızca kendi test numaranıza gönderilir.** Velilerin numaralarıyla deneme yapılmaz.
+Emülatör SMS gönderemez; gerçek gönderim SIM kartlı telefonla denenir.
+
+### Hub modeli (opsiyonel, Katman 2a, ADR-043)
+```bash
+./scripts/download-model.sh            # Windows: ./scripts/download-model.ps1
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./hub-data serve --ai-model gemma3:4b
+```
+- Betik Ollama ile `gemma3:4b` modelini indirir. Başka bir model adı da verilebilir:
+  `download-model.sh qwen2.5:3b`.
+- Ollama kurulu değilse betik hiçbir şey indirmez ve hatasız çıkar. Hub da "yerel model bulunamadı"
+  yazar; yapay zekâ görevleri şablonlarla (Katman 1) çalışmaya devam eder.
+- Model yalnızca hub bilgisayarında çalışır (`--ollama-url` loopback olmalı). Model dosyaları
+  Ollama'nın kendi klasörüne iner; repoya girmez.
+- 4B model birkaç GB disk ve bellek ister; en az 8 GB RAM önerilir. Gerçek model denemesi E bilgisayarında yapılır.
+
+### Ş testleri
+```bash
+(cd packages/core && dart test)        # şablonlar, kimliksizleştirme, SMS uzunluğu ve metinler
+(cd apps/hub && dart test)             # gerçek HTTPS hub'larıyla uçtan uca
+(cd apps/sms_gateway && flutter test)  # gerçek hub'a karşı eşleşme ve gönderim
+```
+`apps/hub/test/mdns_test.dart` ve `apps/mobile/test/sync_e2e_test.dart`'taki "gerçek UDP" testleri, çok
+noktaya yayını engelleyen ağlarda (bazı macOS ve VPN kurulumları) düşebilir; bu ortamdandır.
+
+### Sık sorunlar
+| Belirti | Çözüm |
+|---|---|
+| `parola yanlış veya anahtar deposu bozulmuş` | Parola yanlış; kurtarılamaz |
+| `Hata: port 8443 kullanımda` | Başka bir hub açık; kapatın ya da `--https-port`/`--http-port` verin |
+| Telefon hub'ı bulamıyor | Aynı Wi-Fi mı, konuk ağı mı? QR adresi yanlışsa `--advertise <ip>` |
+| `Yedek: kapalı` | `--backup-dir` verin |
+| `yerel model ... bulunamadı` | Ollama çalışmıyor; şablonlar çalışır |
+| Gateway "Hub'a ulaşılamıyor" | Telefon Wi-Fi'da mı, hub açık mı? Mesajlar kuyrukta bekler |
+
+Tam tablo: `apps/hub/README.md`, "Sorun giderme".

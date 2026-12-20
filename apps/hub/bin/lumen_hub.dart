@@ -112,6 +112,27 @@ Komutlar:
 
 ${parser.usage}''';
 
+/// Sunucu soketi açılamadığında okunaklı mesaj (yığın izi yerine).
+String _portProblem(
+  SocketException e, {
+  required int httpsPort,
+  required int httpPort,
+}) {
+  final port = e.port ?? 0;
+  final which = port == httpPort ? '--http-port' : '--https-port';
+  final code = e.osError?.errorCode;
+  // EADDRINUSE: Linux 98, macOS 48, Windows 10048.
+  final inUse = code == 98 || code == 48 || code == 10048;
+  if (inUse) {
+    final repair =
+        which == '--https-port' ? ' (telefonlar yeniden eşleşmeli)' : '';
+    return 'port $port kullanımda: başka bir hub ya da program açık olabilir. '
+        'Onu kapatın ya da $which ile başka bir port verin$repair.';
+  }
+  return 'port $port açılamadı (${e.osError?.message ?? e.message}). '
+      '$which ile başka bir port deneyin.';
+}
+
 Never _fail(String message) {
   stderr.writeln('Hata: $message');
   exit(1);
@@ -194,13 +215,19 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   final httpPort = _port(cmd, 'http-port');
   final addresses = await hubIpAddresses();
   final advertise = _advertise(cmd, addresses);
-  final servers = await startHub(
-    hub,
-    address: InternetAddress(cmd.option('host')!),
-    httpsPort: httpsPort,
-    httpPort: httpPort,
-    certificateAddresses: addresses,
-  );
+  final HubServers servers;
+  try {
+    servers = await startHub(
+      hub,
+      address: InternetAddress(cmd.option('host')!),
+      httpsPort: httpsPort,
+      httpPort: httpPort,
+      certificateAddresses: addresses,
+    );
+  } on SocketException catch (e) {
+    await hub.close();
+    _fail(_portProblem(e, httpsPort: httpsPort, httpPort: httpPort));
+  }
   final pairing = hub.info.pairingPayload(
     addresses: addresses,
     httpsPort: servers.https.port,

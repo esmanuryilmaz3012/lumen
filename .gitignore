@@ -24,6 +24,11 @@ coverage/
 key.properties
 apps/hub/secrets/
 **/hub-data/
+# Hub yedekleri (ADR-044): şifreli de olsa repoya girmez
+**/hub-yedek/
+**/lumen-hub-backup/
+**/lumen-hub-backup-prev/
+**/.lumen-hub-backup.tmp/
 **/lumen-ca/
 
 # --- Şifreli yerel veritabanları ve dışa aktarımlar ---
