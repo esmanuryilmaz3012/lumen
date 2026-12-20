@@ -51,6 +51,10 @@ void main() {
     late ActiveSession teacher;
     late Event ghost;
     late Event waiting;
+    // İkinci öğretmen: hesabı yedekte var, 3-A'ya yedekten sonra atandı.
+    late DeviceFixture dev2;
+    late String mehmetId;
+    late Event lateTeacherEvent;
 
     setUp(() async {
       await online(() async {
@@ -63,19 +67,29 @@ void main() {
           'role': 'student',
           'displayName': 'Ali',
         });
-        dev = await DeviceFixture.create(
-          discovery: () async => [
-            if (b case final hub?)
-              DiscoveredHub(
-                hubId: hub.runtime.info.hubId,
-                schoolName: 'Deneme Okulu',
-                fingerprintPrefix: '',
-                port: hub.servers.https.port,
-                addresses: const ['127.0.0.1'],
-              ),
-          ],
-        );
+        Future<List<DiscoveredHub>> discover() async => [
+          if (b case final hub?)
+            DiscoveredHub(
+              hubId: hub.runtime.info.hubId,
+              schoolName: 'Deneme Okulu',
+              fingerprintPrefix: '',
+              port: hub.servers.https.port,
+              addresses: const ['127.0.0.1'],
+            ),
+        ];
+        dev = await DeviceFixture.create(discovery: discover);
         dev.store.savePairing(await pairWithHub(a.code));
+        final mehmet = await a.runtime.service.createTeacher(
+          username: 'mehmet',
+          displayName: 'Mehmet Öğretmen',
+          password: 'ogretmen-sifre',
+          pin: '5678',
+        );
+        mehmetId = mehmet.id;
+        await a.runtime.service.createClass('4-B', [mehmet.id]);
+        dev2 = await DeviceFixture.create(discovery: discover);
+        dev2.store.savePairing(await pairWithHub(a.code));
+        await dev2.access.teacherLogin('mehmet', 'ogretmen-sifre', '5678');
         teacher = await dev.access.teacherLogin(
           'ayse',
           'ogretmen-sifre',
@@ -124,6 +138,15 @@ void main() {
           ..addLocalEvents(classId, [ghost])
           ..markSent(classId, [ghost.id]);
 
+        // Yedekten sonra Mehmet 3-A'ya atanır ve bir kayıt yazar.
+        await a.runtime.service.addTeacherToClass(classId, mehmetId);
+        await dev2.access.sync();
+        final m = dev2.store.accounts().single;
+        lateTeacherEvent = (await dev2.access.recordEvents(m, classId, [
+          absent('s-2', '2026-12-06'),
+        ])).single;
+        await dev2.access.sync();
+
         // Hub A bozuldu; yedekten hub B başka bir portta açılır.
         await a.servers.close();
         b = await HubFixture.restoreFrom(Directory('${tmp.path}/yedek'));
@@ -132,6 +155,7 @@ void main() {
 
     tearDown(() async {
       await dev.dispose();
+      await dev2.dispose();
       await b?.dispose();
       b = null;
       await a.dispose();
@@ -195,6 +219,30 @@ void main() {
       expect(r.recovered, isFalse);
       expect(r.needsReauth, [teacher.account.id]);
       expect(dev.store.pairing!.restoreEpoch, isNull);
+    });
+
+    test('öğretmen sınıfa yedekten sonra atandıysa (403) sınıfın verisi '
+        'telefonda kalır; admin atayınca kurtarma tamamlanır', () async {
+      final hubB = b!;
+      final epoch = hubB.runtime.service.activeRecovery!.epoch;
+
+      final r = await online(dev2.access.sync);
+      expect(r.recovered, isTrue);
+      expect(r.recoveryMissingClasses, [classId]);
+      expect(dev2.store.pairing!.restoreEpoch, isNull, reason: 'yeniden dene');
+      final m = dev2.store.accounts().single;
+      expect(m.classIds, contains(classId), reason: 'sınıf düşürülmedi');
+      expect(dev2.store.eventLog(classId)[lateTeacherEvent.id], isNotNull);
+
+      await hubB.runtime.service.addTeacherToClass(classId, mehmetId);
+      final again = await online(dev2.access.sync);
+      expect(again.recovered, isTrue);
+      expect(again.recoveryMissingClasses, isEmpty);
+      expect(
+        hubB.runtime.service.classLog(classId)[lateTeacherEvent.id],
+        isNotNull,
+      );
+      expect(dev2.store.pairing!.restoreEpoch, epoch);
     });
   });
 

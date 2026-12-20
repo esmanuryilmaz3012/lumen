@@ -772,7 +772,7 @@ const Map<String, String> _coreTr = {
   'home.syncRecoveryNote':
       'Bu kayıtlar telefonda duruyor, silinmedi. Okul yöneticisine bildirin.',
   'home.syncRecoveryMissing':
-      'Şu sınıflar yedekte yok: {classes}. Okul yöneticisine bildirin.',
+      'Şu sınıfların kayıtları yedek hub\'a aktarılamadı: {classes}. Kayıtlar bu telefonda saklanıyor; okul yöneticisine bildirin.',
   'common.close': 'Kapat',
   'sms.length.parts.one': '{n} parça',
   'sms.length.parts.two': '{n} parça',
@@ -1163,7 +1163,7 @@ const Map<String, String> _coreAr = {
   'home.syncRecoveryNote':
       'هذه السجلات باقية في الهاتف ولم تُحذف. أبلغ إدارة المدرسة.',
   'home.syncRecoveryMissing':
-      'هذه الصفوف غير موجودة في النسخة الاحتياطية: {classes}. أبلغ إدارة المدرسة.',
+      'تعذر نقل سجلات هذه الصفوف إلى الخادم الاحتياطي: {classes}. السجلات محفوظة على هذا الهاتف؛ أبلغ إدارة المدرسة.',
   'common.close': 'إغلاق',
   'sms.length.parts.one': '{n} جزء',
   'sms.length.parts.two': '{n} جزأين',
@@ -1565,7 +1565,7 @@ const Map<String, String> _coreEn = {
   'home.syncRecoveryNote':
       'These records are still on this phone; nothing was deleted. Please tell the school administrator.',
   'home.syncRecoveryMissing':
-      'These classes are not in the backup: {classes}. Please tell the school administrator.',
+      'Records of these classes could not be moved to the backup hub: {classes}. They are kept on this phone; please tell the school administrator.',
   'common.close': 'Close',
   'sms.length.parts.one': '{n} SMS part',
   'sms.length.parts.two': '{n} SMS parts',
