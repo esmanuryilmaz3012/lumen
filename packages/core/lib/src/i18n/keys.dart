@@ -157,6 +157,13 @@ abstract final class I18nKeys {
   static const adminUsernameTaken = 'admin.usernameTaken';
   static const adminFailed = 'admin.failed';
   static const adminSessionEnded = 'admin.sessionEnded';
+  static const adminRiskTitle = 'admin.risk.title';
+  static const adminRiskStudents = 'admin.risk.students';
+  static const adminRiskPeriod = 'admin.risk.period';
+  static const adminRiskNote = 'admin.risk.note';
+  static const adminRiskEmpty = 'admin.risk.empty';
+  static const adminRiskRetry = 'admin.risk.retry';
+  static const adminRiskUnavailable = 'admin.risk.unavailable';
   static const commonSave = 'common.save';
 
   // Hub olmadan aktarım (ADR-016)
@@ -508,7 +515,7 @@ const Map<String, String> _coreTr = {
   'auth.wrongRole':
       'Bu hesap bu giriş için değil. Öğretmenler "Öğretmen", müdür "Okul yöneticisi" girişini kullanır.',
   'admin.hint':
-      'Öğretmen hesabı açın ve sınıfa atayın. Öğretmen kendi telefonunda bu kullanıcı adı, şifre ve PIN ile girer. Öğrenci bilgileri burada görünmez.',
+      'Öğretmen hesabı açın ve sınıfa atayın. Öğretmen kendi telefonunda bu kullanıcı adı, şifre ve PIN ile girer. Öğrencilerin yalnızca risk ışıklarını görürsünüz.',
   'admin.teachers': 'Öğretmenler',
   'admin.classes': 'Sınıflar',
   'admin.addTeacher': 'Öğretmen ekle',
@@ -531,6 +538,15 @@ const Map<String, String> _coreTr = {
   'admin.failed':
       'İşlem yapılamadı. Bilgileri ve hub bağlantısını kontrol edin.',
   'admin.sessionEnded': 'Oturum sona erdi. Yeniden giriş yapın.',
+  'admin.risk.title': 'Sınıfların risk durumu',
+  'admin.risk.students': 'Öğrenci sayısı: {count}',
+  'admin.risk.period': 'Dönem {start} – {end} · {asOf} tarihine göre',
+  'admin.risk.note':
+      'Işıklar devamsızlık, sınav ortalaması ve görüşme sayısından bu telefonda hesaplanır. Ham kayıtlar ve veli bilgileri gösterilmez; bu ekran telefona kaydedilmez.',
+  'admin.risk.empty': 'Bu sınıfta öğrenci yok.',
+  'admin.risk.retry': 'Yeniden dene',
+  'admin.risk.unavailable':
+      'Bu hub risk görünümünü henüz desteklemiyor. Hub güncellenince burada görünür.',
   'common.save': 'Kaydet',
   'transfer.title': 'Hub olmadan eşitle',
   'transfer.hint':
@@ -756,7 +772,7 @@ const Map<String, String> _coreTr = {
   'home.syncRecoveryNote':
       'Bu kayıtlar telefonda duruyor, silinmedi. Okul yöneticisine bildirin.',
   'home.syncRecoveryMissing':
-      'Şu sınıflar yedekte yok: {classes}. Okul yöneticisine bildirin.',
+      'Şu sınıfların kayıtları yedek hub\'a aktarılamadı: {classes}. Kayıtlar bu telefonda saklanıyor; okul yöneticisine bildirin.',
   'common.close': 'Kapat',
   'sms.length.parts.one': '{n} parça',
   'sms.length.parts.two': '{n} parça',
@@ -891,7 +907,7 @@ const Map<String, String> _coreAr = {
   'auth.wrongRole':
       'هذا الحساب ليس لهذا الدخول. يستخدم المعلمون دخول "المعلم"، ويستخدم المدير دخول "مدير المدرسة".',
   'admin.hint':
-      'أنشئ حساب المعلم وعيّنه في صف. يدخل المعلم من هاتفه باسم المستخدم وكلمة المرور ورمز PIN هذه. لا تظهر بيانات الطلاب هنا.',
+      'أنشئ حساب المعلم وعيّنه في صف. يدخل المعلم من هاتفه باسم المستخدم وكلمة المرور ورمز PIN هذه. ترى إشارات الخطر للطلاب فقط.',
   'admin.teachers': 'المعلمون',
   'admin.classes': 'الصفوف',
   'admin.addTeacher': 'إضافة معلم',
@@ -913,6 +929,15 @@ const Map<String, String> _coreAr = {
   'admin.usernameTaken': 'اسم المستخدم هذا مستخدم بالفعل.',
   'admin.failed': 'تعذر إتمام العملية. تحقق من البيانات ومن الاتصال بالخادم.',
   'admin.sessionEnded': 'انتهت الجلسة. سجّل الدخول مجددًا.',
+  'admin.risk.title': 'حالة الخطر في الصفوف',
+  'admin.risk.students': 'عدد الطلاب: {count}',
+  'admin.risk.period': 'الفصل الدراسي {start} – {end} · حتى تاريخ {asOf}',
+  'admin.risk.note':
+      'تُحسب الإشارات على هذا الهاتف من الغياب ومتوسط الاختبارات وعدد اللقاءات. لا تُعرض السجلات الأصلية ولا بيانات أولياء الأمور، ولا تُحفظ هذه الشاشة على الهاتف.',
+  'admin.risk.empty': 'لا يوجد طلاب في هذا الصف.',
+  'admin.risk.retry': 'أعد المحاولة',
+  'admin.risk.unavailable':
+      'لا يدعم هذا الخادم عرض الخطر بعد. سيظهر هنا بعد تحديث الخادم.',
   'common.save': 'حفظ',
   'transfer.title': 'المزامنة بدون الخادم',
   'transfer.hint':
@@ -1138,7 +1163,7 @@ const Map<String, String> _coreAr = {
   'home.syncRecoveryNote':
       'هذه السجلات باقية في الهاتف ولم تُحذف. أبلغ إدارة المدرسة.',
   'home.syncRecoveryMissing':
-      'هذه الصفوف غير موجودة في النسخة الاحتياطية: {classes}. أبلغ إدارة المدرسة.',
+      'تعذر نقل سجلات هذه الصفوف إلى الخادم الاحتياطي: {classes}. السجلات محفوظة على هذا الهاتف؛ أبلغ إدارة المدرسة.',
   'common.close': 'إغلاق',
   'sms.length.parts.one': '{n} جزء',
   'sms.length.parts.two': '{n} جزأين',
@@ -1279,7 +1304,7 @@ const Map<String, String> _coreEn = {
   'auth.wrongRole':
       'This account is not for this sign-in. Teachers use "Teacher"; the principal uses "School administrator".',
   'admin.hint':
-      'Create teacher accounts and assign them to classes. Teachers sign in on their own phone with this username, password and PIN. Student data is not shown here.',
+      'Create teacher accounts and assign them to classes. Teachers sign in on their own phone with this username, password and PIN. You only see the students\' risk lights.',
   'admin.teachers': 'Teachers',
   'admin.classes': 'Classes',
   'admin.addTeacher': 'Add teacher',
@@ -1302,6 +1327,15 @@ const Map<String, String> _coreEn = {
   'admin.failed':
       'Could not complete. Check the details and the hub connection.',
   'admin.sessionEnded': 'Session ended. Please sign in again.',
+  'admin.risk.title': 'Risk status of classes',
+  'admin.risk.students': 'Students: {count}',
+  'admin.risk.period': 'Term {start} – {end} · as of {asOf}',
+  'admin.risk.note':
+      'Lights are calculated on this phone from absences, exam average and number of meetings. Raw records and guardian details are not shown; this screen is not saved on the phone.',
+  'admin.risk.empty': 'There are no students in this class.',
+  'admin.risk.retry': 'Try again',
+  'admin.risk.unavailable':
+      'This hub does not support the risk view yet. It will appear here once the hub is updated.',
   'common.save': 'Save',
   'transfer.title': 'Sync without hub',
   'transfer.hint':
@@ -1531,7 +1565,7 @@ const Map<String, String> _coreEn = {
   'home.syncRecoveryNote':
       'These records are still on this phone; nothing was deleted. Please tell the school administrator.',
   'home.syncRecoveryMissing':
-      'These classes are not in the backup: {classes}. Please tell the school administrator.',
+      'Records of these classes could not be moved to the backup hub: {classes}. They are kept on this phone; please tell the school administrator.',
   'common.close': 'Close',
   'sms.length.parts.one': '{n} SMS part',
   'sms.length.parts.two': '{n} SMS parts',

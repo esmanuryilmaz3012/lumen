@@ -28,6 +28,14 @@ geri vermiyordu:
     hub'ın gerekçesi.
 - **Yedekte olmayan sınıf (404):** kurtarma o sınıfı atlar ve pencerede gösterir. Admin sınıfı yeniden açar
   (ADR-044, bilinen sınır).
+- **Geri verilemeyen sınıf (404 veya 403):** 403, öğretmenin sınıfa yedek alındıktan sonra atandığı anlamına
+  gelir (Ş'nin PR #35 incelemesi). Her iki durumda da:
+  - Kurtarma o sınıfı atlar ve pencerede gösterir; diğer sınıflarla devam eder.
+  - Sınıfın verisi **telefonda tutulur.** Normal eşitleme hub'ın döndürmediği sınıfı telefondan siler; ama yedekten
+    sonraki kayıtların tek kopyası bu telefonda olabilir. Bu yüzden kurtarma dönemi boyunca silinmez.
+  - Dönem kaydedilmez. Admin öğretmeni sınıfa yeniden atayınca (veya sınıfı açınca) sonraki eşitleme kurtarmayı
+    tamamlar.
+  - Hub dönemi kapatınca (409) sınıf artık tutulmaz; normal kural geçerli olur (ADR-010, en az veri).
 - **Dönemin kaydedilmesi:** Dönem yalnızca bütün öğretmen hesapları kurtarmayı tamamlayınca kaydedilir.
   - Oturumu bitmiş bir öğretmen hesabı varsa dönem kaydedilmez. Öğretmen yeniden girince sonraki eşitleme
     kurtarmayı tamamlar.
@@ -46,6 +54,7 @@ geri vermiyordu:
   - telefon yeni adresi buluyor;
   - yedekten sonraki olayları, bekleyen olayı ve roster'ı geri veriyor;
   - reddedilen kayıt telefonda kalıyor;
+  - yedekten sonra sınıfa atanan öğretmenin (403) sınıf verisi telefonda kalıyor, admin atayınca kurtarma bitiyor;
   - dönem kaydedildikten sonra kurtarma tekrarlanmıyor;
   - yedek hub'ın sonraki roster'ı telefonun doğrulayıcısından geçiyor.
 - Gerçek telefon ve iki bilgisayarla deneme Ş ile birlikte yapılacak.

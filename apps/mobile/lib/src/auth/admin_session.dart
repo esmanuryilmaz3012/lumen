@@ -1,10 +1,13 @@
 /// Okul yöneticisinin (müdür) açık oturumu (ADR-017).
 ///
-/// Yönetici öğretmen hesabı açar, sınıf açar ve sınıfa öğretmen atar. Öğrenci
-/// ve veli verisini görmez (ADR-010). Oturum yalnızca hub'a bağlıyken çalışır
-/// ve cihaza hiçbir şey yazmaz; belirteç bu nesnenin belleğinde durur ve
+/// Yönetici öğretmen hesabı açar, sınıf açar ve sınıfa öğretmen atar.
+/// Öğrencilerin yalnızca risk girdilerini görür; ham olay, veli ve iletişim
+/// bilgisi görmez (ADR-010, ADR-042, ADR-022). Oturum yalnızca hub'a bağlıyken
+/// çalışır ve cihaza hiçbir şey yazmaz; belirteç bu nesnenin belleğinde durur ve
 /// [close] ile hub'da da geçersiz kılınır.
 library;
+
+import 'package:lumen_core/lumen_core.dart';
 
 import '../hub/hub_client.dart';
 
@@ -68,6 +71,75 @@ class ClassSummary {
   final List<String> teacherIds;
 }
 
+/// Müdürün risk listesindeki sınıf: ad ve öğrenci sayısı.
+class RiskClassSummary {
+  const RiskClassSummary({
+    required this.id,
+    required this.name,
+    required this.studentCount,
+  });
+
+  factory RiskClassSummary.fromJson(Map<String, Object?> j) => RiskClassSummary(
+    id: j['id']! as String,
+    name: j['name']! as String,
+    studentCount: (j['studentCount']! as num).toInt(),
+  );
+
+  final String id;
+  final String name;
+  final int studentCount;
+}
+
+/// Bir öğrencinin müdür görünümündeki satırı.
+class StudentRiskRow {
+  const StudentRiskRow({required this.displayName, required this.status});
+
+  final String displayName;
+  final StudentRiskStatus status;
+}
+
+/// Sınıfın risk durumu: hub girdileri gönderir, ışık cihazda hesaplanır
+/// (ADR-018, ADR-022). En riskli öğrenci önce.
+class ClassRiskReport {
+  ClassRiskReport({
+    required this.classId,
+    required this.term,
+    required this.asOf,
+    required this.students,
+  });
+
+  factory ClassRiskReport.fromJson(Map<String, Object?> j) {
+    final term = j['term']! as Map<String, Object?>;
+    final names = <String, String>{};
+    final statuses = <StudentRiskStatus>[];
+    for (final s in j['students']! as List<Object?>) {
+      final m = s! as Map<String, Object?>;
+      final id = m['studentId']! as String;
+      names[id] = m['displayName']! as String;
+      statuses.add(
+        evaluateStudent(
+          id,
+          RiskInputs.fromJson(m['inputs']! as Map<String, Object?>),
+        ),
+      );
+    }
+    return ClassRiskReport(
+      classId: j['classId']! as String,
+      term: Term.fromDays(term['start']! as String, term['end']! as String),
+      asOf: parseDay(j['asOf']! as String),
+      students: [
+        for (final st in sortByRisk(statuses))
+          StudentRiskRow(displayName: names[st.studentId]!, status: st),
+      ],
+    );
+  }
+
+  final String classId;
+  final Term term;
+  final DateTime asOf;
+  final List<StudentRiskRow> students;
+}
+
 // Hub'daki hesap kurallarının aynısı (ADR-014); hata mesajı dile göre
 // gösterilebilsin diye cihazda da denetlenir.
 final _usernamePattern = RegExp(r'^[a-z0-9._-]{3,32}$');
@@ -120,6 +192,19 @@ class AdminSession {
           await _client.createClass(_token, name.trim(), teacherIds),
         ),
       );
+
+  /// Risk listesi için sınıflar, ada göre (ADR-042).
+  Future<List<RiskClassSummary>> riskClasses() => _call(() async {
+    final list = await _client.adminRiskClasses(_token);
+    return [for (final c in list) RiskClassSummary.fromJson(c)]
+      ..sort((a, b) => a.name.compareTo(b.name));
+  });
+
+  /// Sınıfın risk durumu. Her çağrıda hub'dan çekilir; saklanmaz.
+  Future<ClassRiskReport> classRisk(String classId) => _call(
+    () async =>
+        ClassRiskReport.fromJson(await _client.adminClassRisk(_token, classId)),
+  );
 
   Future<ClassSummary> addTeacher(String classId, String teacherId) => _call(
     () async => ClassSummary.fromJson(

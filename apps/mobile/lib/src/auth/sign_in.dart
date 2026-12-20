@@ -472,8 +472,13 @@ class AccessService {
         try {
           key ??= await _syncKey(client);
           if (teacher) {
-            if (epoch != null) await _recover(client, a, report);
-            await _syncTeacher(client, verifier, a, key, report);
+            final held = epoch == null
+                ? const <String>{}
+                : await _recover(client, a, report);
+            // Geri verilemeyen sınıf varsa kurtarma sonraki eşitlemede
+            // yeniden denenir (admin öğretmeni sınıfa atayınca biter).
+            if (held.isNotEmpty) recoveryDone = false;
+            await _syncTeacher(client, verifier, a, key, report, keep: held);
           } else {
             await _syncMember(client, verifier, a, key);
           }
@@ -535,12 +540,18 @@ class AccessService {
   /// önce son imzalı roster, sonra **tüm** günlük (hub'dan gelenler dahil)
   /// sayfa sayfa. Reddedilen olaylar silinmez, rapora yazılır. Ardından
   /// `hubSeq` sıfırlanır; normal eşitleme hub'ın günlüğünü baştan çeker.
-  Future<void> _recover(
+  ///
+  /// Hub'ın kabul etmediği sınıflar döner: yedekte yok (404) veya öğretmen
+  /// o sınıfa yedekten sonra atanmış (403). Bu sınıfların verisi kurtarma
+  /// dönemi boyunca telefonda tutulur; yedekten sonraki kayıtların tek kopyası
+  /// burada olabilir (ADR-021).
+  Future<Set<String>> _recover(
     HubClient client,
     LocalAccount a,
     SyncReport report,
   ) async {
     final token = a.token!;
+    final held = <String>{};
     for (final c in a.classIds) {
       try {
         if (store.roster(c) case final signed?) {
@@ -571,17 +582,23 @@ class AccessService {
         }
         store.setHubSeq(c, 0);
       } on HubApiError catch (e) {
-        if (e.status == 404) {
-          // Sınıf yedekte yok (yedekten sonra açılmış): admin yeniden açar.
+        // 404: sınıf yedekte yok (yedekten sonra açılmış).
+        // 403: öğretmen sınıfa yedekten sonra atanmış; admin yeniden atar.
+        if (e.status == 404 || e.status == 403) {
+          held.add(c);
           report.recoveryMissingClasses.add(c);
           continue;
         }
         // Hub kurtarma dönemini kapatmış: geri verilecek bir yer kalmadı.
-        if (e.status == 409 && e.code == 'not_in_recovery') break;
+        if (e.status == 409 && e.code == 'not_in_recovery') {
+          held.clear();
+          break;
+        }
         rethrow;
       }
     }
     report.recovered = true;
+    return held;
   }
 
   /// Hub'ın X25519 eşitleme anahtarı. Adım 4'te eşleşmiş cihazda yoksa
@@ -612,8 +629,9 @@ class AccessService {
     RosterVerifier verifier,
     LocalAccount a,
     SimplePublicKey key,
-    SyncReport report,
-  ) async {
+    SyncReport report, {
+    Set<String> keep = const {},
+  }) async {
     final token = a.token!;
     final before = {...a.classIds};
     var classes = {...a.classIds};
@@ -673,7 +691,10 @@ class AccessService {
       classes = {for (final pull in res.classes) pull.classId};
       if (!more && !pendingLeft) break;
     }
-    a.classIds = allowed.toList()..sort();
+    // [keep]: kurtarmada geri verilemeyen sınıflar; hub onları döndürmese de
+    // telefondaki tek kopya silinmez.
+    final kept = before.intersection(keep);
+    a.classIds = {...allowed, ...kept}.toList()..sort();
     // Hub'ın sonradan eklediği sınıfın adı henüz bilinmiyorsa bir kez sorulur.
     if (allowed.any((c) => store.className(c) == null)) {
       try {
@@ -689,7 +710,7 @@ class AccessService {
     store
       ..saveAccount(a)
       // Öğretmeni olmadığı sınıfların verisi bu cihazda kalmaz (ADR-010).
-      ..dropUnusedClasses(before.difference(allowed));
+      ..dropUnusedClasses(before.difference(allowed).difference(kept));
   }
 
   Future<void> _syncMember(
