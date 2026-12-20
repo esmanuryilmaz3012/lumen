@@ -5,5 +5,6 @@
 library;
 
 export 'sms_length.dart';
+export 'sms_phone.dart';
 export 'sms_policy.dart';
 export 'sms_templates.dart';

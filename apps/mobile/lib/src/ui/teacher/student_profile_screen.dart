@@ -69,6 +69,12 @@ class StudentProfileScreen extends StatelessWidget {
         .take(10);
     final exams = ExamView.fromLog(log).resultsFor(studentId);
     final meetings = meetingsOf(log, studentId);
+    final guardians = [
+      for (final m in roster?.members ?? const <RosterMember>[])
+        if (m.role == MemberRole.guardian &&
+            m.linkedStudentIds.contains(studentId))
+          m,
+    ];
     final text = Theme.of(context).textTheme;
 
     Widget section(String title) => Padding(
@@ -110,6 +116,26 @@ class StudentProfileScreen extends StatelessWidget {
               trailing: Text(
                 '${formatNumber(percent, lang)} / 100',
                 style: text.titleSmall,
+              ),
+            ),
+          section(context.t(I18nKeys.profileGuardians)),
+          if (guardians.isEmpty) empty(),
+          for (final g in guardians)
+            ListTile(
+              key: Key('guardian-${g.id}'),
+              dense: true,
+              leading: Icon(
+                g.contactMode == ContactMode.sms
+                    ? Icons.sms_outlined
+                    : Icons.family_restroom,
+              ),
+              title: Text(g.displayName),
+              trailing: Text(
+                context.t(
+                  hasGuardianConsent(log, studentId, g.id)
+                      ? I18nKeys.consentGiven
+                      : I18nKeys.consentNone,
+                ),
               ),
             ),
           section(context.t(I18nKeys.profileMeetings)),

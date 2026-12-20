@@ -64,6 +64,8 @@ String signInMessage(BuildContext context, SignInError e) =>
       SignInProblem.rosterInvalid => context.t(I18nKeys.hubFingerprintMismatch),
       SignInProblem.invalidEvent => context.t(I18nKeys.eventInvalid),
       SignInProblem.wrongRole => context.t(I18nKeys.authWrongRole),
+      SignInProblem.tokenExpired => context.t(I18nKeys.authTokenExpired),
+      SignInProblem.rosterChangeRejected => context.t(I18nKeys.rosterRejected),
     };
 
 String pairingMessage(BuildContext context, PairingError e) =>

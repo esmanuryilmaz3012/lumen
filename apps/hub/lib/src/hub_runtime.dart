@@ -14,6 +14,7 @@ import 'hub_service.dart';
 import 'pki/der.dart';
 import 'pki/local_ca.dart';
 import 'pki/x509_builder.dart';
+import 'sms/sms_service.dart';
 import 'store/encrypted_log.dart';
 import 'store/hub_state.dart';
 
@@ -257,6 +258,9 @@ class HubRuntime {
   final HubPaths paths;
   final HubInfo info;
   final HubService service;
+
+  /// SMS kuyruğu ve gateway eşleşmesi (Adım 8).
+  late final SmsService sms = SmsService(service);
   final LocalCa ca;
   final EcKeyPair _tlsKey;
   final DateTime Function() _clock;

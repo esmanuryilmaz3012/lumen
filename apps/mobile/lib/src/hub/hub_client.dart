@@ -118,6 +118,29 @@ class HubClient {
     body: {'teacherId': teacherId},
   );
 
+  /// Sınıfa öğrenci veya veli ekler (öğretmen). Yanıt: `member`,
+  /// `rosterVersion`, varsa `inviteCode` ve `inviteExpiresAt`.
+  Future<Map<String, Object?>> addMember(
+    String token,
+    String classId,
+    Map<String, Object?> body,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/members',
+    token: token,
+    body: body,
+  );
+
+  Future<Map<String, Object?>> removeMember(
+    String token,
+    String classId,
+    String personId,
+  ) => _send(
+    'DELETE',
+    '/api/v1/classes/$classId/members/$personId',
+    token: token,
+  );
+
   Future<SignedRoster> roster(String token, String classId) async =>
       SignedRoster.fromJson(
         await _send('GET', '/api/v1/classes/$classId/roster', token: token),
