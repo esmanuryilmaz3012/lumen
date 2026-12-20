@@ -36,7 +36,14 @@ Future<void> main(List<String> args) async {
       ..addOption('advertise', help: _advertiseHelp)
       ..addFlag('mdns',
           defaultsTo: true,
-          help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)'),
+          help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)')
+      ..addOption('ai-model',
+          help: 'Katman 2a yerel model adı (ör. gemma3:4b). Verilmezse '
+              'yapay zeka yalnızca şablonlarla çalışır (ADR-043).')
+      ..addOption('ollama-url',
+          defaultsTo: 'http://127.0.0.1:11434',
+          help:
+              'Ollama adresi; yalnızca bu bilgisayar (loopback) kabul edilir'),
   );
   parser.addCommand(
     'pairing',
@@ -155,7 +162,14 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
       'Bu yalnızca geliştirme içindir.',
     );
   }
-  final hub = await HubRuntime.open(paths, passphrase, warn: stderr.writeln);
+  final aiModel = _aiModel(cmd);
+  final hub = await HubRuntime.open(
+    paths,
+    passphrase,
+    warn: stderr.writeln,
+    aiModel: aiModel,
+  );
+  final aiStatus = await hub.ai.status();
   final httpsPort = _port(cmd, 'https-port');
   final httpPort = _port(cmd, 'http-port');
   final addresses = await hubIpAddresses();
@@ -196,6 +210,13 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     ..writeln(mdns == null
         ? '  Yerel ağ duyurusu:  kapalı'
         : '  Yerel ağ duyurusu:  ${mdns.service.instance}')
+    ..writeln(switch (aiStatus) {
+      {'enabled': false} => '  Yapay zeka:         şablonlar (Katman 1)',
+      {'available': true} =>
+        '  Yapay zeka:         şablonlar + yerel model ${aiModel!.name}',
+      _ => '  Yapay zeka:         şablonlar; yerel model ${aiModel!.name} '
+          'bulunamadı (Ollama çalışıyor mu? scripts/download-model)',
+    })
     ..writeln(
         'SMS gateway eşleştirmek için buraya "gateway" yazıp Enter\'a basın.')
     ..writeln('Durdurmak için Ctrl+C.');
@@ -221,6 +242,18 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   await mdns?.close();
   await servers.close();
   exit(0);
+}
+
+/// `--ai-model` verilmezse `null`: Katman 2a kapalı.
+LocalModel? _aiModel(ArgResults cmd) {
+  final name = cmd.option('ai-model');
+  if (name == null || name.trim().isEmpty) return null;
+  final url = Uri.tryParse(cmd.option('ollama-url')!);
+  if (url == null || !OllamaModel.isLoopbackUrl(url)) {
+    throw HubSetupError(
+        '--ollama-url bu bilgisayarı göstermeli (127.0.0.1, ::1 veya localhost)');
+  }
+  return OllamaModel(name: name.trim(), baseUrl: url);
 }
 
 void _consoleCommand(
