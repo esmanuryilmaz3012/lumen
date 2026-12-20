@@ -98,6 +98,29 @@ cd C:\lw; flutter pub get; cd apps\mobile; flutter build apk --debug
 ```
 İş bitince `git worktree remove C:\lw` ile kaldırın.
 
+### Telefona kurma ve web ile aynı hub'a bağlama
+Web ve mobil **aynı hub'ın** verisini kullanır; ortak veritabanı hub'dır. Bilgisayarda iki hub
+açılırsa (ör. biri sahte veriyle, biri elle kurulmuş) bunlar iki ayrı okul gibidir: birinin
+öğretmeni diğerinde giriş yapamaz. Denemede **tek hub** çalıştırın:
+```powershell
+dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
+```
+1. Telefon ve hub bilgisayarı **aynı Wi-Fi**'da olmalı. Windows ilk `serve`'de güvenlik duvarı
+   izni sorarsa "Özel ağlar"a izin verin (8443 ve 8080).
+2. APK'yı derleyin (yukarıda), telefona kurun:
+   - USB ile: telefonda Geliştirici seçenekleri → USB hata ayıklama açık;
+     `adb install -r apps\mobile\build\app\outputs\flutter-apk\app-debug.apk`.
+   - USB'siz: `app-debug.apk` dosyasını telefona gönderin, dosyaya dokunun; "bilinmeyen
+     kaynaklardan yükleme" iznini verin.
+3. Uygulamada "Okul kurulumu (Hub)" → **QR kodu tara** ve `serve` çıktısındaki QR'ı okutun.
+   Olmazsa "Ağdaki hub'ları ara" ya da elle: `serve` çıktısındaki adres (ör. `192.168.1.158`)
+   ve CA parmak izi (iki nokta yazmadan da olur).
+4. "Öğretmen" → "Başka öğretmen hesabıyla giriş" → web'dekiyle aynı hesap (ör. `ogretmen1`) ve
+   betikte belirlediğiniz şifre ve PIN. Web'de görünen sınıf ve öğrenciler burada da görünür.
+5. Telefon daha önce başka bir hub'a bağlandıysa uygulama uyarır: devam edilirse o hub'ın
+   hesapları telefondan silinir.
+
 ### Öğretmen ekranları
 Öğretmen girişinden sonra ana ekranda "Sınıflarım" listesi çıkar. Sınıfa dokununca öğrenciler en
 riskli olan üstte sıralanır; "Yoklama" ve "Sınavlar" düğmeleri oradadır. Öğrenciye dokununca profil

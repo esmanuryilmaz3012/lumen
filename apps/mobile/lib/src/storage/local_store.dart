@@ -241,6 +241,12 @@ class LocalStore {
     setSetting('lastSyncPath', path.name);
   }
 
+  /// Başka bir hub'a geçilince eski hub'ın son eşitleme bilgisi silinir.
+  void clearSyncInfo() {
+    lastSync = null;
+    setSetting('lastSyncPath', null);
+  }
+
   // ------------------------------------------------------- hub eşleşmesi
 
   HubPairing? get pairing {

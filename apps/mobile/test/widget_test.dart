@@ -158,4 +158,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(translate(I18nKeys.kvkkMustAccept, 'tr')), findsOneWidget);
   });
+
+  test('başka bir okulun hub\'ına geçince eski eşitleme bilgisi silinir', () {
+    HubPairing hub(String id) => HubPairing(
+      hubId: id,
+      schoolName: 'Okul $id',
+      url: Uri.parse('https://127.0.0.1:1'),
+      caPem: '',
+      caFingerprint: 'x',
+      rosterPublicKey: '',
+      rosterKeyId: '',
+    );
+    app.commitPairing(hub('hub-1'));
+    dev.store.markSynced(DateTime.utc(2026, 12, 20), SyncPath.lan);
+
+    app.commitPairing(hub('hub-1'));
+    expect(dev.store.lastSync, isNotNull, reason: 'aynı hub: bilgi kalır');
+
+    app.commitPairing(hub('hub-2'));
+    expect(dev.store.lastSync, isNull);
+    expect(dev.store.lastSyncPath, isNull);
+    expect(dev.store.pairing!.hubId, 'hub-2');
+  });
 }
