@@ -15,9 +15,14 @@ class AppController extends ChangeNotifier {
     this.offlineStatus = OfflineStatus.disabled,
     String? languageCode,
     this.onLanguageSaved,
-  }) : _languageCode = localeFor(languageCode).code;
+    FileIo? files,
+  }) : _languageCode = localeFor(languageCode).code,
+       files = files ?? browserFiles();
 
   final WebAccess access;
+
+  /// Dosya seçme, indirme, yazdırma ve `.lumen` şifrelemesi.
+  final FileIo files;
 
   /// Dil seçimi tarayıcıda saklanır (şifresiz; kişisel veri değil).
   final void Function(String code)? onLanguageSaved;

@@ -13,6 +13,7 @@ import '../i18n.dart';
 import '../storage/local_data.dart';
 import 'class_screen.dart';
 import 'common.dart';
+import 'transfer_screen.dart';
 
 class ClassesScreen extends StatefulWidget {
   const ClassesScreen({super.key});
@@ -71,6 +72,14 @@ class _ClassesScreenState extends State<ClassesScreen> {
           onPressed: _sync,
           icon: const Icon(Icons.sync),
           label: Text(context.t(I18nKeys.sync)),
+        ),
+        TextButton.icon(
+          key: const Key('transfer'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+          ),
+          icon: const Icon(Icons.swap_horiz),
+          label: Text(context.t(WebKeys.lumenButton)),
         ),
         TextButton.icon(
           key: const Key('sign-out'),

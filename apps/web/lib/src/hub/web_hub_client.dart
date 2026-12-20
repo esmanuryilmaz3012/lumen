@@ -102,6 +102,50 @@ class WebHubClient {
     }
   }
 
+  // ---------------------------------------------------------------- SMS
+  // Ş-1'in uçları (apps/hub/README.md "SMS"). Yalnızca çevrimiçi çalışır.
+
+  /// Sınıfın SMS kuyruğu, en yeni önce.
+  Future<List<Map<String, Object?>>> smsList(
+    String token,
+    String classId,
+  ) async {
+    final b = await _send('GET', '/api/v1/classes/$classId/sms', token: token);
+    return [
+      for (final m in b['messages']! as List<Object?>)
+        m! as Map<String, Object?>,
+    ];
+  }
+
+  /// Seçili öğrencilerin SMS velileri için taslak: `{created, skipped}`.
+  Future<Map<String, Object?>> smsCreate(
+    String token,
+    String classId,
+    List<String> studentIds, {
+    Term? term,
+  }) => _send(
+    'POST',
+    '/api/v1/classes/$classId/sms',
+    token: token,
+    body: {
+      'studentIds': studentIds,
+      if (term != null)
+        'term': {'start': formatDay(term.start), 'end': formatDay(term.end)},
+    },
+  );
+
+  /// `approve`, `cancel` veya `retry`; güncel mesajı döndürür.
+  Future<Map<String, Object?>> smsAction(
+    String token,
+    String classId,
+    String smsId,
+    String action,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/sms/$smsId/$action',
+    token: token,
+  );
+
   Future<Map<String, Object?>> _send(
     String method,
     String path, {

@@ -19,3 +19,6 @@ Transport browserTransport() =>
 /// Dil tercihi (şifresiz, kişisel veri değil).
 String? loadLanguagePreference() => null;
 void saveLanguagePreference(String code) {}
+
+/// Tarayıcı dışında dosya işleri bellekte.
+FileIo browserFiles() => MemoryFiles();
