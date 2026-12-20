@@ -83,8 +83,12 @@ length {encoding, units, segments, needsWarning}`.
   `smsStatusKey(status)` ile çevrilir (`keys_sms_ai.dart`).
 - `skipped[].reason`: `no_consent | no_phone | no_sms_guardian | already_queued`; ekranda `sms.skip.<kod>`.
 - `failureReason`: iptal için `consent_withdrawn | not_in_roster | no_phone` (`sms.cancelled.<kod>`),
-  gateway hatası için kod (ör. `no_service`, `generic_failure`; `sms.failed.reason`).
+  gateway hatası için kod (ör. `no_service`, `generic_failure`); ekranda `smsFailureKey(kod)` ile
+  çevrilir (`sms.failed.<kod>`, bilinmeyen kod için `sms.failed.other`; ADR-045).
 - Metin yalnızca Katman 1 risk şablonundan üretilir; öğretmen metni değiştiremez (ADR-040).
+- Risk SMS'i `sms.risk.message` şablonundan kurulur; gün sayısı dile göre biçimlenir ("1 day",
+  "2 يومان"). Arapça SMS'te FSI/PDI yerine her parametreden sonra RLM (U+200F) konur; Arapça ve
+  Türkçe risk SMS'i UCS-2'de 2 parçadır ve uzunluk uyarısı gösterilir (ADR-045).
 - E (mobil) ve A (web) için: taslak → öğretmene metin ve uzunluk uyarısı gösterilir → onay.
   Onaysız hiçbir mesaj gateway'e gitmez.
 

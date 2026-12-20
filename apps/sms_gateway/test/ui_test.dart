@@ -109,7 +109,10 @@ void main() {
     expect(find.text('Gönderilen: 1'), findsOneWidget);
     expect(find.text('Hatalı: 1'), findsOneWidget);
     expect(find.text('+90 5** *** **67'), findsOneWidget);
-    expect(find.text('Gönderilemedi (no_service).'), findsOneWidget);
+    expect(
+      find.text('Gönderilemedi: gateway telefonunda şebeke yok.'),
+      findsOneWidget,
+    );
     expect(
       find.text(translate(SmsAiKeys.gatewayPermissionNeeded, 'tr')),
       findsNothing,

@@ -181,7 +181,7 @@ class _RecordTile extends StatelessWidget {
       subtitle: Text(
         r.sent
             ? context.t(smsStatusKey(SmsStatus.sent.name))
-            : context.t(SmsAiKeys.failedReason, {'reason': r.reason ?? '?'}),
+            : context.t(smsFailureKey(r.reason), {'reason': r.reason ?? '?'}),
       ),
       trailing: Text(_time(r.at)),
     );

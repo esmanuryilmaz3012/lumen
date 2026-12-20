@@ -19,6 +19,11 @@ import '../risk/student_risk_status.dart';
 import '../util/dates.dart';
 import 'ai_models.dart';
 
+/// Sayılı ifade ("3 sınav", "1 day", "3 أيام"); ekranda gösterildiği için
+/// `translate()` ile (Arapçada FSI/PDI yalıtımlı) kurulur (ADR-045).
+String countText(String base, int n, String locale) =>
+    translate(countKey(base, n, locale), locale, params: {'n': n});
+
 // ------------------------------------------------------------- sınav analizi
 
 enum ExamTrend { up, down, flat, insufficient }
@@ -136,8 +141,10 @@ AiResult examAnalysisTemplate(ExamFacts f, {required String locale}) {
   final best = f.strongest!;
   final worst = f.weakest;
   final teacher = [
-    t(SmsAiKeys.aiExamAverage,
-        {'avg': _pct(f.average!), 'count': f.results.length}),
+    t(SmsAiKeys.aiExamAverage, {
+      'avg': _pct(f.average!),
+      'exams': countText(SmsAiKeys.countExams, f.results.length, locale),
+    }),
     trendText,
     t(SmsAiKeys.aiExamBest, {'exam': _examLine(best)}),
     if (worst != null) t(SmsAiKeys.aiExamWorst, {'exam': _examLine(worst)}),
@@ -316,7 +323,7 @@ AiResult absenceChecklistTemplate(AbsenceFacts f, {required String locale}) {
       'summary': f.absenceDays == 0
           ? t(SmsAiKeys.aiAbsenceNone)
           : t(SmsAiKeys.aiAbsenceSummary, {
-              'days': f.absenceDays,
+              'absence': countText(SmsAiKeys.countDays, f.absenceDays, locale),
               'last': f.last2Weeks,
               'prev': f.prev2Weeks,
             }),
@@ -374,7 +381,7 @@ AiResult guardianDraftTemplate(
       'overall': f.overall.name,
       'text': translate(SmsAiKeys.aiGuardianDraft, locale, params: {
         'name': studentName,
-        'days': f.absenceDays,
+        'absence': countText(SmsAiKeys.countDays, f.absenceDays, locale),
         'exam': exam,
         'light': lightWord(f.overall, locale),
         'level': levelWord(f.overall, locale),
