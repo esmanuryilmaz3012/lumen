@@ -7,6 +7,7 @@ library;
 
 import '../content/content.dart';
 import '../events/event.dart';
+import '../member/ai_notes.dart';
 import '../roster/roster.dart';
 import '../util/dates.dart';
 
@@ -20,6 +21,7 @@ const Set<String> clientEventTypes = {
   EventTypes.assignment,
   EventTypes.consent,
   EventTypes.smsApproval,
+  EventTypes.aiNote,
   EventTypes.delete,
 };
 
@@ -30,6 +32,7 @@ const Set<String> studentEventTypes = {
   EventTypes.meeting,
   EventTypes.consent,
   EventTypes.smsApproval,
+  EventTypes.aiNote,
 };
 
 /// Bir olay kurala uymuyor.
@@ -103,6 +106,8 @@ String? clientEventProblem(
         return 'veli bu öğrenciye bağlı değil';
       }
       if (e.data['granted'] is! bool) return 'rıza evet/hayır olmalı';
+    case EventTypes.aiNote:
+      return aiNoteProblem(roster, e.data);
     case EventTypes.delete:
       final target = e.data['targetId'];
       if (target is! String || !exists(target)) {

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:lumen_core/lumen_core.dart';
 
+import 'ai/ai_access.dart';
 import 'auth/sign_in.dart';
 import 'hub/pairing.dart';
 import 'sms/sms_access.dart';
@@ -317,6 +318,57 @@ class AppController extends ChangeNotifier {
 
   Future<SmsView> smsAction(String classId, String smsId, SmsAction action) =>
       _online(() => sms.act(_session!.account, classId, smsId, action));
+
+  // ------------------------------------------- YZ önerisi ve notları
+
+  /// Hub'daki yapay zeka görevleri (ADR-043, ADR-020). Üretim çevrimiçidir;
+  /// onaylanan not bir olay olarak çevrimdışı da yazılır.
+  late final AiAccess ai = AiAccess(access);
+
+  Future<AiResult> generateAi(
+    String classId,
+    AiTask task, {
+    required String studentId,
+    required String locale,
+  }) => _online(
+    () => ai.generate(
+      _session!.account,
+      classId,
+      task,
+      studentId: studentId,
+      locale: locale,
+    ),
+  );
+
+  /// Öğretmenin düzenleyip onayladığı metni `ai_note` olayı olarak yazar.
+  Future<Event> shareAiNote(
+    String classId, {
+    required String studentId,
+    required AiResult result,
+    required String text,
+    required String audience,
+  }) async => (await record(classId, [
+    (
+      EventTypes.aiNote,
+      aiNoteData(
+        studentId: studentId,
+        task: result.task,
+        source: result.source,
+        locale: result.locale,
+        text: text,
+        approvedBy: _session!.account.id,
+        audience: audience,
+      ),
+    ),
+  ])).single;
+
+  /// Öğretmen cihazındaki tam günlükten bir öğrencinin paylaşılan notları.
+  List<AiNote> teacherAiNotes(String classId, String studentId) =>
+      aiNotesFor(eventLog(classId), studentId);
+
+  /// Öğrenci/veli cihazındaki kesitten notlar.
+  List<AiNote> memberAiNotes(String studentId) =>
+      aiNotesFor(EventLog(memberSlice()?.events ?? const []), studentId);
 
   Future<T> _online<T>(Future<T> Function() f) async {
     try {

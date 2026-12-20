@@ -27,6 +27,11 @@ abstract final class EventTypes {
   /// data: smsId, studentId, approvedBy — öğretmen SMS onayı
   static const smsApproval = 'sms_approval';
 
+  /// data: studentId, task, source, locale, text, approvedBy, audience —
+  /// öğretmenin düzenleyip onayladığı yapay zeka çıktısı (ADR-020). Devamsızlık
+  /// kontrol listesi bu türle taşınamaz; yalnızca öğretmende kalır.
+  static const aiNote = 'ai_note';
+
   /// data: rosterVersion — roster değişikliği kaydı (denetim izi)
   static const rosterChange = 'roster_change';
 

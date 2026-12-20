@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../auth/sign_in.dart';
 import '../../i18n/i18n.dart';
 import '../common.dart';
+import 'ai_screen.dart';
 import 'exams_screen.dart';
 import 'meeting_screen.dart';
 import 'teacher_common.dart';
@@ -168,6 +169,18 @@ class StudentProfileScreen extends StatelessWidget {
               MaterialPageRoute<void>(
                 builder: (_) =>
                     MeetingScreen(classId: classId, studentId: studentId),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('open-ai'),
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: Text(context.t(I18nKeys.teacherAi)),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    AiScreen(classId: classId, studentId: studentId),
               ),
             ),
           ),

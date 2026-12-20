@@ -336,6 +336,35 @@ abstract final class I18nKeys {
   static const smsPhoneHint = 'smsScreen.phoneHint';
   static const smsPhoneDeleted = 'smsScreen.phoneDeleted';
   static const smsStatusChanged = 'smsScreen.statusChanged';
+
+  // YZ notu (ADR-020)
+  static const teacherAi = 'teacher.ai';
+  static const aiTitle = 'aiScreen.title';
+  static const aiNeedsHub = 'aiScreen.needsHub';
+  static const aiTaskLabel = 'aiScreen.task';
+  static const aiLanguage = 'aiScreen.language';
+  static const aiGenerate = 'aiScreen.generate';
+  static const aiTeacherOnly = 'aiScreen.teacherOnly';
+  static const aiTeacherSummary = 'aiScreen.teacherSummary';
+  static const aiSuggestions = 'aiScreen.suggestions';
+  static const aiPatterns = 'aiScreen.patterns';
+  static const aiReasons = 'aiScreen.reasons';
+  static const aiEdit = 'aiScreen.edit';
+  static const aiAudience = 'aiScreen.audience';
+  static const aiAudienceGuardian = 'aiScreen.audienceGuardian';
+  static const aiAudienceBoth = 'aiScreen.audienceBoth';
+  static const aiShare = 'aiScreen.share';
+  static const aiConfirmTitle = 'aiScreen.confirmTitle';
+  static const aiConfirmNote = 'aiScreen.confirmNote';
+  static const aiShared = 'aiScreen.shared';
+  static const aiForbidden = 'aiScreen.forbidden';
+  static const aiEmpty = 'aiScreen.empty';
+  static const aiSharedNotes = 'aiScreen.sharedNotes';
+  static const aiNoNotes = 'aiScreen.noNotes';
+  static const aiUndo = 'aiScreen.undo';
+  static const aiUndoConfirm = 'aiScreen.undoConfirm';
+  static const aiNoteTitle = 'aiNote.title';
+  static const aiNoteApproved = 'aiNote.approved';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -682,6 +711,38 @@ const Map<String, String> _coreTr = {
       'Numara yalnızca hub\'a kaydedilir; bu telefonda saklanmaz ve yalnızca gizlenmiş hali görünür.',
   'smsScreen.phoneDeleted': 'Numara silindi.',
   'smsScreen.statusChanged': 'Durum: {status}',
+  'teacher.ai': 'YZ önerisi',
+  'aiScreen.title': 'YZ önerisi: {name}',
+  'aiScreen.needsHub':
+      'YZ önerileri hub\'da hazırlanır. Hub\'a bağlanınca kullanılabilir; paylaşılmış notlar aşağıda.',
+  'aiScreen.task': 'Görev',
+  'aiScreen.language': 'Not dili',
+  'aiScreen.generate': 'Öneri hazırla',
+  'aiScreen.teacherOnly':
+      'Bu liste yalnızca size gösterilir; öğrenciye veya veliye gönderilmez.',
+  'aiScreen.teacherSummary': 'Yalnızca sizin için özet',
+  'aiScreen.suggestions': 'Öneriler',
+  'aiScreen.patterns': 'Gözlenen örüntüler',
+  'aiScreen.reasons': 'Konuşurken sorulabilecek olası nedenler',
+  'aiScreen.edit': 'Paylaşılacak metin (düzenleyebilirsiniz)',
+  'aiScreen.audience': 'Kimler görsün?',
+  'aiScreen.audienceGuardian': 'Yalnızca veli',
+  'aiScreen.audienceBoth': 'Öğrenci ve veli',
+  'aiScreen.share': 'Onayla ve paylaş',
+  'aiScreen.confirmTitle': 'Bu not paylaşılsın mı?',
+  'aiScreen.confirmNote':
+      'Onayladığınız metin bir sonraki eşitlemede şu kişilere gider: {audience}.',
+  'aiScreen.shared': 'Not kaydedildi; bir sonraki eşitlemede gönderilecek.',
+  'aiScreen.forbidden':
+      'Metinde sağlık veya aile durumuyla ilgili bir ifade var ("{term}"). Bu tür bilgiler paylaşılmaz; lütfen metni değiştirin.',
+  'aiScreen.empty': 'Paylaşılacak metin boş olamaz.',
+  'aiScreen.sharedNotes': 'Paylaşılan notlar',
+  'aiScreen.noNotes': 'Henüz paylaşılan not yok.',
+  'aiScreen.undo': 'Geri al',
+  'aiScreen.undoConfirm':
+      'Bu not geri alınsın mı? Bir sonraki eşitlemede öğrenci ve veli cihazından da kalkar.',
+  'aiNote.title': 'Öğretmeninizden notlar',
+  'aiNote.approved': 'Öğretmen onayladı · {date}',
   'sms.length.parts.one': '{n} parça',
   'sms.length.parts.two': '{n} parça',
   'sms.length.parts.few': '{n} parça',
@@ -1024,6 +1085,38 @@ const Map<String, String> _coreAr = {
       'يُحفظ الرقم في المحور فقط؛ لا يُخزَّن على هذا الهاتف ويظهر مخفيًا فقط.',
   'smsScreen.phoneDeleted': 'تم حذف الرقم.',
   'smsScreen.statusChanged': 'الحالة: {status}',
+  'teacher.ai': 'اقتراح الذكاء الاصطناعي',
+  'aiScreen.title': 'اقتراح الذكاء الاصطناعي: {name}',
+  'aiScreen.needsHub':
+      'تُعدّ الاقتراحات على الخادم المحلي. يمكن استخدامها عند الاتصال به؛ الملاحظات المشتركة أدناه.',
+  'aiScreen.task': 'المهمة',
+  'aiScreen.language': 'لغة الملاحظة',
+  'aiScreen.generate': 'إعداد اقتراح',
+  'aiScreen.teacherOnly':
+      'هذه القائمة تظهر لك فقط ولا تُرسل إلى الطالب أو وليّ الأمر.',
+  'aiScreen.teacherSummary': 'ملخص لك فقط',
+  'aiScreen.suggestions': 'اقتراحات',
+  'aiScreen.patterns': 'أنماط ملحوظة',
+  'aiScreen.reasons': 'أسباب محتملة يمكن السؤال عنها أثناء الحديث',
+  'aiScreen.edit': 'النص الذي سيُشارك (يمكنك تعديله)',
+  'aiScreen.audience': 'من يرى الملاحظة؟',
+  'aiScreen.audienceGuardian': 'وليّ الأمر فقط',
+  'aiScreen.audienceBoth': 'الطالب ووليّ الأمر',
+  'aiScreen.share': 'الموافقة والمشاركة',
+  'aiScreen.confirmTitle': 'هل تريد مشاركة هذه الملاحظة؟',
+  'aiScreen.confirmNote':
+      'سيُرسل النص الذي توافق عليه في المزامنة التالية إلى: {audience}.',
+  'aiScreen.shared': 'حُفظت الملاحظة وستُرسل في المزامنة التالية.',
+  'aiScreen.forbidden':
+      'يحتوي النص على تعبير يتعلق بالصحة أو الوضع العائلي ("{term}"). لا تُشارك هذه المعلومات؛ يرجى تعديل النص.',
+  'aiScreen.empty': 'لا يمكن أن يكون النص فارغًا.',
+  'aiScreen.sharedNotes': 'الملاحظات المشتركة',
+  'aiScreen.noNotes': 'لا توجد ملاحظات مشتركة بعد.',
+  'aiScreen.undo': 'تراجع',
+  'aiScreen.undoConfirm':
+      'هل تريد سحب هذه الملاحظة؟ ستُحذف أيضًا من جهاز الطالب ووليّ الأمر في المزامنة التالية.',
+  'aiNote.title': 'ملاحظات من معلمك',
+  'aiNote.approved': 'وافق عليها المعلم · {date}',
   'sms.length.parts.one': '{n} جزء',
   'sms.length.parts.two': '{n} جزأين',
   'sms.length.parts.few': '{n} أجزاء',
@@ -1377,6 +1470,38 @@ const Map<String, String> _coreEn = {
       'The number is stored only on the hub; it is not kept on this phone and is shown only masked.',
   'smsScreen.phoneDeleted': 'Number deleted.',
   'smsScreen.statusChanged': 'Status: {status}',
+  'teacher.ai': 'AI suggestion',
+  'aiScreen.title': 'AI suggestion: {name}',
+  'aiScreen.needsHub':
+      'AI suggestions are prepared on the hub. Connect to the hub to use them; shared notes are below.',
+  'aiScreen.task': 'Task',
+  'aiScreen.language': 'Note language',
+  'aiScreen.generate': 'Prepare suggestion',
+  'aiScreen.teacherOnly':
+      'This list is shown only to you; it is never sent to the student or guardian.',
+  'aiScreen.teacherSummary': 'Summary for you only',
+  'aiScreen.suggestions': 'Suggestions',
+  'aiScreen.patterns': 'Observed patterns',
+  'aiScreen.reasons': 'Possible reasons to ask about',
+  'aiScreen.edit': 'Text to share (you can edit it)',
+  'aiScreen.audience': 'Who should see it?',
+  'aiScreen.audienceGuardian': 'Guardian only',
+  'aiScreen.audienceBoth': 'Student and guardian',
+  'aiScreen.share': 'Approve and share',
+  'aiScreen.confirmTitle': 'Share this note?',
+  'aiScreen.confirmNote':
+      'The text you approve goes to {audience} at the next sync.',
+  'aiScreen.shared': 'Note saved; it will be sent at the next sync.',
+  'aiScreen.forbidden':
+      'The text mentions health or family circumstances ("{term}"). Such information is not shared; please change the text.',
+  'aiScreen.empty': 'The text to share cannot be empty.',
+  'aiScreen.sharedNotes': 'Shared notes',
+  'aiScreen.noNotes': 'No notes shared yet.',
+  'aiScreen.undo': 'Withdraw',
+  'aiScreen.undoConfirm':
+      'Withdraw this note? It is also removed from the student and guardian devices at the next sync.',
+  'aiNote.title': 'Notes from your teacher',
+  'aiNote.approved': 'Approved by the teacher · {date}',
   'sms.length.parts.one': '{n} SMS part',
   'sms.length.parts.two': '{n} SMS parts',
   'sms.length.parts.few': '{n} SMS parts',

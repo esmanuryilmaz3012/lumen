@@ -123,6 +123,14 @@ sınav sonuçlarını, ödevleri ve ders notlarını görür; birden çok çocu�
 kesitten gelir; hub olmadan da açılır, "Eşitle" ile yenilenir. Açıklamaların altındaki
 "Kaynak: şablon" etiketi metnin model değil kural ile üretildiğini söyler.
 
+### YZ önerisi ve öğretmen notu
+Öğretmen öğrenci profilinde "YZ önerisi"ne dokunur. Görevi (sınav analizi, devamsızlık kontrol
+listesi, veli taslağı) ve not dilini seçip "Öneri hazırla" der; bu adım hub'a bağlı olmayı gerektirir.
+Hub modeli kurulu değilse sonuç şablondan gelir ("Kaynak: şablon"). Paylaşılacak metin düzenlenebilir.
+"Onayla ve paylaş" metni bir not olarak kaydeder; not eşitlemeyle velinin, seçildiyse öğrencinin
+"Öğretmeninizden notlar" bölümüne gelir. Devamsızlık kontrol listesi yalnızca öğretmende kalır.
+Metinde sağlık veya aile durumuyla ilgili bir ifade varsa not kaydedilmez (ADR-020).
+
 ### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
 1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).
 2. Alıcı: "Hub olmadan eşitle → QR ile al". Ekrandaki kodu gönderen okur.

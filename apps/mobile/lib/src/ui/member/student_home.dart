@@ -38,6 +38,7 @@ class StudentHome extends StatelessWidget {
         DataAsOf(slice: slice),
         const SizedBox(height: 8),
         SimpleRiskView(status: view.status, languageCode: lang),
+        TeacherNotes(notes: app.memberAiNotes(me), large: true),
         SectionTitle(
           icon: Icons.event_busy_outlined,
           text: context.t(I18nKeys.studentAbsenceTitle),
