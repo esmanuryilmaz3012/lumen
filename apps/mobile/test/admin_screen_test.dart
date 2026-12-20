@@ -24,11 +24,18 @@ class FakeAdmin implements AdminSession {
   /// `null` değilse `classRisk` bu hatayı atar.
   AdminError? riskError;
 
+  /// `null` değilse `riskClasses` bu hatayı atar (ör. eski hub: 404).
+  AdminError? riskListError;
+
   @override
-  Future<List<RiskClassSummary>> riskClasses() async => [
-    for (final c in classList)
-      RiskClassSummary(id: c.id, name: c.name, studentCount: 2),
-  ];
+  Future<List<RiskClassSummary>> riskClasses() async {
+    final e = riskListError;
+    if (e != null) throw e;
+    return [
+      for (final c in classList)
+        RiskClassSummary(id: c.id, name: c.name, studentCount: 2),
+    ];
+  }
 
   @override
   Future<ClassRiskReport> classRisk(String classId) async {
@@ -277,5 +284,15 @@ void main() {
     await tapKey(tester, 'risk-class-c1');
     expect(find.text('Oturum sona erdi. Yeniden giriş yapın.'), findsOneWidget);
     expect(find.byKey(const Key('risk-retry')), findsNothing);
+  });
+
+  testWidgets('hub risk ucunu bilmiyorsa yönetim yine çalışır', (tester) async {
+    admin.riskListError = AdminError(AdminProblem.invalid);
+    await pump(tester);
+    expect(find.byKey(const Key('teacher-ayse')), findsOneWidget);
+    expect(find.byKey(const Key('class-3-A')), findsOneWidget);
+    expect(find.byKey(const Key('error')), findsNothing);
+    expect(find.byKey(const Key('risk-error')), findsOneWidget);
+    expect(find.byKey(const Key('risk-class-c1')), findsNothing);
   });
 }

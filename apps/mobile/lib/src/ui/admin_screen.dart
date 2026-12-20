@@ -133,6 +133,10 @@ class _AdminScreenState extends State<AdminScreen> {
   List<TeacherInfo> _teachers = const [];
   List<ClassSummary> _classes = const [];
   List<RiskClassSummary> _riskClasses = const [];
+
+  /// Risk listesi ayrı yüklenir: eski bir hub bu ucu bilmese de (404)
+  /// öğretmen ve sınıf yönetimi çalışmaya devam eder.
+  String? _riskError;
   bool _loading = true;
   String? _error;
 
@@ -156,17 +160,35 @@ class _AdminScreenState extends State<AdminScreen> {
     try {
       final teachers = await widget.session.teachers();
       final classes = await widget.session.classes();
-      final riskClasses = await widget.session.riskClasses();
       if (!mounted) return;
       setState(() {
         _teachers = teachers;
         _classes = classes;
-        _riskClasses = riskClasses;
       });
     } on AdminError catch (e) {
       if (mounted) setState(() => _error = adminMessage(context, e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
+    }
+    await _reloadRisk();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _reloadRisk() async {
+    try {
+      final list = await widget.session.riskClasses();
+      if (mounted) {
+        setState(() {
+          _riskClasses = list;
+          _riskError = null;
+        });
+      }
+    } on AdminError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _riskClasses = const [];
+        _riskError = e.problem == AdminProblem.invalid
+            ? context.t(I18nKeys.adminRiskUnavailable)
+            : adminMessage(context, e);
+      });
     }
   }
 
@@ -314,7 +336,13 @@ class _AdminScreenState extends State<AdminScreen> {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-            if (!_loading && _riskClasses.isEmpty)
+            if (_riskError != null)
+              Text(
+                _riskError!,
+                key: const Key('risk-error'),
+                style: TextStyle(color: theme.colorScheme.error),
+              )
+            else if (!_loading && _riskClasses.isEmpty)
               Text(context.t(I18nKeys.adminNoClasses)),
             for (final c in _riskClasses)
               Card(

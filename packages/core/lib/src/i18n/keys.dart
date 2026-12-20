@@ -163,6 +163,7 @@ abstract final class I18nKeys {
   static const adminRiskNote = 'admin.risk.note';
   static const adminRiskEmpty = 'admin.risk.empty';
   static const adminRiskRetry = 'admin.risk.retry';
+  static const adminRiskUnavailable = 'admin.risk.unavailable';
   static const commonSave = 'common.save';
 
   // Hub olmadan aktarım (ADR-016)
@@ -544,6 +545,8 @@ const Map<String, String> _coreTr = {
       'Işıklar devamsızlık, sınav ortalaması ve görüşme sayısından bu telefonda hesaplanır. Ham kayıtlar ve veli bilgileri gösterilmez; bu ekran telefona kaydedilmez.',
   'admin.risk.empty': 'Bu sınıfta öğrenci yok.',
   'admin.risk.retry': 'Yeniden dene',
+  'admin.risk.unavailable':
+      'Bu hub risk görünümünü henüz desteklemiyor. Hub güncellenince burada görünür.',
   'common.save': 'Kaydet',
   'transfer.title': 'Hub olmadan eşitle',
   'transfer.hint':
@@ -933,6 +936,8 @@ const Map<String, String> _coreAr = {
       'تُحسب الإشارات على هذا الهاتف من الغياب ومتوسط الاختبارات وعدد اللقاءات. لا تُعرض السجلات الأصلية ولا بيانات أولياء الأمور، ولا تُحفظ هذه الشاشة على الهاتف.',
   'admin.risk.empty': 'لا يوجد طلاب في هذا الصف.',
   'admin.risk.retry': 'أعد المحاولة',
+  'admin.risk.unavailable':
+      'لا يدعم هذا الخادم عرض الخطر بعد. سيظهر هنا بعد تحديث الخادم.',
   'common.save': 'حفظ',
   'transfer.title': 'المزامنة بدون الخادم',
   'transfer.hint':
@@ -1329,6 +1334,8 @@ const Map<String, String> _coreEn = {
       'Lights are calculated on this phone from absences, exam average and number of meetings. Raw records and guardian details are not shown; this screen is not saved on the phone.',
   'admin.risk.empty': 'There are no students in this class.',
   'admin.risk.retry': 'Try again',
+  'admin.risk.unavailable':
+      'This hub does not support the risk view yet. It will appear here once the hub is updated.',
   'common.save': 'Save',
   'transfer.title': 'Sync without hub',
   'transfer.hint':
