@@ -286,6 +286,38 @@ abstract final class I18nKeys {
   static const contentOpen = 'content.open';
   static const contentOpenFailed = 'content.openFailed';
   static const contentDeleteConfirm = 'content.deleteConfirm';
+  // Öğrenci ve veli ekranları, Katman 1 açıklamalar, kaynak etiketi (Adım 10, ADR-019)
+  static const explainAbsenceSummary = 'explain.absence.summary';
+  static const explainAbsenceRising = 'explain.absence.rising';
+  static const explainAbsenceFalling = 'explain.absence.falling';
+  static const explainAbsenceSteady = 'explain.absence.steady';
+  static const explainExamNone = 'explain.exam.none';
+  static const explainExamAverage = 'explain.exam.average';
+  static const explainExamDrop = 'explain.exam.drop';
+  static const explainExamRise = 'explain.exam.rise';
+  static const explainExamStable = 'explain.exam.stable';
+  static const sourceLabel = 'source.label';
+  static const sourceTemplate = 'source.template';
+  static const sourceHubModel = 'source.hubModel';
+  static const sourceDeviceModel = 'source.deviceModel';
+  static const sourceCloud = 'source.cloud';
+  static const memberDataAsOf = 'member.dataAsOf';
+  static const memberNeverSynced = 'member.neverSynced';
+  static const memberNoAssignments = 'member.noAssignments';
+  static const memberNoNotes = 'member.noNotes';
+  static const memberNoStudents = 'member.noStudents';
+  static const studentAbsenceTitle = 'student.absenceTitle';
+  static const studentAbsenceDays = 'student.absenceDays';
+  static const studentAllowanceLeft = 'student.allowanceLeft';
+  static const guardianChild = 'guardian.child';
+  static const guardianAbsenceAnalysis = 'guardian.absenceAnalysis';
+  static const guardianTermAbsence = 'guardian.termAbsence';
+  static const guardianTwoWeeks = 'guardian.twoWeeks';
+  static const guardianAbsenceDates = 'guardian.absenceDates';
+  static const guardianExams = 'guardian.exams';
+  static const guardianExamScore = 'guardian.examScore';
+  static const guardianNoExams = 'guardian.noExams';
+  static const simpleRiskTitle = 'simpleRisk.title';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -585,6 +617,39 @@ const Map<String, String> _coreTr = {
   'consent.given': 'Rıza var',
   'consent.none': 'Rıza yok',
   'profile.guardians': 'Veliler ve rıza',
+  'explain.absence.summary':
+      'Bu dönem {days} gün devamsızlık var; kalan hak {left} gün.',
+  'explain.absence.rising': 'Son iki haftada artış var.',
+  'explain.absence.falling': 'Son iki haftada azalma var.',
+  'explain.absence.steady': 'Son iki hafta, önceki iki haftayla aynı.',
+  'explain.exam.none': 'Bu dönem sınav sonucu yok.',
+  'explain.exam.average': 'Bu dönem {count} sınavın ortalaması %{avg}.',
+  'explain.exam.drop': 'Son sınavda bir öncekine göre {points} puan düşüş var.',
+  'explain.exam.rise': 'Son sınavda bir öncekine göre {points} puan artış var.',
+  'explain.exam.stable': 'Son sınav bir öncekine yakın.',
+  'source.label': 'Kaynak: {source}',
+  'source.template': 'Şablon',
+  'source.hubModel': 'Hub modeli',
+  'source.deviceModel': 'Cihaz modeli',
+  'source.cloud': 'Bulut',
+  'member.dataAsOf': 'Bilgiler şu tarihe kadar günceldir: {date}',
+  'member.neverSynced': 'Henüz eşitleme yapılmadı; bilgiler eksik olabilir.',
+  'member.noAssignments': 'Ödev yok.',
+  'member.noNotes': 'Ders notu yok.',
+  'member.noStudents': 'Bağlı öğrenci bulunamadı. Eşitlemeyi deneyin.',
+  'student.absenceTitle': 'Devamsızlık',
+  'student.absenceDays': '{days} gün gelmedin',
+  'student.allowanceLeft': 'Kalan hakkın: {days} gün',
+  'guardian.child': 'Öğrenci',
+  'guardian.absenceAnalysis': 'Devamsızlık analizi',
+  'guardian.termAbsence': 'Bu dönem: {days} gün · Kalan hak: {left} gün',
+  'guardian.twoWeeks':
+      'Son iki hafta: {last} gün · Önceki iki hafta: {prev} gün',
+  'guardian.absenceDates': 'Devamsız günler: {dates}',
+  'guardian.exams': 'Sınav sonuçları',
+  'guardian.examScore': '{score} / {max} · %{percent}',
+  'guardian.noExams': 'Sınav sonucu yok.',
+  'simpleRisk.title': 'Durumun',
 };
 
 const Map<String, String> _coreAr = {
@@ -870,6 +935,39 @@ const Map<String, String> _coreAr = {
   'consent.given': 'توجد موافقة',
   'consent.none': 'لا توجد موافقة',
   'profile.guardians': 'أولياء الأمور والموافقة',
+  'explain.absence.summary':
+      'هذا الفصل {days} يوم غياب؛ المتبقي من الحد {left} يوم.',
+  'explain.absence.rising': 'هناك زيادة في آخر أسبوعين.',
+  'explain.absence.falling': 'هناك انخفاض في آخر أسبوعين.',
+  'explain.absence.steady': 'آخر أسبوعين مثل الأسبوعين السابقين.',
+  'explain.exam.none': 'لا توجد نتائج امتحانات هذا الفصل.',
+  'explain.exam.average': 'متوسط {count} امتحانات هذا الفصل {avg}%.',
+  'explain.exam.drop': 'انخفاض {points} نقطة في آخر امتحان مقارنة بالسابق.',
+  'explain.exam.rise': 'ارتفاع {points} نقطة في آخر امتحان مقارنة بالسابق.',
+  'explain.exam.stable': 'آخر امتحان قريب من السابق.',
+  'source.label': 'المصدر: {source}',
+  'source.template': 'قالب',
+  'source.hubModel': 'نموذج المحور',
+  'source.deviceModel': 'نموذج الجهاز',
+  'source.cloud': 'السحابة',
+  'member.dataAsOf': 'المعلومات محدّثة حتى: {date}',
+  'member.neverSynced': 'لم تتم المزامنة بعد؛ قد تكون المعلومات ناقصة.',
+  'member.noAssignments': 'لا توجد واجبات.',
+  'member.noNotes': 'لا توجد ملاحظات دروس.',
+  'member.noStudents': 'لم يتم العثور على طالب مرتبط. جرّب المزامنة.',
+  'student.absenceTitle': 'الغياب',
+  'student.absenceDays': 'غبت {days} يوم',
+  'student.allowanceLeft': 'المتبقي لك: {days} يوم',
+  'guardian.child': 'الطالب',
+  'guardian.absenceAnalysis': 'تحليل الغياب',
+  'guardian.termAbsence': 'هذا الفصل: {days} يوم · المتبقي: {left} يوم',
+  'guardian.twoWeeks':
+      'آخر أسبوعين: {last} يوم · الأسبوعان السابقان: {prev} يوم',
+  'guardian.absenceDates': 'أيام الغياب: {dates}',
+  'guardian.exams': 'نتائج الامتحانات',
+  'guardian.examScore': '{score} / {max} · {percent}%',
+  'guardian.noExams': 'لا توجد نتائج امتحانات.',
+  'simpleRisk.title': 'حالتك',
 };
 
 const Map<String, String> _coreEn = {
@@ -1164,4 +1262,39 @@ const Map<String, String> _coreEn = {
   'consent.given': 'Consent given',
   'consent.none': 'No consent',
   'profile.guardians': 'Guardians and consent',
+  'explain.absence.summary':
+      'This term: {days} days absent; {left} days of allowance left.',
+  'explain.absence.rising': 'Absences rose in the last two weeks.',
+  'explain.absence.falling': 'Absences fell in the last two weeks.',
+  'explain.absence.steady': 'The last two weeks match the two before.',
+  'explain.exam.none': 'No exam results this term.',
+  'explain.exam.average': 'Average of {count} exams this term: {avg}%.',
+  'explain.exam.drop':
+      'The latest exam is {points} points lower than the one before.',
+  'explain.exam.rise':
+      'The latest exam is {points} points higher than the one before.',
+  'explain.exam.stable': 'The latest exam is close to the one before.',
+  'source.label': 'Source: {source}',
+  'source.template': 'Template',
+  'source.hubModel': 'Hub model',
+  'source.deviceModel': 'Device model',
+  'source.cloud': 'Cloud',
+  'member.dataAsOf': 'Information is up to date as of {date}',
+  'member.neverSynced': 'Not synced yet; information may be incomplete.',
+  'member.noAssignments': 'No assignments.',
+  'member.noNotes': 'No lesson notes.',
+  'member.noStudents': 'No linked student found. Try syncing.',
+  'student.absenceTitle': 'Absence',
+  'student.absenceDays': 'You missed {days} days',
+  'student.allowanceLeft': 'Allowance left: {days} days',
+  'guardian.child': 'Student',
+  'guardian.absenceAnalysis': 'Absence analysis',
+  'guardian.termAbsence': 'This term: {days} days · Left: {left} days',
+  'guardian.twoWeeks':
+      'Last two weeks: {last} days · Two weeks before: {prev} days',
+  'guardian.absenceDates': 'Days absent: {dates}',
+  'guardian.exams': 'Exam results',
+  'guardian.examScore': '{score} / {max} · {percent}%',
+  'guardian.noExams': 'No exam results.',
+  'simpleRisk.title': 'Your status',
 };

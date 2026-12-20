@@ -107,6 +107,15 @@ kişinin davet kodu bir kez gösterilir. "İçerik" ekranında ödev ve ders not
 isteğe bağlı) eklenir. Risk bileşenleri `packages/lumen_ui`'dadır, testleri:
 `cd packages/lumen_ui; flutter test`.
 
+### Öğrenci ve veli ekranları
+Öğrenci veya veli, öğretmenin verdiği davet koduyla "Davet koduyla etkinleştir" adımından girer.
+Öğrenci sade bir ekran görür: tek büyük trafik ışığı ve kısa açıklama, devamsızlık ve kalan hakkı
+(30 gün), ödevler ve ders notları. Veli öğretmenle aynı risk görünümünü, devamsızlık analizini,
+sınav sonuçlarını, ödevleri ve ders notlarını görür; birden çok çocuğu varsa üstten seçer
+(ADR-019). Her iki ekranın üstünde verinin hangi ana kadar güncel olduğu yazar. Veri cihazdaki
+kesitten gelir; hub olmadan da açılır, "Eşitle" ile yenilenir. Açıklamaların altındaki
+"Kaynak: Şablon" etiketi metnin model değil kural ile üretildiğini söyler.
+
 ### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
 1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).
 2. Alıcı: "Hub olmadan eşitle → QR ile al". Ekrandaki kodu gönderen okur.
