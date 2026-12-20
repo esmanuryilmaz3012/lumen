@@ -1,5 +1,5 @@
 /// Rol ana ekranı: kim, oturum uyarısı, eşitleme. Öğretmen burada sınıflarını
-/// görür (Adım 6); öğrenci/veli ekranları Adım 10'da gelir.
+/// görür (Adım 6); öğrenci ve veli kendi ekranlarını (Adım 10).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,8 @@ import '../auth/sign_in.dart';
 import '../i18n/i18n.dart';
 import 'common.dart';
 import 'home_screen.dart';
+import 'member/guardian_home.dart';
+import 'member/student_home.dart';
 import 'teacher/class_screen.dart';
 import 'transfer_screen.dart';
 
@@ -61,10 +63,11 @@ class RoleHomeScreen extends StatelessWidget {
                 : Text(context.t(I18nKeys.roleClass, {'name': a.className!})),
           ),
           const SizedBox(height: 8),
-          if (a.role == MemberRole.teacher)
-            const TeacherClassList()
-          else
-            Text(context.t(I18nKeys.rolePlaceholder)),
+          switch (a.role) {
+            MemberRole.teacher => const TeacherClassList(),
+            MemberRole.student => const StudentHome(),
+            MemberRole.guardian => const GuardianHome(),
+          },
           const SizedBox(height: 16),
           const NetworkStatus(),
           const SizedBox(height: 8),

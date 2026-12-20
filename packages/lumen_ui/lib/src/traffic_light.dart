@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Trafik ışığının boyu.
 enum TrafficLightSize {
+  /// Öğrenci ekranındaki tek büyük ışık (§5.3: büyük ve sade).
+  xlarge(lamp: 64, gap: 10, pad: 14),
+
   /// Öğrenci risk görünümündeki genel ışık.
   large(lamp: 44, gap: 8, pad: 10),
 
@@ -83,7 +86,7 @@ class TrafficLight extends StatelessWidget {
         ? translate(I18nKeys.riskValueNoData, languageCode)
         : lightWord(light!, languageCode);
     final text = Theme.of(context).textTheme;
-    final big = size == TrafficLightSize.large;
+    final big = size.lamp >= TrafficLightSize.large.lamp;
     return Semantics(
       container: true,
       label: [?label, word, ?value].join(', '),

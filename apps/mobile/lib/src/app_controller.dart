@@ -210,6 +210,51 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  // ------------------------------------------------- öğrenci ve veli verisi
+
+  /// Açık öğrenci/veli oturumunun sınıfı.
+  String? get memberClassId {
+    final a = _session?.account;
+    if (a == null || a.classIds.isEmpty) return null;
+    return a.classIds.first;
+  }
+
+  /// Cihazdaki imzalı kesit (ADR-010). Eşitleme ve aktivasyonda doğrulanıp
+  /// saklanır; yoksa `null`.
+  MemberSlice? memberSlice() {
+    final a = _session?.account;
+    if (a == null || a.role == MemberRole.teacher) return null;
+    return store.slice(a.id)?.slice;
+  }
+
+  /// Ekranda gösterilecek öğrenciler: öğrencide kendisi, velide bağlı
+  /// öğrencileri (roster'daki sırayla). Başka öğrenci gösterilmez.
+  List<RosterMember> memberStudents() {
+    final a = _session?.account;
+    final classId = memberClassId;
+    if (a == null || classId == null) return const [];
+    final members = roster(classId)?.members ?? const <RosterMember>[];
+    if (a.role == MemberRole.student) {
+      return [
+        for (final m in members)
+          if (m.id == a.id) m,
+      ];
+    }
+    final me = members.where((m) => m.id == a.id).firstOrNull;
+    final linked = me?.linkedStudentIds ?? const <String>[];
+    return [
+      for (final m in members)
+        if (m.role == MemberRole.student && linked.contains(m.id)) m,
+    ];
+  }
+
+  /// Bir öğrencinin özeti, cihazdaki kesitten (Adım 10).
+  MemberStudentView memberView(String studentId) => MemberStudentView.build(
+    EventLog(memberSlice()?.events ?? const []),
+    studentId,
+    asOf: today,
+  );
+
   /// Açık öğretmen oturumuyla olay yazar (çevrimdışı çalışır). Hepsi ya
   /// yazılır ya hiçbiri.
   Future<List<Event>> record(
