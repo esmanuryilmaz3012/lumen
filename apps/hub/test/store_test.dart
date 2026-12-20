@@ -98,8 +98,10 @@ void main() {
 
     test('yeniden açılışta olaylar ve sıra korunur', () async {
       final store = await EncryptedEventStore.open(dir, '5A', key);
-      final e1 = attendance('s1');
-      final e2 = attendance('s2');
+      // Kimliklerde '-' var: base64 ve hex alfabesinde olmadığından şifreli
+      // satırda rastlantıyla geçemez ("s1" gibi kısa bir metin geçebilirdi).
+      final e1 = attendance('ogr-gizli-1');
+      final e2 = attendance('ogr-gizli-2');
       expect(await store.append(e1), AppendOutcome.added);
       expect(await store.append(e2), AppendOutcome.added);
       expect(await store.append(e1), AppendOutcome.duplicate);
@@ -108,11 +110,11 @@ void main() {
       expect(reopened.lastSeq, 2);
       expect(reopened.since(1).single.event.id, e2.id);
       expect(reopened.log.contains(e1.id), isTrue);
-      expect(
-        File('${dir.path}/5A.log').readAsStringSync(),
-        isNot(contains('s1')),
-        reason: 'öğrenci verisi diskte düz yazılmaz',
-      );
+      final onDisk = File('${dir.path}/5A.log').readAsStringSync();
+      for (final plain in ['ogr-gizli', '2026-12-19', 'absent']) {
+        expect(onDisk, isNot(contains(plain)),
+            reason: 'öğrenci verisi diskte düz yazılmaz: $plain');
+      }
     });
 
     test('aynı id farklı içerik reddedilir', () async {
