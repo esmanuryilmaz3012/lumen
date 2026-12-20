@@ -46,6 +46,8 @@ Bu klasör repoya girmez.
 | `POST /me/sync` | üye oturumu | şifreli zarf (ADR-016). Yanıt: güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
 | `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir. İstek `devicePublicKey` (Ed25519) taşırsa yanıt hub imzalı cihaz sertifikası döner; QR ve `.lumen` göndermek için gerekir |
 | `GET /me`, `POST /auth/logout` | oturum | |
+| `GET /admin/classes` | admin | sınıf listesi: `id`, `name`, `studentCount` (ADR-042) |
+| `GET /admin/classes/{id}/risk` | admin | müdür risk görünümü: `term`, `asOf`, öğrenci başına `studentId`, `displayName`, `inputs` (üç parametrenin girdileri). Ham olay ve veli bilgisi dönmez (ADR-042) |
 | `GET /admin/teachers` | admin | öğretmen hesapları (özetsiz) |
 | `POST /admin/teachers` | admin | öğretmen hesabı; kullanıcı adı alınmışsa 409 `username_taken` |
 | `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
@@ -54,6 +56,8 @@ Bu klasör repoya girmez.
 | `GET /classes/{id}/roster` | sınıfın öğretmeni | Ed25519 imzalı roster |
 | `POST /classes/{id}/members` | sınıfın öğretmeni | öğrenci/veli ekler; yeni roster sürümü; 6 haneli davet kodu |
 | `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
+| `PATCH /classes/{id}/members/{kişi}` | sınıfın öğretmeni | yalnızca veli: `language` (tr/ar/en) ve/veya `contactMode` (`app`/`sms`). Değişiklik varsa yeni roster sürümü; yanıt `member`, `roster`. SMS'e geçişte açık davet geçersiz olur (ADR-042) |
+| `POST /classes/{id}/members/{kişi}/invite` | sınıfın öğretmeni | yeni davet kodu (`inviteCode`, `inviteExpiresAt`); eski açık kod geçersiz olur. SMS velisi ve öğretmen için 400 (ADR-042) |
 | `POST /classes/{id}/events` | sınıfın öğretmeni | `{"events": [...]}`; aynı id farklı içerik: 409 |
 | `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
 | `GET /ai/status` | oturum | `{enabled, model, available}`: Katman 2a açık mı, model hazır mı (ADR-043) |
@@ -92,7 +96,8 @@ length {encoding, units, segments, needsWarning}`.
 - E (mobil) ve A (web) için: taslak → öğretmene metin ve uzunluk uyarısı gösterilir → onay.
   Onaysız hiçbir mesaj gateway'e gitmez.
 
-Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini, SMS'leri ve numaraları görmez (KVKK).
+Hatalar: `{"error": {"code", "message"}}`. Admin ham öğrenci verisini, SMS'leri ve numaraları görmez (KVKK);
+yalnızca `/admin/classes/{id}/risk` ile risk girdilerini görür (ADR-018, ADR-042).
 Üye belirteci yalnızca `/me/*` uç noktalarını açar; hesap belirteci `/me/*`'yi açmaz.
 Gateway belirteci yalnızca `/gateway/*` uç noktalarını açar; başka belirteç `/gateway/*`'yi açmaz.
 
