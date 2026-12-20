@@ -686,6 +686,117 @@ class HubService {
     return AppendSummary(added, duplicates, store.lastSeq);
   }
 
+  // -------------------------------------------------- kurtarma (ADR-044)
+
+  /// Hub'ın kendi yazdığı ve kurtarmada cihazdan geri alınabilen olay türleri.
+  static const hubAuthoredTypes = {
+    EventTypes.rosterChange,
+    EventTypes.smsApproval,
+  };
+
+  /// Etkin kurtarma dönemi; yoksa veya süresi dolduysa `null`.
+  RecoveryInfo? get activeRecovery {
+    final r = state.recovery;
+    return r != null && r.isActive(_clock()) ? r : null;
+  }
+
+  /// Yedekten geri yüklemeden sonra çağrılır: yeni bir kurtarma dönemi açar.
+  Future<RecoveryInfo> startRecovery() async {
+    final epoch = [
+      for (final b in randomBytes(12)) b.toRadixString(16).padLeft(2, '0'),
+    ].join();
+    final r = RecoveryInfo(epoch: epoch, startedAt: _clock());
+    state.recovery = r;
+    await _stateStore.save();
+    return r;
+  }
+
+  Future<void> endRecovery() async {
+    state.recovery = null;
+    await _stateStore.save();
+  }
+
+  void _requireRecovery() {
+    if (activeRecovery == null) {
+      throw HubError(409, 'not_in_recovery',
+          'hub kurtarma döneminde değil (yalnızca yedekten geri yüklemeden sonra)');
+    }
+  }
+
+  /// Cihazın elindeki son imzalı roster. İmza hub'ın kendi anahtarıyla
+  /// doğrulanır; sürüm büyükse olduğu gibi benimsenir. Döner: (sürüm, benimsendi).
+  Future<(int, bool)> recoverRoster(String classId, SignedRoster signed) async {
+    _requireRecovery();
+    final current = roster(classId);
+    if (signed.roster.classId != classId) {
+      throw HubError.badRequest('roster başka bir sınıfa ait');
+    }
+    try {
+      await RosterVerifier(signer.publicKey).verify(signed);
+    } on RosterVerificationError catch (e) {
+      throw HubError.badRequest('roster doğrulanamadı: ${e.reason}');
+    }
+    if (signed.roster.version <= current.roster.version) {
+      return (current.roster.version, false);
+    }
+    state.rosters[classId] = signed;
+    await _stateStore.save();
+    return (signed.roster.version, true);
+  }
+
+  /// Cihazın sınıf günlüğündeki olaylar. Her olay ayrı değerlendirilir: kurala
+  /// uyan cihaz olayı veya hub'ın kendi yazdığı olay kabul edilir.
+  Future<({int added, int duplicates, List<RejectedEvent> rejected})>
+      recoverEvents(String classId, List<Event> events) async {
+    _requireRecovery();
+    final store = _stores[classId];
+    if (store == null) throw HubError.notFound('sınıf bulunamadı');
+    final r = roster(classId).roster;
+    final batch = {for (final e in events) e.id};
+    var added = 0;
+    var duplicates = 0;
+    final rejected = <RejectedEvent>[];
+    final ok = <Event>[];
+    for (final e in events) {
+      final existing = store.log[e.id];
+      if (existing != null) {
+        if (existing.canonical == e.canonical) {
+          duplicates++;
+        } else {
+          rejected
+              .add(RejectedEvent(e.id, 'aynı id ile farklı içerikte olay var'));
+        }
+        continue;
+      }
+      final String? problem;
+      if (e.deviceId == writer.deviceId) {
+        problem = hubAuthoredTypes.contains(e.type)
+            ? null
+            : 'hub kimliğiyle izin verilmeyen tür "${e.type}"';
+      } else {
+        problem = clientEventProblem(r, e,
+            exists: (id) => store.log.contains(id) || batch.contains(id));
+      }
+      if (problem != null) {
+        rejected.add(RejectedEvent(e.id, problem));
+        continue;
+      }
+      try {
+        if (await store.append(e) == AppendOutcome.added) {
+          added++;
+          ok.add(e);
+        } else {
+          duplicates++;
+        }
+      } on EventConflictError {
+        rejected
+            .add(RejectedEvent(e.id, 'aynı id ile farklı içerikte olay var'));
+      }
+    }
+    writer.observe(ok);
+    return (added: added, duplicates: duplicates, rejected: rejected);
+  }
+
   /// Öğretmen cihazının LAN eşitlemesi (ADR-016): gönderir ve alır.
   ///
   /// Toplu ekleme ucundan ([appendEvents]) farkı: kurala uymayan olay bütün

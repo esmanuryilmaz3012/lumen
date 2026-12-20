@@ -86,6 +86,21 @@ class EncryptedEventStore {
   String _lastHash = _genesis;
   Future<void> _tail = Future.value();
 
+  /// Her yeni olaydan sonra çağrılır (sürekli yedek, ADR-044).
+  void Function()? onWrite;
+
+  /// Günlüğü ve `.head`'i, yazma kuyruğunda bekleyerek tutarlı biçimde
+  /// [dir] içine kopyalar.
+  Future<void> snapshotTo(Directory dir) {
+    final result = _tail.then((_) async {
+      final sep = Platform.pathSeparator;
+      if (_file.existsSync()) await _file.copy('${dir.path}$sep$classId.log');
+      await _headFile.copy('${dir.path}$sep$classId.head');
+    });
+    _tail = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
   int get lastSeq => _records.length;
 
   /// [seq]'ten sonra gelen olaylar (sunucuya geliş sırasıyla).
@@ -216,6 +231,7 @@ class EncryptedEventStore {
     _records.add(StoredEvent(seq, event));
     _lastHash = _sha256Hex(line);
     await _writeHead();
+    onWrite?.call();
     return AppendOutcome.added;
   }
 
