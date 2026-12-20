@@ -18,6 +18,11 @@ const teacherUser = 'ayse';
 const teacherPassword = 'ogretmen-sifre';
 const teacherPin = '1234';
 
+/// Müdürün test bilgileri (yalnızca bu geçici hub'da).
+const adminUser = 'mudur';
+const adminPassword = 'admin-sifresi';
+const adminPin = '9876';
+
 class HubFixture {
   HubFixture._(this.dir, this.runtime) : handler = createApiHandler(runtime);
 
@@ -27,10 +32,10 @@ class HubFixture {
     await setupHub(
       paths: paths,
       schoolName: school,
-      adminUsername: 'mudur',
+      adminUsername: adminUser,
       adminDisplayName: 'Müdür',
-      adminPassword: 'admin-sifresi',
-      adminPin: '9876',
+      adminPassword: adminPassword,
+      adminPin: adminPin,
       passphrase: _passphrase,
       kdfParams: KdfParams.testing,
     );

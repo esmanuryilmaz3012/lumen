@@ -9,6 +9,7 @@ import '../auth/pin.dart';
 import '../auth/web_access.dart';
 import '../i18n.dart';
 import 'common.dart';
+import 'setup_wizard.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -236,6 +237,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                   ],
+                ),
+                const SizedBox(height: 16),
+                // Müdür: okul kurulum sihirbazı (ADR-035).
+                Center(
+                  child: TextButton.icon(
+                    key: const Key('setup-link'),
+                    icon: const Icon(Icons.school_outlined),
+                    label: Text(context.t(WebKeys.setupLink)),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AdminLoginScreen(),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

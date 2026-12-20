@@ -140,11 +140,18 @@ class _SmsTabState extends State<SmsTab> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  context.t(WebKeys.smsTo, {
-                    'student': _name(m.studentId),
-                    'phone': isolated(m.phone),
-                  }),
+                // Numara metnin sonundadır (üç dilde); ayrı, soldan sağa çizilir.
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    Text(
+                      context.t(WebKeys.smsTo, {
+                        'student': _name(m.studentId),
+                        'phone': '',
+                      }).trimRight(),
+                    ),
+                    PhoneText(m.phone),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -250,7 +257,7 @@ class _SmsTabState extends State<SmsTab> {
                             _name(m.studentId),
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          Text(isolated(m.phone)),
+                          PhoneText(m.phone),
                           Chip(
                             key: Key('sms-status-${m.id}'),
                             label: Text(context.t(smsStatusKey(m.status))),

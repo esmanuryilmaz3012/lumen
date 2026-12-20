@@ -3,7 +3,7 @@
 Hub'ın HTTPS adresinden sunulan, internet olmadan çalışan öğretmen uygulaması (ADR-030).
 Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
 
-## Şu an olanlar (A-1, A-2)
+## Şu an olanlar (A-1, A-2, A-3)
 - **Giriş:** ilk giriş hub'a (kullanıcı adı + şifre + PIN); sonra hub kapalıyken yalnızca PIN.
   Her girişte imzalı roster doğrulanır; roster'da olmayan öğretmen giremez. 5 hatalı PIN → 5 dakika kilit.
 - **Sınıflarım:** sınıf başına öğrenci sayısı, kırmızı/sarı/yeşil sayıları, hub'a gitmemiş kayıtlar.
@@ -49,5 +49,15 @@ Metinler `packages/core/lib/src/i18n/keys_web.dart` dosyasındadır (`web.` öne
   çeviri. Her çıktıda kaynak etiketi ("Kaynak: şablon" / "hub modeli") ve öğretmen notu bulunur.
 - Çıktı saklanmaz, veliye kendiliğinden gitmez; veli metinleri yalnızca kopyalanır. Hub bağlantısı gerekir.
 
+## Okul kurulumu ve üyeler (A-3, ADR-035)
+- **Kurulum sihirbazı:** giriş ekranındaki "Okul kurulumu (müdür)". Müdür girer; öğretmen hesapları →
+  sınıflar ve öğretmen atama → sonraki adımlar. Tarayıcıya hiçbir şey kaydedilmez. Hub'ın kendi ilk
+  kurulumu (`lumen_hub setup`: okul adı, anahtar deposu parolası, CA) okul bilgisayarında kalır.
+- **Üyeler sekmesi:** öğrenci/veli ekleme ve çıkarma, davet kodu (bir kez gösterilir), veli dili ve
+  iletişim tercihi, SMS velisinin numarası (yalnızca maskeli görünür). Değişiklikten sonra imzalı yeni
+  roster eşitlemeyle iner.
+- **Arapça (RTL):** `test/rtl_test.dart` her ekranı Arapçada dar (800 px) ve geniş (1440 px) pencerede
+  çizer; taşma testi düşürür. Telefon numarası her dilde soldan sağa çizilir (`PhoneText`).
+
 ## Sonraki adımlar
-- Her ekranda Arapça sağdan sola denetimi ve kurulum sihirbazı (A-3).
+- Web belgeleri ve sahte veriyle uçtan uca deneme (A-4).

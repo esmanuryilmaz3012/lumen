@@ -16,6 +16,7 @@ import '../report/class_report.dart';
 import 'ai_view.dart';
 import 'common.dart';
 import 'exams_tab.dart';
+import 'members_tab.dart';
 import 'sms_tab.dart';
 
 class ClassScreen extends StatelessWidget {
@@ -28,11 +29,11 @@ class ClassScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final cd = app.data.classData(classId);
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: LumenScaffold(
         title: isolated(cd?.name ?? classId),
         bottom: TabBar(
-          // Beş sekme dar pencerede kesilmesin diye kaydırılabilir.
+          // Altı sekme dar pencerede kesilmesin diye kaydırılabilir.
           isScrollable: true,
           tabAlignment: TabAlignment.center,
           tabs: [
@@ -44,6 +45,10 @@ class ClassScreen extends StatelessWidget {
             Tab(key: const Key('tab-exams'), text: context.t(WebKeys.tabExams)),
             Tab(key: const Key('tab-sms'), text: context.t(WebKeys.tabSms)),
             Tab(key: const Key('tab-ai'), text: context.t(WebKeys.tabAi)),
+            Tab(
+              key: const Key('tab-members'),
+              text: context.t(WebKeys.tabMembers),
+            ),
           ],
         ),
         body: FutureBuilder(
@@ -65,6 +70,7 @@ class ClassScreen extends StatelessWidget {
                 ExamsTab(roster: roster.roster, classId: classId),
                 SmsTab(roster: roster.roster, classId: classId),
                 AiTab(classId: classId),
+                MembersTab(roster: roster.roster, classId: classId),
               ],
             );
           },
