@@ -1,6 +1,6 @@
 /// Katman 1 açıklama şablonları (§4, ADR-019): devamsızlık analizi ve sınav
 /// özeti. Model değil kuraldır; aynı girdi her cihazda aynı metni verir.
-/// Ekranda kaynak etiketi "Şablon" ile gösterilir.
+/// Ekranda kaynak etiketi `AiSource.template` ("şablon") ile gösterilir.
 ///
 /// Metinler yalnızca sayıları anlatır: sağlık, aile durumu ya da kesin neden
 /// çıkarımı yapmaz (§4, §10). Dil "öneri" dilidir.
@@ -9,20 +9,6 @@ library;
 import '../attendance/attendance.dart';
 import '../i18n/keys.dart';
 import '../i18n/locales.dart';
-
-/// Bir açıklamanın ya da YZ çıktısının kaynağı (§4). Ekranda her zaman
-/// gösterilir. Model kaynakları (hub, cihaz, bulut) öğrenciye ve veliye
-/// yalnızca öğretmen onayından sonra gider (Ş-2 ile, ADR-019).
-enum OutputSource {
-  template(I18nKeys.sourceTemplate),
-  hubModel(I18nKeys.sourceHubModel),
-  deviceModel(I18nKeys.sourceDeviceModel),
-  cloud(I18nKeys.sourceCloud);
-
-  const OutputSource(this.labelKey);
-
-  final String labelKey;
-}
 
 /// Sınavda "belirgin değişim" eşiği (puan); risk trend kuralıyla aynı (§7).
 const examChangeThreshold = 10;

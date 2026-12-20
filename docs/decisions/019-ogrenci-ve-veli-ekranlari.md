@@ -27,8 +27,9 @@ olmadan öğrenciye veya veliye YZ çıktısı gösterilmesini yasaklar. YZ katm
   ve sınav özeti, sabit kurallar ve i18n şablonlarıyla üretilir. Model değildir; aynı girdi her
   cihazda aynı metni verir. Yalnızca sayıları anlatır: sağlık, aile durumu ya da kesin neden
   çıkarımı yapmaz (§4, §10). Sınavda "belirgin değişim" eşiği 10 puandır (risk trend kuralıyla aynı).
-- **Kaynak etiketi her açıklamada gösterilir:** `OutputSource` (şablon, hub modeli, cihaz modeli,
-  bulut) ve `SourceLabel` bileşeni (`packages/lumen_ui`). Web de aynı bileşeni kullanabilir.
+- **Kaynak etiketi her açıklamada gösterilir:** Ş'nin `AiSource` türü (şablon, hub modeli, cihaz
+  modeli, bulut; `ai.source.*` metinleri) ve `SourceLabel` bileşeni (`packages/lumen_ui`). Web de
+  aynı bileşeni kullanabilir.
 - **YZ onayı:** Bu adımda öğrenci ve veliye yalnızca Katman 1 şablon çıktısı gider. Model çıktısı
   (Katman 2a/2b) için ne olay türü ne hub API'si vardır; bu yüzden hiçbir model çıktısı öğrenci veya
   veliye ulaşamaz. Ş-2 model çıktısını getirdiğinde öğretmen onayı akışı (onay olayı, onaylı
@@ -59,3 +60,7 @@ olmadan öğrenciye veya veliye YZ çıktısı gösterilmesini yasaklar. YZ katm
   saklanmaz; cihaz yalnızca hub'ın döndürdüğü maskeyi gösterir. Biçim cihazda da denetlenir;
   geçersiz numara hub'a gönderilmez.
 - iOS'ta `sms:` bağlantısıyla elle gönderme (§6) iOS derlemesiyle birlikte ele alınacak.
+- **SMS uzunluk metni (#24):** karakter ve parça sayısı `countKey` ile dile uygun biçimlenir
+  (`sms.length.chars.*`, `sms.length.parts.*`; ADR-045): Arapçada 2 için ikil, 3–10 için çoğul,
+  11–99 için tekil-mansup, 100+ için tekil. Kullanılmayan `sms.template.risk` silindi; risk SMS'i
+  Ş'nin `sms.risk.message` şablonundan gelir.

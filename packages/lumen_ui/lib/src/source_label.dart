@@ -2,7 +2,7 @@ import 'package:lumen_core/lumen_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Açıklama ya da YZ çıktısının kaynak etiketi (§4: her zaman gösterilir),
-/// ör. "Kaynak: Şablon".
+/// ör. "Kaynak: şablon".
 class SourceLabel extends StatelessWidget {
   const SourceLabel({
     super.key,
@@ -10,7 +10,7 @@ class SourceLabel extends StatelessWidget {
     required this.languageCode,
   });
 
-  final OutputSource source;
+  final AiSource source;
   final String languageCode;
 
   @override
@@ -30,7 +30,7 @@ class SourceLabel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              source == OutputSource.template
+              source == AiSource.template
                   ? Icons.rule
                   : Icons.auto_awesome_outlined,
               size: 14,
@@ -63,7 +63,7 @@ class ExplainedText extends StatelessWidget {
   });
 
   final String text;
-  final OutputSource source;
+  final AiSource source;
   final String languageCode;
 
   @override

@@ -121,7 +121,7 @@ bekliyor" olarak listelenir. "Onayla ve gönder" mesajın tam metnini gösterir;
 sınav sonuçlarını, ödevleri ve ders notlarını görür; birden çok çocuğu varsa üstten seçer
 (ADR-019). Her iki ekranın üstünde verinin hangi ana kadar güncel olduğu yazar. Veri cihazdaki
 kesitten gelir; hub olmadan da açılır, "Eşitle" ile yenilenir. Açıklamaların altındaki
-"Kaynak: Şablon" etiketi metnin model değil kural ile üretildiğini söyler.
+"Kaynak: şablon" etiketi metnin model değil kural ile üretildiğini söyler.
 
 ### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
 1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).

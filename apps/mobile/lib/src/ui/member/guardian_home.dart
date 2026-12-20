@@ -124,7 +124,7 @@ class _GuardianHomeState extends State<GuardianHome> {
                 ExplainedText(
                   key: const Key('absence-explanation'),
                   text: absenceExplanation(a, lang),
-                  source: OutputSource.template,
+                  source: AiSource.template,
                   languageCode: lang,
                 ),
               ],
@@ -165,7 +165,7 @@ class _GuardianHomeState extends State<GuardianHome> {
                 ExplainedText(
                   key: const Key('exam-explanation'),
                   text: examExplanation(view.termScores, lang),
-                  source: OutputSource.template,
+                  source: AiSource.template,
                   languageCode: lang,
                 ),
               ],

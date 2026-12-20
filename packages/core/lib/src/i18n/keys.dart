@@ -65,8 +65,11 @@ abstract final class I18nKeys {
   static const notTranslated = 'translation.notTranslated';
 
   // SMS (§6)
-  static const smsTemplateRisk = 'sms.template.risk';
   static const smsLengthWarning = 'sms.lengthWarning';
+
+  /// Sayılı ifadeler (`countKey` ile `.one/.two/.few/.many/.other`, ADR-045).
+  static const smsCountParts = 'sms.length.parts';
+  static const smsCountChars = 'sms.length.chars';
   static const smsNoConsent = 'sms.noConsent';
 
   // Giriş (§3)
@@ -297,10 +300,6 @@ abstract final class I18nKeys {
   static const explainExamRise = 'explain.exam.rise';
   static const explainExamStable = 'explain.exam.stable';
   static const sourceLabel = 'source.label';
-  static const sourceTemplate = 'source.template';
-  static const sourceHubModel = 'source.hubModel';
-  static const sourceDeviceModel = 'source.deviceModel';
-  static const sourceCloud = 'source.cloud';
   static const memberDataAsOf = 'member.dataAsOf';
   static const memberNeverSynced = 'member.neverSynced';
   static const memberNoAssignments = 'member.noAssignments';
@@ -395,10 +394,7 @@ const Map<String, String> _coreTr = {
   'ai.source.cloud': 'bulut',
   'translation.translated': 'Çevrildi',
   'translation.notTranslated': 'Çevrilmedi',
-  'sms.template.risk': '{name} için dönem bilgisi: Devamsızlık {days} gün. '
-      'Risk durumu: {light} ({level}). Lütfen okulla görüşün.',
-  'sms.lengthWarning':
-      'Mesaj {segments} parça SMS olarak gidecek ({units} karakter).',
+  'sms.lengthWarning': 'Mesaj {segments} SMS olarak gidecek ({units}).',
   'sms.noConsent': 'Veli rızası olmadan SMS kuyruğuna eklenemez.',
   'auth.notInRoster': 'Bu kişi sınıf listesinde yok; giriş yapılamaz.',
   'auth.smsOnly': 'Bu veli yalnızca SMS ile bilgilendirilir.',
@@ -647,10 +643,6 @@ const Map<String, String> _coreTr = {
   'explain.exam.rise': 'Son sınavda bir öncekine göre {points} puan artış var.',
   'explain.exam.stable': 'Son sınav bir öncekine yakın.',
   'source.label': 'Kaynak: {source}',
-  'source.template': 'Şablon',
-  'source.hubModel': 'Hub modeli',
-  'source.deviceModel': 'Cihaz modeli',
-  'source.cloud': 'Bulut',
   'member.dataAsOf': 'Bilgiler şu tarihe kadar günceldir: {date}',
   'member.neverSynced': 'Henüz eşitleme yapılmadı; bilgiler eksik olabilir.',
   'member.noAssignments': 'Ödev yok.',
@@ -680,7 +672,7 @@ const Map<String, String> _coreTr = {
   'smsScreen.created': '{count} taslak hazırlandı; onayınızı bekliyor.',
   'smsScreen.skippedTitle': 'Hazırlanamayanlar',
   'smsScreen.to': '{student} · velisi: {guardian}',
-  'smsScreen.length': '{units} karakter · {segments} SMS',
+  'smsScreen.length': '{units} · {segments}',
   'smsScreen.approveTitle': 'Bu mesaj veliye gönderilsin mi?',
   'smsScreen.phones': 'Veli numaraları (SMS ile bilgilendirilen)',
   'smsScreen.phoneNone': 'Numara yok',
@@ -690,6 +682,16 @@ const Map<String, String> _coreTr = {
       'Numara yalnızca hub\'a kaydedilir; bu telefonda saklanmaz ve yalnızca gizlenmiş hali görünür.',
   'smsScreen.phoneDeleted': 'Numara silindi.',
   'smsScreen.statusChanged': 'Durum: {status}',
+  'sms.length.parts.one': '{n} parça',
+  'sms.length.parts.two': '{n} parça',
+  'sms.length.parts.few': '{n} parça',
+  'sms.length.parts.many': '{n} parça',
+  'sms.length.parts.other': '{n} parça',
+  'sms.length.chars.one': '{n} karakter',
+  'sms.length.chars.two': '{n} karakter',
+  'sms.length.chars.few': '{n} karakter',
+  'sms.length.chars.many': '{n} karakter',
+  'sms.length.chars.other': '{n} karakter',
 };
 
 const Map<String, String> _coreAr = {
@@ -737,10 +739,7 @@ const Map<String, String> _coreAr = {
   'ai.source.cloud': 'السحابة',
   'translation.translated': 'مترجم',
   'translation.notTranslated': 'غير مترجم',
-  'sms.template.risk': 'معلومات الفصل الدراسي عن {name}: الغياب {days} يومًا. '
-      'حالة الخطر: {light} ({level}). يرجى التواصل مع المدرسة.',
-  'sms.lengthWarning':
-      'سيتم إرسال الرسالة في {segments} أجزاء ({units} حرفًا).',
+  'sms.lengthWarning': 'سيتم إرسال الرسالة في {segments} ({units}).',
   'sms.noConsent':
       'لا يمكن إضافة رسالة إلى قائمة الانتظار دون موافقة وليّ الأمر.',
   'auth.notInRoster': 'هذا الشخص غير مدرج في قائمة الصف؛ لا يمكن تسجيل الدخول.',
@@ -986,10 +985,6 @@ const Map<String, String> _coreAr = {
   'explain.exam.rise': 'ارتفاع {points} نقطة في آخر امتحان مقارنة بالسابق.',
   'explain.exam.stable': 'آخر امتحان قريب من السابق.',
   'source.label': 'المصدر: {source}',
-  'source.template': 'قالب',
-  'source.hubModel': 'نموذج المحور',
-  'source.deviceModel': 'نموذج الجهاز',
-  'source.cloud': 'السحابة',
   'member.dataAsOf': 'المعلومات محدّثة حتى: {date}',
   'member.neverSynced': 'لم تتم المزامنة بعد؛ قد تكون المعلومات ناقصة.',
   'member.noAssignments': 'لا توجد واجبات.',
@@ -1019,7 +1014,7 @@ const Map<String, String> _coreAr = {
   'smsScreen.created': 'تم إعداد {count} مسودة؛ بانتظار موافقتك.',
   'smsScreen.skippedTitle': 'لم يتم إعدادها',
   'smsScreen.to': '{student} · ولي الأمر: {guardian}',
-  'smsScreen.length': '{units} حرفًا · {segments} رسالة',
+  'smsScreen.length': '{units} · {segments}',
   'smsScreen.approveTitle': 'هل تُرسل هذه الرسالة إلى ولي الأمر؟',
   'smsScreen.phones': 'أرقام أولياء الأمور (عبر الرسائل)',
   'smsScreen.phoneNone': 'لا يوجد رقم',
@@ -1029,6 +1024,16 @@ const Map<String, String> _coreAr = {
       'يُحفظ الرقم في المحور فقط؛ لا يُخزَّن على هذا الهاتف ويظهر مخفيًا فقط.',
   'smsScreen.phoneDeleted': 'تم حذف الرقم.',
   'smsScreen.statusChanged': 'الحالة: {status}',
+  'sms.length.parts.one': '{n} جزء',
+  'sms.length.parts.two': '{n} جزأين',
+  'sms.length.parts.few': '{n} أجزاء',
+  'sms.length.parts.many': '{n} جزءًا',
+  'sms.length.parts.other': '{n} جزء',
+  'sms.length.chars.one': '{n} حرف',
+  'sms.length.chars.two': '{n} حرفين',
+  'sms.length.chars.few': '{n} أحرف',
+  'sms.length.chars.many': '{n} حرفًا',
+  'sms.length.chars.other': '{n} حرف',
 };
 
 const Map<String, String> _coreEn = {
@@ -1077,10 +1082,7 @@ const Map<String, String> _coreEn = {
   'ai.source.cloud': 'cloud',
   'translation.translated': 'Translated',
   'translation.notTranslated': 'Not translated',
-  'sms.template.risk': 'Term update for {name}: {days} days absent. '
-      'Risk status: {light} ({level}). Please contact the school.',
-  'sms.lengthWarning':
-      'Message will be sent as {segments} SMS parts ({units} characters).',
+  'sms.lengthWarning': 'Message will be sent in {segments} ({units}).',
   'sms.noConsent': 'An SMS cannot be queued without parent consent.',
   'auth.notInRoster':
       'This person is not on the class roster; sign-in is not allowed.',
@@ -1336,10 +1338,6 @@ const Map<String, String> _coreEn = {
       'The latest exam is {points} points higher than the one before.',
   'explain.exam.stable': 'The latest exam is close to the one before.',
   'source.label': 'Source: {source}',
-  'source.template': 'Template',
-  'source.hubModel': 'Hub model',
-  'source.deviceModel': 'Device model',
-  'source.cloud': 'Cloud',
   'member.dataAsOf': 'Information is up to date as of {date}',
   'member.neverSynced': 'Not synced yet; information may be incomplete.',
   'member.noAssignments': 'No assignments.',
@@ -1369,7 +1367,7 @@ const Map<String, String> _coreEn = {
   'smsScreen.created': '{count} drafts prepared; waiting for your approval.',
   'smsScreen.skippedTitle': 'Not prepared',
   'smsScreen.to': '{student} · guardian: {guardian}',
-  'smsScreen.length': '{units} characters · {segments} SMS',
+  'smsScreen.length': '{units} · {segments}',
   'smsScreen.approveTitle': 'Send this message to the guardian?',
   'smsScreen.phones': 'Guardian numbers (SMS contact)',
   'smsScreen.phoneNone': 'No number',
@@ -1379,4 +1377,14 @@ const Map<String, String> _coreEn = {
       'The number is stored only on the hub; it is not kept on this phone and is shown only masked.',
   'smsScreen.phoneDeleted': 'Number deleted.',
   'smsScreen.statusChanged': 'Status: {status}',
+  'sms.length.parts.one': '{n} SMS part',
+  'sms.length.parts.two': '{n} SMS parts',
+  'sms.length.parts.few': '{n} SMS parts',
+  'sms.length.parts.many': '{n} SMS parts',
+  'sms.length.parts.other': '{n} SMS parts',
+  'sms.length.chars.one': '{n} character',
+  'sms.length.chars.two': '{n} characters',
+  'sms.length.chars.few': '{n} characters',
+  'sms.length.chars.many': '{n} characters',
+  'sms.length.chars.other': '{n} characters',
 };

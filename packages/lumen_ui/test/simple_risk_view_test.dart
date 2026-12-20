@@ -34,34 +34,34 @@ void main() {
     expect(lamp.width, TrafficLightSize.xlarge.lamp);
   });
 
-  testWidgets('kaynak etiketi: "Kaynak: Şablon"', (tester) async {
+  testWidgets('kaynak etiketi: "Kaynak: şablon"', (tester) async {
     await pump(
       tester,
       const ExplainedText(
         text: 'Bu dönem 3 gün devamsızlık var.',
-        source: OutputSource.template,
+        source: AiSource.template,
         languageCode: 'tr',
       ),
     );
     expect(find.text('Bu dönem 3 gün devamsızlık var.'), findsOneWidget);
     expect(find.byKey(const Key('source-template')), findsOneWidget);
-    expect(find.text('Kaynak: Şablon'), findsOneWidget);
+    expect(find.text('Kaynak: şablon'), findsOneWidget);
   });
 
   testWidgets('kaynak etiketi model kaynaklarını da adlandırır', (
     tester,
   ) async {
     for (final (s, word) in [
-      (OutputSource.hubModel, 'Hub modeli'),
-      (OutputSource.deviceModel, 'Cihaz modeli'),
-      (OutputSource.cloud, 'Bulut'),
+      (AiSource.hubModel, 'hub modeli'),
+      (AiSource.deviceModel, 'cihaz modeli'),
+      (AiSource.cloud, 'bulut'),
     ]) {
       await pump(tester, SourceLabel(source: s, languageCode: 'tr'));
       expect(find.text('Kaynak: $word'), findsOneWidget);
     }
     await pump(
       tester,
-      const SourceLabel(source: OutputSource.template, languageCode: 'ar'),
+      const SourceLabel(source: AiSource.template, languageCode: 'ar'),
     );
     // Arapçada parametre yön yalıtımıyla (FSI/PDI) sarılır.
     expect(find.text('المصدر: \u2068قالب\u2069'), findsOneWidget);

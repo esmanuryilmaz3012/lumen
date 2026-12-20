@@ -366,14 +366,16 @@ class _LengthInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall;
+    final lang = AppScope.of(context).languageCode;
+    // Sayılar dile uygun biçimle (ör. Arapçada 2 için ikil, ADR-045).
+    String counted(String base, int n) =>
+        translate(countKey(base, n, lang), lang, params: {'n': n});
+    final params = {
+      'units': counted(I18nKeys.smsCountChars, length.units),
+      'segments': counted(I18nKeys.smsCountParts, length.segments),
+    };
     if (!length.needsWarning) {
-      return Text(
-        context.t(I18nKeys.smsLength, {
-          'units': length.units,
-          'segments': length.segments,
-        }),
-        style: style,
-      );
+      return Text(context.t(I18nKeys.smsLength, params), style: style);
     }
     return Row(
       key: const Key('sms-length-warning'),
@@ -386,10 +388,7 @@ class _LengthInfo extends StatelessWidget {
         const SizedBox(width: 4),
         Expanded(
           child: Text(
-            context.t(I18nKeys.smsLengthWarning, {
-              'units': length.units,
-              'segments': length.segments,
-            }),
+            context.t(I18nKeys.smsLengthWarning, params),
             style: style?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         ),

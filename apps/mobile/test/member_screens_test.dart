@@ -266,7 +266,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('absence-explanation')),
-          matching: find.text('Kaynak: Şablon'),
+          matching: find.text('Kaynak: şablon'),
         ),
         findsOneWidget,
       );
