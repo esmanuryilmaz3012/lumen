@@ -106,87 +106,91 @@ class _RiskTab extends StatelessWidget {
         ),
         Text(context.t(WebKeys.pendingCount, {'count': cd.pending.length})),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const Key('report'),
-          onPressed: () => _printReport(context, rows),
-          icon: const Icon(Icons.print),
-          label: Text(context.t(WebKeys.reportButton)),
-        ),
-        const SizedBox(height: 12),
-        WideTable(
-          child: DataTable(
-            key: const Key('risk-table'),
-            dataRowMinHeight: 64,
-            dataRowMaxHeight: double.infinity,
-            columns: [
-              DataColumn(label: Text(context.t(WebKeys.colStudent))),
-              DataColumn(label: Text(context.t(I18nKeys.riskParamAbsence))),
-              DataColumn(label: Text(context.t(I18nKeys.riskParamExam))),
-              DataColumn(label: Text(context.t(I18nKeys.riskParamMeeting))),
-              DataColumn(label: Text(context.t(WebKeys.colOverall))),
-              DataColumn(label: Text(context.t(WebKeys.colScore))),
-              DataColumn(label: Text(context.t(WebKeys.colReason))),
-            ],
-            rows: [
-              for (final r in rows)
-                DataRow(
-                  key: ValueKey('risk-${r.member.id}'),
-                  cells: [
-                    DataCell(
-                      Text(
-                        isolated(r.member.displayName),
-                        key: Key('student-${r.member.id}'),
-                        style: const TextStyle(
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                      onTap: () => _showStudent(context, r, code),
-                    ),
-                    DataCell(
-                      RiskCell(
-                        light: r.status.absenceLight,
-                        value: context.t(WebKeys.absenceDays, {
-                          'days': r.status.inputs.absenceDays,
-                        }),
-                      ),
-                    ),
-                    DataCell(
-                      RiskCell(
-                        light: r.status.examLight,
-                        value: r.examAverage == null
-                            ? null
-                            : context.t(WebKeys.examAverage, {
-                                'average': average(r.examAverage!),
-                              }),
-                      ),
-                    ),
-                    DataCell(
-                      RiskCell(
-                        light: r.status.meetingLight,
-                        value: context.t(WebKeys.meetingCount, {
-                          'count': r.status.inputs.meetingCount,
-                        }),
-                      ),
-                    ),
-                    DataCell(RiskCell(light: r.status.overall)),
-                    DataCell(Text(r.status.scoreText(code))),
-                    // Açıklama alt alta yazılır; tablo ekrana sığar ve ortada
-                    // durur.
-                    DataCell(
-                      Container(
-                        width: 300,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          [for (final k in r.status.reasonKeys) context.t(k)]
-                              .join('\n'),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
+        if (rows.isEmpty)
+          const _NoStudents()
+        else ...[
+          OutlinedButton.icon(
+            key: const Key('report'),
+            onPressed: () => _printReport(context, rows),
+            icon: const Icon(Icons.print),
+            label: Text(context.t(WebKeys.reportButton)),
           ),
-        ),
+          const SizedBox(height: 12),
+          WideTable(
+            child: DataTable(
+              key: const Key('risk-table'),
+              dataRowMinHeight: 64,
+              dataRowMaxHeight: double.infinity,
+              columns: [
+                DataColumn(label: Text(context.t(WebKeys.colStudent))),
+                DataColumn(label: Text(context.t(I18nKeys.riskParamAbsence))),
+                DataColumn(label: Text(context.t(I18nKeys.riskParamExam))),
+                DataColumn(label: Text(context.t(I18nKeys.riskParamMeeting))),
+                DataColumn(label: Text(context.t(WebKeys.colOverall))),
+                DataColumn(label: Text(context.t(WebKeys.colScore))),
+                DataColumn(label: Text(context.t(WebKeys.colReason))),
+              ],
+              rows: [
+                for (final r in rows)
+                  DataRow(
+                    key: ValueKey('risk-${r.member.id}'),
+                    cells: [
+                      DataCell(
+                        Text(
+                          isolated(r.member.displayName),
+                          key: Key('student-${r.member.id}'),
+                          style: const TextStyle(
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                        onTap: () => _showStudent(context, r, code),
+                      ),
+                      DataCell(
+                        RiskCell(
+                          light: r.status.absenceLight,
+                          value: context.t(WebKeys.absenceDays, {
+                            'days': r.status.inputs.absenceDays,
+                          }),
+                        ),
+                      ),
+                      DataCell(
+                        RiskCell(
+                          light: r.status.examLight,
+                          value: r.examAverage == null
+                              ? null
+                              : context.t(WebKeys.examAverage, {
+                                  'average': average(r.examAverage!),
+                                }),
+                        ),
+                      ),
+                      DataCell(
+                        RiskCell(
+                          light: r.status.meetingLight,
+                          value: context.t(WebKeys.meetingCount, {
+                            'count': r.status.inputs.meetingCount,
+                          }),
+                        ),
+                      ),
+                      DataCell(RiskCell(light: r.status.overall)),
+                      DataCell(Text(r.status.scoreText(code))),
+                      // Açıklama alt alta yazılır; tablo ekrana sığar ve ortada
+                      // durur.
+                      DataCell(
+                        Container(
+                          width: 300,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            [for (final k in r.status.reasonKeys) context.t(k)]
+                                .join('\n'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           context.t(I18nKeys.riskDisclaimer),
@@ -389,45 +393,63 @@ class _AttendanceTabState extends State<_AttendanceTab> {
           ],
         ),
         const SizedBox(height: 12),
-        WideTable(
-          child: DataTable(
-            key: const Key('attendance-table'),
-            columns: [
-              DataColumn(label: Text(context.t(WebKeys.colStudent))),
-              DataColumn(label: Text(context.t(WebKeys.tabAttendance))),
-            ],
-            rows: [
-              for (final m in students)
-                DataRow(
-                  cells: [
-                    DataCell(Text(isolated(m.displayName))),
-                    DataCell(
-                      SegmentedButton<AttendanceStatus>(
-                        key: Key('att-${m.id}'),
-                        emptySelectionAllowed: true,
-                        showSelectedIcon: false,
-                        selected: {?_edited[m.id]},
-                        onSelectionChanged: (s) => setState(
-                          () => _edited[m.id] = s.isEmpty ? null : s.first,
+        if (students.isEmpty)
+          const _NoStudents()
+        else
+          WideTable(
+            child: DataTable(
+              key: const Key('attendance-table'),
+              columns: [
+                DataColumn(label: Text(context.t(WebKeys.colStudent))),
+                DataColumn(label: Text(context.t(WebKeys.tabAttendance))),
+              ],
+              rows: [
+                for (final m in students)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(isolated(m.displayName))),
+                      DataCell(
+                        SegmentedButton<AttendanceStatus>(
+                          key: Key('att-${m.id}'),
+                          emptySelectionAllowed: true,
+                          showSelectedIcon: false,
+                          selected: {?_edited[m.id]},
+                          onSelectionChanged: (s) => setState(
+                            () => _edited[m.id] = s.isEmpty ? null : s.first,
+                          ),
+                          segments: [
+                            ButtonSegment(
+                              value: AttendanceStatus.present,
+                              label: Text(context.t(WebKeys.attPresent)),
+                            ),
+                            ButtonSegment(
+                              value: AttendanceStatus.absent,
+                              label: Text(context.t(WebKeys.attAbsent)),
+                            ),
+                          ],
                         ),
-                        segments: [
-                          ButtonSegment(
-                            value: AttendanceStatus.present,
-                            label: Text(context.t(WebKeys.attPresent)),
-                          ),
-                          ButtonSegment(
-                            value: AttendanceStatus.absent,
-                            label: Text(context.t(WebKeys.attAbsent)),
-                          ),
-                        ],
                       ),
-                    ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
+}
+
+/// Öğrencisi olmayan sınıf: boş tablo yerine nereden ekleneceğini söyler.
+class _NoStudents extends StatelessWidget {
+  const _NoStudents();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: const Key('class-no-students'),
+    padding: const EdgeInsets.all(16),
+    child: Text(
+      context.t(WebKeys.classNoStudents),
+      textAlign: TextAlign.center,
+    ),
+  );
 }
