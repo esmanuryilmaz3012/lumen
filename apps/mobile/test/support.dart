@@ -18,7 +18,10 @@ const _passphrase = 'test-anahtar-deposu-parolasi';
 class HubFixture {
   HubFixture._(this.dir, this.runtime, this.servers);
 
-  static Future<HubFixture> start({DateTime Function()? clock}) async {
+  static Future<HubFixture> start({
+    DateTime Function()? clock,
+    Directory? backupDir,
+  }) async {
     final dir = await Directory.systemTemp.createTemp('lumen-mhub-');
     final paths = HubPaths(Directory('${dir.path}/hub-data'));
     await setupHub(
@@ -31,11 +34,36 @@ class HubFixture {
       passphrase: _passphrase,
       kdfParams: KdfParams.testing,
     );
+    return _open(dir, paths, clock: clock, backupDir: backupDir);
+  }
+
+  /// Yedeği yeni bir klasöre geri yükleyip başlatır (yedek hub, ADR-044).
+  /// Aynı hub kimliğiyle ama yeni bir portta açılır.
+  static Future<HubFixture> restoreFrom(Directory backup) async {
+    final dir = await Directory.systemTemp.createTemp('lumen-mhub-yedek-');
+    final paths = HubPaths(Directory('${dir.path}/hub-data'));
+    await restoreHub(
+      from: backup,
+      paths: paths,
+      passphrase: _passphrase,
+      kdfParams: KdfParams.testing,
+    );
+    return _open(dir, paths);
+  }
+
+  static Future<HubFixture> _open(
+    Directory dir,
+    HubPaths paths, {
+    DateTime Function()? clock,
+    Directory? backupDir,
+  }) async {
     final runtime = await HubRuntime.open(
       paths,
       _passphrase,
       kdfParams: KdfParams.testing,
       clock: clock,
+      backupDir: backupDir,
+      backupDebounce: const Duration(milliseconds: 20),
     );
     final servers = await startHub(
       runtime,

@@ -21,6 +21,7 @@ class HubPairing {
     required this.rosterPublicKey,
     required this.rosterKeyId,
     this.syncPublicKey,
+    this.restoreEpoch,
   });
 
   factory HubPairing.fromJson(Map<String, Object?> j) => HubPairing(
@@ -32,6 +33,7 @@ class HubPairing {
     rosterPublicKey: j['rosterPublicKey']! as String,
     rosterKeyId: j['rosterKeyId']! as String,
     syncPublicKey: j['syncPublicKey'] as String?,
+    restoreEpoch: j['restoreEpoch'] as String?,
   );
 
   final String hubId;
@@ -50,20 +52,28 @@ class HubPairing {
   /// cihazlarda yoktur; ilk eşitlemede sabitlenmiş TLS ile alınır.
   final String? syncPublicKey;
 
+  /// Hub'ın yedekten açıldığında başlattığı ve bu cihazın kurtarma adımını
+  /// tamamladığı son kurtarma dönemi (ADR-044, ADR-021). Hiç olmadıysa `null`.
+  final String? restoreEpoch;
+
   HubPairing withUrl(Uri newUrl) => _copy(url: newUrl);
 
   HubPairing withSyncPublicKey(String key) => _copy(syncPublicKey: key);
 
-  HubPairing _copy({Uri? url, String? syncPublicKey}) => HubPairing(
-    hubId: hubId,
-    schoolName: schoolName,
-    url: url ?? this.url,
-    caPem: caPem,
-    caFingerprint: caFingerprint,
-    rosterPublicKey: rosterPublicKey,
-    rosterKeyId: rosterKeyId,
-    syncPublicKey: syncPublicKey ?? this.syncPublicKey,
-  );
+  HubPairing withRestoreEpoch(String epoch) => _copy(restoreEpoch: epoch);
+
+  HubPairing _copy({Uri? url, String? syncPublicKey, String? restoreEpoch}) =>
+      HubPairing(
+        hubId: hubId,
+        schoolName: schoolName,
+        url: url ?? this.url,
+        caPem: caPem,
+        caFingerprint: caFingerprint,
+        rosterPublicKey: rosterPublicKey,
+        rosterKeyId: rosterKeyId,
+        syncPublicKey: syncPublicKey ?? this.syncPublicKey,
+        restoreEpoch: restoreEpoch ?? this.restoreEpoch,
+      );
 
   Map<String, Object?> toJson() => {
     'hubId': hubId,
@@ -74,6 +84,7 @@ class HubPairing {
     'rosterPublicKey': rosterPublicKey,
     'rosterKeyId': rosterKeyId,
     if (syncPublicKey != null) 'syncPublicKey': syncPublicKey,
+    if (restoreEpoch != null) 'restoreEpoch': restoreEpoch,
   };
 }
 

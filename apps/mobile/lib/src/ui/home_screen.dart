@@ -123,12 +123,24 @@ Future<void> syncNow(BuildContext context) async {
   try {
     final report = await app.sync();
     if (!context.mounted) return;
+    if (report.recoveryRejected.isNotEmpty ||
+        report.recoveryMissingClasses.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => RecoveryReportDialog(report: report),
+      );
+      if (!context.mounted) return;
+    }
     showMessage(
       context,
       report.removedAccounts.isNotEmpty
           ? removed
           : report.needsReauth.isNotEmpty
           ? expired
+          : report.recovered
+          ? context.t(I18nKeys.syncRecovered, {
+              'count': latinDigits('${report.recoveryAdded}'),
+            })
           : report.rejected.isNotEmpty
           ? rejected(report.rejected.length)
           : done,
@@ -193,3 +205,71 @@ String latinDigits(String s) => s.replaceAllMapped(
   RegExp('[\u0660-\u0669]'),
   (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x0660 + 0x30),
 );
+
+/// Yedek hub kurtarmasının sonucu (ADR-044, ADR-021): hub'ın kabul etmediği
+/// kayıtlar ve yedekte olmayan sınıflar. Kayıtlar telefonda kalır.
+class RecoveryReportDialog extends StatelessWidget {
+  const RecoveryReportDialog({super.key, required this.report});
+
+  final SyncReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    String line(RecoveryRejection r) {
+      final e = app.eventLog(r.classId)[r.eventId];
+      final student = e?.studentId == null
+          ? null
+          : app.roster(r.classId)?.member(e!.studentId!)?.displayName ??
+                e!.studentId;
+      final date = e?.data['date'] ?? e?.data['dueDate'];
+      return [
+        app.className(r.classId),
+        if (date is String) date,
+        ?student,
+        r.reason,
+      ].join(' · ');
+    }
+
+    return AlertDialog(
+      key: const Key('recovery-report'),
+      title: Text(context.t(I18nKeys.syncRecoveryTitle)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (report.recoveryMissingClasses.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  context.t(I18nKeys.syncRecoveryMissing, {
+                    'classes': report.recoveryMissingClasses
+                        .map(app.className)
+                        .join(', '),
+                  }),
+                  key: const Key('recovery-missing'),
+                ),
+              ),
+            for (final r in report.recoveryRejected)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(line(r), key: Key('recovery-${r.eventId}')),
+              ),
+            if (report.recoveryRejected.isNotEmpty)
+              Text(
+                context.t(I18nKeys.syncRecoveryNote),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.t(I18nKeys.commonClose)),
+        ),
+      ],
+    );
+  }
+}
