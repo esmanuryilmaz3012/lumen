@@ -47,6 +47,9 @@ enum SignInProblem {
 
   /// Hub roster değişikliğini reddetti (girdi kurala uymuyor).
   rosterChangeRejected,
+
+  /// Hub isteği reddetti (ör. geçersiz numara, rıza yok); kod [SignInError.hubCode].
+  requestRejected,
 }
 
 /// Sınıfa eklenen kişi ve (uygulama kullanacaksa) davet kodu.
@@ -64,6 +67,13 @@ class SignInError implements Exception {
   SignInError(this.problem, [this.detail]);
   final SignInProblem problem;
   final Object? detail;
+
+  /// Hub'ın hata kodu (ör. `invalid_phone`, `no_consent`), varsa.
+  String? get hubCode => switch (detail) {
+    HubApiError(:final code) => code,
+    _ => null,
+  };
+
   @override
   String toString() => 'SignInError($problem, $detail)';
 }
@@ -742,7 +752,24 @@ class AccessService {
     LocalAccount teacher,
     String classId,
     Future<T> Function(HubClient client, String token) change,
-  ) async {
+  ) => teacherOnline(
+    teacher,
+    classId,
+    change,
+    refreshRoster: true,
+    rejected: SignInProblem.rosterChangeRejected,
+  );
+
+  /// Öğretmenin sınıfı için hub'a çevrimiçi istek (roster, SMS, telefon).
+  /// Belirteç bitmişse istek gönderilmez. [refreshRoster] ise ardından güncel
+  /// roster indirilir.
+  Future<T> teacherOnline<T>(
+    LocalAccount teacher,
+    String classId,
+    Future<T> Function(HubClient client, String token) call, {
+    bool refreshRoster = false,
+    SignInProblem rejected = SignInProblem.requestRejected,
+  }) async {
     if (teacher.role != MemberRole.teacher ||
         !teacher.classIds.contains(classId)) {
       throw SignInError(SignInProblem.notInRoster);
@@ -753,13 +780,15 @@ class AccessService {
     final token = teacher.token!;
     final client = _client();
     try {
-      final result = await change(client, token);
-      await _acceptRoster(_verifier(), await client.roster(token, classId));
+      final result = await call(client, token);
+      if (refreshRoster) {
+        await _acceptRoster(_verifier(), await client.roster(token, classId));
+      }
       return result;
     } on HubApiError catch (e) {
       if (e.status == 401) throw SignInError(SignInProblem.tokenExpired, e);
       if (e.status == 403) throw SignInError(SignInProblem.notInRoster, e);
-      throw SignInError(SignInProblem.rosterChangeRejected, e);
+      throw SignInError(rejected, e);
     } on HubUnreachable catch (e) {
       throw SignInError(SignInProblem.unreachable, e);
     } finally {

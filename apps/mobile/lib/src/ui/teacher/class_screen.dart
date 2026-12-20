@@ -10,6 +10,7 @@ import '../../i18n/i18n.dart';
 import '../common.dart';
 import 'attendance_screen.dart';
 import 'content_screen.dart';
+import 'sms_screen.dart';
 import 'exams_screen.dart';
 import 'members_screen.dart';
 import 'student_profile_screen.dart';
@@ -151,6 +152,13 @@ class ClassScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('open-sms'),
+            icon: const Icon(Icons.sms_outlined),
+            label: Text(context.t(I18nKeys.teacherSms)),
+            onPressed: () => _push(context, SmsScreen(classId: classId)),
           ),
           if (pending > 0)
             Padding(

@@ -66,6 +66,11 @@ String signInMessage(BuildContext context, SignInError e) =>
       SignInProblem.wrongRole => context.t(I18nKeys.authWrongRole),
       SignInProblem.tokenExpired => context.t(I18nKeys.authTokenExpired),
       SignInProblem.rosterChangeRejected => context.t(I18nKeys.rosterRejected),
+      SignInProblem.requestRejected => context.t(switch (e.hubCode) {
+        'invalid_phone' => SmsAiKeys.phoneInvalid,
+        'no_consent' => SmsAiKeys.skipNoConsent,
+        _ => I18nKeys.rosterRejected,
+      }),
     };
 
 String pairingMessage(BuildContext context, PairingError e) =>

@@ -9,6 +9,7 @@ import 'package:lumen_core/lumen_core.dart';
 
 import 'auth/sign_in.dart';
 import 'hub/pairing.dart';
+import 'sms/sms_access.dart';
 import 'storage/local_store.dart';
 import 'sync/transfer_service.dart';
 
@@ -288,6 +289,34 @@ class AppController extends ChangeNotifier {
 
   Future<void> removeMember(String classId, String personId) =>
       _online(() => access.removeMember(_session!.account, classId, personId));
+
+  // ----------------------------------- SMS kuyruğu ve veli numaraları
+
+  /// Hub'daki SMS kuyruğu (ADR-040). Hepsi çevrimiçidir.
+  late final SmsAccess sms = SmsAccess(access);
+
+  Future<Map<String, String>> guardianPhones(String classId) =>
+      _online(() => sms.phones(_session!.account, classId));
+
+  Future<String> setGuardianPhone(
+    String classId,
+    String guardianId,
+    String phone,
+  ) => _online(
+    () => sms.setPhone(_session!.account, classId, guardianId, phone),
+  );
+
+  Future<void> deleteGuardianPhone(String classId, String guardianId) =>
+      _online(() => sms.deletePhone(_session!.account, classId, guardianId));
+
+  Future<List<SmsView>> smsQueue(String classId) =>
+      _online(() => sms.list(_session!.account, classId));
+
+  Future<SmsCreateResult> createSms(String classId, List<String> studentIds) =>
+      _online(() => sms.create(_session!.account, classId, studentIds));
+
+  Future<SmsView> smsAction(String classId, String smsId, SmsAction action) =>
+      _online(() => sms.act(_session!.account, classId, smsId, action));
 
   Future<T> _online<T>(Future<T> Function() f) async {
     try {

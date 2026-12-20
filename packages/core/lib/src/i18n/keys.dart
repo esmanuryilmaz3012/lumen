@@ -318,6 +318,25 @@ abstract final class I18nKeys {
   static const guardianExamScore = 'guardian.examScore';
   static const guardianNoExams = 'guardian.noExams';
   static const simpleRiskTitle = 'simpleRisk.title';
+  // Öğretmen: SMS kuyruğu ve veli numarası ekranı (Adım 10, ADR-019)
+  static const teacherSms = 'teacher.sms';
+  static const smsNeedsHub = 'smsScreen.needsHub';
+  static const smsReload = 'smsScreen.reload';
+  static const smsPickTitle = 'smsScreen.pickTitle';
+  static const smsPickHint = 'smsScreen.pickHint';
+  static const smsPrepare = 'smsScreen.prepare';
+  static const smsCreated = 'smsScreen.created';
+  static const smsSkippedTitle = 'smsScreen.skippedTitle';
+  static const smsTo = 'smsScreen.to';
+  static const smsLength = 'smsScreen.length';
+  static const smsApproveTitle = 'smsScreen.approveTitle';
+  static const smsPhones = 'smsScreen.phones';
+  static const smsPhoneNone = 'smsScreen.phoneNone';
+  static const smsPhoneEdit = 'smsScreen.phoneEdit';
+  static const smsPhoneDelete = 'smsScreen.phoneDelete';
+  static const smsPhoneHint = 'smsScreen.phoneHint';
+  static const smsPhoneDeleted = 'smsScreen.phoneDeleted';
+  static const smsStatusChanged = 'smsScreen.statusChanged';
 }
 
 /// Dil kodu → (anahtar → metin). Parametreler `{ad}` biçimindedir.
@@ -650,6 +669,27 @@ const Map<String, String> _coreTr = {
   'guardian.examScore': '{score} / {max} · %{percent}',
   'guardian.noExams': 'Sınav sonucu yok.',
   'simpleRisk.title': 'Durumun',
+  'teacher.sms': 'Veliye SMS',
+  'smsScreen.needsHub':
+      'SMS kuyruğu ve veli numaraları hub\'dadır. Hub\'a bağlanınca açılır.',
+  'smsScreen.reload': 'Yenile',
+  'smsScreen.pickTitle': 'SMS hazırlanacak öğrenciler',
+  'smsScreen.pickHint':
+      'Sarı ve kırmızı ışıklı öğrenciler seçili gelir. Mesaj risk şablonundan hazırlanır; onaylamadan gönderilmez.',
+  'smsScreen.prepare': 'Hazırla',
+  'smsScreen.created': '{count} taslak hazırlandı; onayınızı bekliyor.',
+  'smsScreen.skippedTitle': 'Hazırlanamayanlar',
+  'smsScreen.to': '{student} · velisi: {guardian}',
+  'smsScreen.length': '{units} karakter · {segments} SMS',
+  'smsScreen.approveTitle': 'Bu mesaj veliye gönderilsin mi?',
+  'smsScreen.phones': 'Veli numaraları (SMS ile bilgilendirilen)',
+  'smsScreen.phoneNone': 'Numara yok',
+  'smsScreen.phoneEdit': 'Numara gir',
+  'smsScreen.phoneDelete': 'Numarayı sil',
+  'smsScreen.phoneHint':
+      'Numara yalnızca hub\'a kaydedilir; bu telefonda saklanmaz ve yalnızca gizlenmiş hali görünür.',
+  'smsScreen.phoneDeleted': 'Numara silindi.',
+  'smsScreen.statusChanged': 'Durum: {status}',
 };
 
 const Map<String, String> _coreAr = {
@@ -968,6 +1008,27 @@ const Map<String, String> _coreAr = {
   'guardian.examScore': '{score} / {max} · {percent}%',
   'guardian.noExams': 'لا توجد نتائج امتحانات.',
   'simpleRisk.title': 'حالتك',
+  'teacher.sms': 'رسائل لأولياء الأمور',
+  'smsScreen.needsHub':
+      'قائمة الرسائل وأرقام أولياء الأمور موجودة في المحور. تفتح عند الاتصال به.',
+  'smsScreen.reload': 'تحديث',
+  'smsScreen.pickTitle': 'الطلاب الذين ستُعدّ لهم رسالة',
+  'smsScreen.pickHint':
+      'يتم تحديد الطلاب ذوي الضوء الأصفر والأحمر مسبقًا. تُعدّ الرسالة من قالب المخاطر ولا تُرسل قبل موافقتك.',
+  'smsScreen.prepare': 'إعداد',
+  'smsScreen.created': 'تم إعداد {count} مسودة؛ بانتظار موافقتك.',
+  'smsScreen.skippedTitle': 'لم يتم إعدادها',
+  'smsScreen.to': '{student} · ولي الأمر: {guardian}',
+  'smsScreen.length': '{units} حرفًا · {segments} رسالة',
+  'smsScreen.approveTitle': 'هل تُرسل هذه الرسالة إلى ولي الأمر؟',
+  'smsScreen.phones': 'أرقام أولياء الأمور (عبر الرسائل)',
+  'smsScreen.phoneNone': 'لا يوجد رقم',
+  'smsScreen.phoneEdit': 'إدخال الرقم',
+  'smsScreen.phoneDelete': 'حذف الرقم',
+  'smsScreen.phoneHint':
+      'يُحفظ الرقم في المحور فقط؛ لا يُخزَّن على هذا الهاتف ويظهر مخفيًا فقط.',
+  'smsScreen.phoneDeleted': 'تم حذف الرقم.',
+  'smsScreen.statusChanged': 'الحالة: {status}',
 };
 
 const Map<String, String> _coreEn = {
@@ -1297,4 +1358,25 @@ const Map<String, String> _coreEn = {
   'guardian.examScore': '{score} / {max} · {percent}%',
   'guardian.noExams': 'No exam results.',
   'simpleRisk.title': 'Your status',
+  'teacher.sms': 'SMS to guardians',
+  'smsScreen.needsHub':
+      'The SMS queue and guardian numbers live on the hub. They open when you are connected.',
+  'smsScreen.reload': 'Refresh',
+  'smsScreen.pickTitle': 'Students to prepare SMS for',
+  'smsScreen.pickHint':
+      'Students with a yellow or red light are preselected. The message comes from the risk template and is not sent until you approve it.',
+  'smsScreen.prepare': 'Prepare',
+  'smsScreen.created': '{count} drafts prepared; waiting for your approval.',
+  'smsScreen.skippedTitle': 'Not prepared',
+  'smsScreen.to': '{student} · guardian: {guardian}',
+  'smsScreen.length': '{units} characters · {segments} SMS',
+  'smsScreen.approveTitle': 'Send this message to the guardian?',
+  'smsScreen.phones': 'Guardian numbers (SMS contact)',
+  'smsScreen.phoneNone': 'No number',
+  'smsScreen.phoneEdit': 'Enter number',
+  'smsScreen.phoneDelete': 'Delete number',
+  'smsScreen.phoneHint':
+      'The number is stored only on the hub; it is not kept on this phone and is shown only masked.',
+  'smsScreen.phoneDeleted': 'Number deleted.',
+  'smsScreen.statusChanged': 'Status: {status}',
 };

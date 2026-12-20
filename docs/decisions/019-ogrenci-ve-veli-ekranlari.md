@@ -41,3 +41,21 @@ olmadan öğrenciye veya veliye YZ çıktısı gösterilmesini yasaklar. YZ katm
 - Ders notu kartı ve ödev satırı öğretmen, öğrenci ve veli ekranlarında ortaktır.
 - Ş-2 geldiğinde Katman 1 açıklamaları onun şablonlarıyla değiştirilebilir; ekran yalnızca metni ve
   kaynağı alır.
+
+## Ek: Öğretmenin mobil SMS ekranı (E-2b)
+- Sınıf ekranındaki "Veliye SMS" düğmesi SMS ekranını açar. Kuyruk ve veli numaraları hub'dadır
+  (ADR-040); ekran yalnızca hub'a bağlıyken çalışır, değilse nedenini yazar ve düğmeleri kapatır.
+- **Taslak:** öğretmen öğrencileri seçer; sarı ve kırmızı ışıklılar seçili gelir. Metin hub'ın risk
+  şablonundan gelir, öğretmen değiştiremez. Hazırlanamayanlar nedeniyle listelenir (rıza yok, numara
+  yok, SMS velisi yok, zaten bekliyor).
+- **Onay:** "Onayla ve gönder" önce mesajın tam metnini, maskeli numarayı, uzunluk bilgisini ve
+  "Onaylamadığınız hiçbir mesaj gönderilmez" notunu gösterir. Onay bekleyen mesaj iptal edilebilir;
+  hata alan mesaj yeniden denenebilir.
+- **Uzunluk (§6):** karakter ve parça sayısı her mesajda yazar; birden çok parçaysa uyarı gösterilir.
+  Hesap core'daki `measureSms`'tir (hub ile aynı).
+- **Veli numarası** aynı ekrandadır, yalnızca SMS ile bilgilendirilen veliler için. Plan numarayı
+  "Öğrenciler ve veliler" ekranına koyuyordu; numaralar yalnızca hub'da olduğu için kuyrukla aynı
+  çevrimiçi ekrana alındı, böylece o ekran çevrimdışı çalışmaya devam eder. Numara cihazda
+  saklanmaz; cihaz yalnızca hub'ın döndürdüğü maskeyi gösterir. Biçim cihazda da denetlenir;
+  geçersiz numara hub'a gönderilmez.
+- iOS'ta `sms:` bağlantısıyla elle gönderme (§6) iOS derlemesiyle birlikte ele alınacak.
