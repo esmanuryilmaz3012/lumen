@@ -143,6 +143,8 @@ class AppController extends ChangeNotifier {
       for (final a in store.accounts()) {
         store.wipeAccount(a.id);
       }
+      // Ekranda eski okulun "Son eşitleme" saati kalmasın.
+      store.clearSyncInfo();
       _session = null;
     }
     store.savePairing(p);
