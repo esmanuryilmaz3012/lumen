@@ -247,7 +247,7 @@ noktaya yayını engelleyen ağlarda (bazı macOS ve VPN kurulumları) düşebil
 | Belirti | Çözüm |
 |---|---|
 | `parola yanlış veya anahtar deposu bozulmuş` | Parola yanlış; kurtarılamaz |
-| `Address already in use` | Başka bir hub açık; kapatın ya da `--https-port`/`--http-port` verin |
+| `Hata: port 8443 kullanımda` | Başka bir hub açık; kapatın ya da `--https-port`/`--http-port` verin |
 | Telefon hub'ı bulamıyor | Aynı Wi-Fi mı, konuk ağı mı? QR adresi yanlışsa `--advertise <ip>` |
 | `Yedek: kapalı` | `--backup-dir` verin |
 | `yerel model ... bulunamadı` | Ollama çalışmıyor; şablonlar çalışır |

@@ -249,7 +249,8 @@ lumen_hub serve --ai-model gemma3:4b [--ollama-url http://127.0.0.1:11434]
 |---|---|
 | `Hata: parola yanlış veya anahtar deposu bozulmuş` | Parola yanlış. Parola kurtarılamaz; yedek varsa da aynı parola gerekir |
 | `hub kurulmamış: önce "lumen_hub setup" çalıştırın` | `--data-dir` yanlış klasörü gösteriyor ya da kurulum yapılmadı |
-| `SocketException: Failed to create server socket (... Address already in use ...)` | Başka bir hub ya da program 8443/8080'i tutuyor. Onu kapatın ya da `--https-port`/`--http-port` verin (telefonlar yeniden eşleşmeli) |
+| `Hata: port 8443 kullanımda` | Başka bir hub ya da program portu tutuyor. Onu kapatın ya da `--https-port`/`--http-port` verin (HTTPS portu değişirse telefonlar yeniden eşleşmeli) |
+| `Hata: port 80 açılamadı (Permission denied)` | 1024'ün altındaki portlar yönetici yetkisi ister; varsayılan 8443/8080'i kullanın |
 | mDNS uyarısı (port açılamadı) | UDP 5353 açılamadı. Hub çalışır; telefonlar QR ile eşleşir. Güvenlik duvarına özel ağ izni verin |
 | Telefon hub'ı bulamıyor | Aynı Wi-Fi'da mı? Konuk ağı mı? QR'daki adres doğru mu (değilse `--advertise <ip>`)? Emülatörde `adb reverse` kullanın (`scripts/setup.md`) |
 | Tarayıcıda sertifika uyarısı | Okul CA'sı bu bilgisayara eklenmemiş (`http://<hub-ip>:8080/`, ADR-009) |
