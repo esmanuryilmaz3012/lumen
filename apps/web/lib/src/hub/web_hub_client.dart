@@ -146,6 +146,17 @@ class WebHubClient {
     token: token,
   );
 
+  /// Katman 2a durumu: `{enabled, model, available}` (ADR-043).
+  Future<Map<String, Object?>> aiStatus(String token) =>
+      _send('GET', '/api/v1/ai/status', token: token);
+
+  /// Bir YZ görevi: `{task, source, locale, data}`. Çıktı hub'da saklanmaz.
+  Future<Map<String, Object?>> aiGenerate(
+    String token,
+    String classId,
+    Map<String, Object?> body,
+  ) => _send('POST', '/api/v1/classes/$classId/ai', token: token, body: body);
+
   Future<Map<String, Object?>> _send(
     String method,
     String path, {
