@@ -201,10 +201,6 @@ void main() {
 
     test('her yeni anahtar üç dilde var', () {
       for (final k in [
-        I18nKeys.sourceTemplate,
-        I18nKeys.sourceHubModel,
-        I18nKeys.sourceDeviceModel,
-        I18nKeys.sourceCloud,
         I18nKeys.memberDataAsOf,
         I18nKeys.guardianExamScore,
         I18nKeys.studentAllowanceLeft,

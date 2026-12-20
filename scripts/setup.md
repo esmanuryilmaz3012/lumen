@@ -107,6 +107,13 @@ kişinin davet kodu bir kez gösterilir. "İçerik" ekranında ödev ve ders not
 isteğe bağlı) eklenir. Risk bileşenleri `packages/lumen_ui`'dadır, testleri:
 `cd packages/lumen_ui; flutter test`.
 
+### Veliye SMS (öğretmen)
+Sınıf ekranında "Veliye SMS" açılır; hub'a bağlı olmak gerekir. Önce "Veli numaraları" bölümünden
+SMS velisinin numarası girilir (yalnızca hub'a gider, ekranda maskeli görünür) ve "Öğrenciler ve
+veliler"de rıza açılıp eşitlenir. "Veliye SMS hazırla" ile öğrenciler seçilir; taslak "Onay
+bekliyor" olarak listelenir. "Onayla ve gönder" mesajın tam metnini gösterir; onaydan sonra durum
+"Gönderilmeyi bekliyor" olur ve mesajı SMS gateway telefonu gönderir (`apps/sms_gateway`).
+
 ### Öğrenci ve veli ekranları
 Öğrenci veya veli, öğretmenin verdiği davet koduyla "Davet koduyla etkinleştir" adımından girer.
 Öğrenci sade bir ekran görür: tek büyük trafik ışığı ve kısa açıklama, devamsızlık ve kalan hakkı
@@ -114,7 +121,7 @@ isteğe bağlı) eklenir. Risk bileşenleri `packages/lumen_ui`'dadır, testleri
 sınav sonuçlarını, ödevleri ve ders notlarını görür; birden çok çocuğu varsa üstten seçer
 (ADR-019). Her iki ekranın üstünde verinin hangi ana kadar güncel olduğu yazar. Veri cihazdaki
 kesitten gelir; hub olmadan da açılır, "Eşitle" ile yenilenir. Açıklamaların altındaki
-"Kaynak: Şablon" etiketi metnin model değil kural ile üretildiğini söyler.
+"Kaynak: şablon" etiketi metnin model değil kural ile üretildiğini söyler.
 
 ### Hub olmadan aktarımı telefonla denemek (QR ve `.lumen`)
 1. İki öğretmen telefonu da hub'a bir kez bağlanıp eşitlenmeli (gönderme izni = cihaz sertifikası).

@@ -141,6 +141,80 @@ class HubClient {
     token: token,
   );
 
+  // ------------------------------------------- SMS kuyruğu (ADR-040)
+
+  /// Sınıfın maskeli veli numaraları: kişi id → maske.
+  Future<Map<String, String>> phones(String token, String classId) async {
+    final b = await _send(
+      'GET',
+      '/api/v1/classes/$classId/phones',
+      token: token,
+    );
+    return {
+      for (final e in (b['phones']! as Map<String, Object?>).entries)
+        e.key: e.value! as String,
+    };
+  }
+
+  /// Veli numarasını kaydeder; yanıt yalnızca maskeyi taşır.
+  Future<String> setPhone(
+    String token,
+    String classId,
+    String personId,
+    String phone,
+  ) async {
+    final b = await _send(
+      'PUT',
+      '/api/v1/classes/$classId/members/$personId/phone',
+      token: token,
+      body: {'phone': phone},
+    );
+    return b['phone']! as String;
+  }
+
+  Future<void> deletePhone(String token, String classId, String personId) =>
+      _send(
+        'DELETE',
+        '/api/v1/classes/$classId/members/$personId/phone',
+        token: token,
+      );
+
+  Future<List<Map<String, Object?>>> smsList(
+    String token,
+    String classId,
+  ) async {
+    final b = await _send('GET', '/api/v1/classes/$classId/sms', token: token);
+    return [
+      for (final m in b['messages']! as List<Object?>)
+        m! as Map<String, Object?>,
+    ];
+  }
+
+  /// Taslak üretir: `{created: [mesaj], skipped: [{studentId, guardianId?,
+  /// reason}]}`.
+  Future<Map<String, Object?>> createSms(
+    String token,
+    String classId,
+    List<String> studentIds,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/sms',
+    token: token,
+    body: {'studentIds': studentIds},
+  );
+
+  /// `approve`, `cancel` ya da `retry`.
+  Future<Map<String, Object?>> smsAction(
+    String token,
+    String classId,
+    String smsId,
+    String action,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/sms/$smsId/$action',
+    token: token,
+  );
+
   Future<SignedRoster> roster(String token, String classId) async =>
       SignedRoster.fromJson(
         await _send('GET', '/api/v1/classes/$classId/roster', token: token),
