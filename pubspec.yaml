@@ -14,6 +14,7 @@ workspace:
   - packages/lumen_ui
   # [A] apps/web buraya eklenir.
   - apps/web
+  - scripts/seed-data
   # ---
   # [Ş] apps/sms_gateway buraya eklenir.
   - apps/sms_gateway
