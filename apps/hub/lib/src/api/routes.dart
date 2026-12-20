@@ -264,6 +264,15 @@ Handler createApiHandler(HubRuntime hub) {
       await service.auth.logout(_bearer(r)!);
       return jsonResponse(200, {'ok': true});
     })
+    // Müdür: salt-okunur sınıf listesi ve risk girdileri (#8, ADR-042).
+    ..get('/admin/classes', (Request r) {
+      _requireAdmin(r);
+      return jsonResponse(200, {'classes': service.adminClasses()});
+    })
+    ..get('/admin/classes/<id>/risk', (Request r, String id) {
+      _requireAdmin(r);
+      return jsonResponse(200, service.classRiskInputs(id));
+    })
     ..get('/admin/teachers', (Request r) {
       _requireAdmin(r);
       return jsonResponse(200, {
@@ -358,6 +367,33 @@ Handler createApiHandler(HubRuntime hub) {
       service.requireTeacherOf(_account(r), id);
       final signed = await service.removeMember(id, personId);
       return jsonResponse(200, {'rosterVersion': signed.roster.version});
+    })
+    // Veli dili ve iletişim tercihi (#9, ADR-042).
+    ..patch('/classes/<id>/members/<personId>', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      service.requireTeacherOf(_account(r), id);
+      final (member, signed) =
+          await service.updateGuardian(id, personId, await _body(r));
+      return jsonResponse(200, {
+        'member': member.toJson(),
+        'roster': signed.toJson(),
+      });
+    })
+    // Davet kodunu yenileme (#9, ADR-042).
+    ..post('/classes/<id>/members/<personId>/invite', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      service.requireTeacherOf(_account(r), id);
+      final (code, expiresAt) = await service.renewInvite(id, personId);
+      return jsonResponse(200, {
+        'inviteCode': code,
+        'inviteExpiresAt': expiresAt.toIso8601String(),
+      });
     })
     // --- Veli telefonları ve SMS kuyruğu (Adım 8, ADR-040)
     ..get('/classes/<id>/phones', (Request r, String id) {
