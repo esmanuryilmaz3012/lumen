@@ -1,0 +1,19 @@
+# Kök kurallarla aynı sıkılık + Flutter lint'leri (mobil ile aynı).
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - "build/**"
+    - web/**
+
+linter:
+  rules:
+    - prefer_final_locals
+    - prefer_const_constructors
+    - avoid_print
+    - unawaited_futures
+    - always_declare_return_types

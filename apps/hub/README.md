@@ -7,6 +7,7 @@ Okul bilgisayarında (Windows, macOS, Linux) çalışan yerel sunucu; tüm verin
 ```bash
 dart run bin/lumen_hub.dart setup     # ilk kurulum: okul adı, admin hesabı, anahtar deposu parolası
 dart run bin/lumen_hub.dart serve     # parola sorar; HTTPS 8443, CA indirme sayfası HTTP 8080
+                                      # çalışırken "gateway" yazın: SMS gateway eşleşme QR'ı (ADR-041)
 dart run bin/lumen_hub.dart pairing   # cihaz eşleşmesi için QR içeriği (JSON)
 dart test
 ```
@@ -28,7 +29,8 @@ sanal bir bağdaştırıcıyı seçerse).
 ```
 keystore.json       şifreli sırlar: roster imza tohumu, CA ve TLS anahtarları, veri anahtarı
 hub.json            açık bilgiler: hub id, okul adı, CA parmak izi, roster ve eşitleme açık anahtarları
-state.enc           şifreli: hesaplar, oturumlar, sınıflar, imzalı roster'lar, davet kodları
+state.enc           şifreli: hesaplar, oturumlar, sınıflar, imzalı roster'lar, davet kodları,
+                    veli telefonları, SMS kuyruğu, gateway'ler (ADR-040)
 pki/ca.pem          CA sertifikası (açık; cihazlara dağıtılır)
 pki/server.pem      sunucu sertifikası (397 gün; gerektiğinde açılışta yenilenir)
 events/<sınıf>.log  şifreli, salt-eklemeli, hash zincirli olay günlüğü (ADR-013)
@@ -57,8 +59,38 @@ Bu klasör repoya girmez.
 | `GET /ai/status` | oturum | `{enabled, model, available}`: Katman 2a açık mı, model hazır mı (ADR-043) |
 | `POST /classes/{id}/ai` | sınıfın öğretmeni | `{task, locale?, studentId?, title?, text?, targetLocale?}` → `{task, source, locale, data}`. Görevler: `examAnalysis`, `absenceChecklist`, `guardianDraft` (`studentId` gerekli), `lessonExplain`, `translate` (`text` ≤ 4000, `targetLocale`). `source`: `template` veya `hubModel`. Çıktı saklanmaz (ADR-043) |
 
-Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini görmez (KVKK).
+### SMS (Adım 8, ADR-040, ADR-041)
+| Uç nokta | Yetki | İş |
+|---|---|---|
+| `GET /classes/{id}/phones` | sınıfın öğretmeni | `{phones: {kişi: "+90 5** *** **67"}}`, yalnızca maskeli |
+| `PUT /classes/{id}/members/{kişi}/phone` | sınıfın öğretmeni | `{phone}` (ör. `0532 123 45 67`) → `{phone: <maskeli>}`. Yalnızca veli; geçersizse 400 `invalid_phone` |
+| `DELETE /classes/{id}/members/{kişi}/phone` | sınıfın öğretmeni | numarayı siler |
+| `POST /classes/{id}/sms` | sınıfın öğretmeni | `{studentIds, term?: {start, end}}` → `{created: [mesaj], skipped: [{studentId, guardianId?, reason}]}`. Her öğrencinin SMS velisi için risk şablonundan taslak |
+| `GET /classes/{id}/sms` | sınıfın öğretmeni | `{messages: [mesaj]}`, en yeni önce |
+| `POST /classes/{id}/sms/{smsId}/approve` | sınıfın öğretmeni | onay → `pending`; rıza yoksa 409 `no_consent`; günlüğe `sms_approval` yazılır |
+| `POST /classes/{id}/sms/{smsId}/cancel` | sınıfın öğretmeni | yalnızca `awaitingApproval` → `cancelled` |
+| `POST /classes/{id}/sms/{smsId}/retry` | sınıfın öğretmeni | yalnızca `failed` → `pending` (onay geçerli kalır) |
+| `GET /admin/gateways`, `DELETE /admin/gateways/{id}` | admin | eşleşmiş gateway'ler; silinince belirteci hemen geçersiz |
+| `POST /gateway/pair` | — | `{code, deviceName}` (hub terminalindeki 8 haneli kod) → `{gatewayId, token, expiresAt}`. Hatalı: 400; sınır: 429 |
+| `POST /gateway/queue` | gateway | şifreli zarf (ADR-016) → `{messages: [{id, phone, text}]}`; yalnızca onaylı, en fazla 10, 5 dk kiralı |
+| `POST /gateway/sms/{smsId}/status` | gateway | `{status: "sent" \| "failed", reason?}`; kirası başka gateway'deyse 409 `not_leased` |
+
+**Mesaj nesnesi:** `id, classId, studentId, guardianId, text, localeCode, status, createdBy,
+createdAt, approvedBy?, approvedAt?, finishedAt?, failureReason?, phone (maskeli),
+length {encoding, units, segments, needsWarning}`.
+
+- `status`: `awaitingApproval | pending | sent | failed | cancelled`; ekranda
+  `smsStatusKey(status)` ile çevrilir (`keys_sms_ai.dart`).
+- `skipped[].reason`: `no_consent | no_phone | no_sms_guardian | already_queued`; ekranda `sms.skip.<kod>`.
+- `failureReason`: iptal için `consent_withdrawn | not_in_roster | no_phone` (`sms.cancelled.<kod>`),
+  gateway hatası için kod (ör. `no_service`, `generic_failure`; `sms.failed.reason`).
+- Metin yalnızca Katman 1 risk şablonundan üretilir; öğretmen metni değiştiremez (ADR-040).
+- E (mobil) ve A (web) için: taslak → öğretmene metin ve uzunluk uyarısı gösterilir → onay.
+  Onaysız hiçbir mesaj gateway'e gitmez.
+
+Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini, SMS'leri ve numaraları görmez (KVKK).
 Üye belirteci yalnızca `/me/*` uç noktalarını açar; hesap belirteci `/me/*`'yi açmaz.
+Gateway belirteci yalnızca `/gateway/*` uç noktalarını açar; başka belirteç `/gateway/*`'yi açmaz.
 
 Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
 
@@ -94,7 +126,8 @@ lib/src/auth/                giriş, kilit, oturumlar
 lib/src/ai/                  Katman 2a yerel model istemcisi (Ollama), yapay zeka servisi
 lib/src/hub_service.dart     sınıf, roster işlemleri, olay ekleme ve LAN eşitlemesi
 lib/src/net/                 mDNS yanıtlayıcı (DNS kodlayıcı core'da)
+lib/src/sms/sms_service.dart veli telefonları, SMS kuyruğu, gateway eşleşmesi ve kira (Adım 8)
 lib/src/api/routes.dart      HTTP uç noktaları
 ```
 
-Sonraki adımlar: animasyonlu QR ve `.lumen` dosyası (Adım 5b), web uygulamasını sunma (Adım 7).
+Sonraki adımlar: Android SMS gateway uygulaması (`apps/sms_gateway`), web uygulamasını sunma (Adım 7), Katman 2a hub modeli (Adım 9).

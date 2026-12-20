@@ -16,6 +16,7 @@ import 'hub_service.dart';
 import 'pki/der.dart';
 import 'pki/local_ca.dart';
 import 'pki/x509_builder.dart';
+import 'sms/sms_service.dart';
 import 'store/encrypted_log.dart';
 import 'store/hub_state.dart';
 
@@ -260,6 +261,9 @@ class HubRuntime {
   final HubPaths paths;
   final HubInfo info;
   final HubService service;
+
+  /// SMS kuyruğu ve gateway eşleşmesi (Adım 8).
+  late final SmsService sms = SmsService(service);
   final LocalCa ca;
 
   /// Yapay zeka (Katman 1 her zaman; Katman 2a yalnızca model verilirse).

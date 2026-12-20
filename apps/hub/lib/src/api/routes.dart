@@ -13,6 +13,7 @@ import '../auth/auth_service.dart';
 import '../hub_runtime.dart';
 import '../hub_service.dart';
 import '../store/hub_state.dart';
+import '../web/web_handler.dart';
 
 /// İstek gövdesi üst sınırı.
 const maxBodyBytes = 1024 * 1024;
@@ -107,6 +108,31 @@ String? _bearer(Request r) {
   return t.isEmpty ? null : t;
 }
 
+/// Gateway belirtecini doğrular (ADR-041); öğretmen, admin veya üye
+/// belirteci burada geçmez.
+Future<String> _gatewayId(Request r, HubService service) async {
+  final token = _bearer(r);
+  final session =
+      token == null ? null : await service.auth.authenticateGateway(token);
+  if (session == null) {
+    throw HubError(401, 'unauthorized', 'gateway oturumu gerekli');
+  }
+  return session.gatewayId!;
+}
+
+Term? _term(Map<String, Object?> body) {
+  final t = body['term'];
+  if (t == null) return null;
+  if (t is! Map<String, Object?>) {
+    throw HubError.badRequest('"term" {start, end} olmalı');
+  }
+  try {
+    return Term.fromDays(t['start']! as String, t['end']! as String);
+  } on Object {
+    throw HubError.badRequest('"term" tarihleri YYYY-AA-GG olmalı');
+  }
+}
+
 /// Hataları JSON'a çevirir; beklenmeyen hatanın ayrıntısı istemciye sızmaz.
 Middleware _errors() => (inner) => (request) async {
       try {
@@ -141,6 +167,7 @@ Middleware _authenticate(HubService service) => (inner) => (request) async {
 /// HTTPS işleyicisi: `/health` ve `/api/v1/...`.
 Handler createApiHandler(HubRuntime hub) {
   final service = hub.service;
+  final sms = hub.sms;
 
   final public = Router()
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
@@ -171,6 +198,37 @@ Handler createApiHandler(HubRuntime hub) {
         'slice': slice.toJson(),
         'expiresAt': session.expiresAt.toIso8601String(),
       });
+    })
+    // --- SMS gateway (ADR-041): kendi belirteciyle, hesap uçlarından ayrı.
+    ..post('/gateway/pair', (Request r) async {
+      final b = await _body(r);
+      final grant = await sms.pairGateway(
+        _str(b, 'code'),
+        (b['deviceName'] as String?) ?? '',
+        clientIp: _clientIp(r),
+      );
+      return jsonResponse(201, {
+        'gatewayId': grant.gateway.id,
+        'token': grant.token,
+        'expiresAt': grant.expiresAt.toIso8601String(),
+      });
+    })
+    ..post('/gateway/queue', (Request r) async {
+      final id = await _gatewayId(r, service);
+      // Yanıtta numara ve metin var: şifreli zarfla döner (ADR-016).
+      final req = await _sealedBody(r, service);
+      return _sealedResponse(req, {'messages': await sms.gatewayQueue(id)});
+    })
+    ..post('/gateway/sms/<smsId>/status', (Request r, String smsId) async {
+      final id = await _gatewayId(r, service);
+      final b = await _body(r);
+      await sms.gatewayStatus(
+        id,
+        smsId,
+        _str(b, 'status'),
+        b['reason'] as String?,
+      );
+      return jsonResponse(200, {'ok': true});
     })
     ..post('/auth/login', (Request r) async {
       final b = await _body(r);
@@ -222,6 +280,17 @@ Handler createApiHandler(HubRuntime hub) {
         pin: _str(b, 'pin'),
       );
       return jsonResponse(201, account.toPublicJson());
+    })
+    ..get('/admin/gateways', (Request r) {
+      _requireAdmin(r);
+      return jsonResponse(200, {
+        'gateways': [for (final g in sms.gateways()) g.toJson()],
+      });
+    })
+    ..delete('/admin/gateways/<gid>', (Request r, String gid) async {
+      _requireAdmin(r);
+      await sms.removeGateway(gid);
+      return jsonResponse(200, {'ok': true});
     })
     ..post('/sync', (Request r) async {
       final req = await _sealedBody(r, service);
@@ -290,6 +359,63 @@ Handler createApiHandler(HubRuntime hub) {
       final signed = await service.removeMember(id, personId);
       return jsonResponse(200, {'rosterVersion': signed.roster.version});
     })
+    // --- Veli telefonları ve SMS kuyruğu (Adım 8, ADR-040)
+    ..get('/classes/<id>/phones', (Request r, String id) {
+      return jsonResponse(200, {'phones': sms.maskedPhones(_account(r), id)});
+    })
+    ..put('/classes/<id>/members/<personId>/phone', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      final masked = await sms.setPhone(
+        _account(r),
+        id,
+        personId,
+        _str(await _body(r), 'phone'),
+      );
+      return jsonResponse(200, {'phone': masked});
+    })
+    ..delete('/classes/<id>/members/<personId>/phone', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      await sms.deletePhone(_account(r), id, personId);
+      return jsonResponse(200, {'ok': true});
+    })
+    ..get('/classes/<id>/sms', (Request r, String id) {
+      return jsonResponse(200, {'messages': sms.list(_account(r), id)});
+    })
+    ..post('/classes/<id>/sms', (Request r, String id) async {
+      final b = await _body(r);
+      final ids = b['studentIds'];
+      if (ids is! List<Object?>) {
+        throw HubError.badRequest('"studentIds" listesi gerekli');
+      }
+      final result = await sms.createDrafts(
+        _account(r),
+        id,
+        [for (final s in ids) s! as String],
+        term: _term(b),
+      );
+      return jsonResponse(201, result);
+    })
+    ..post('/classes/<id>/sms/<smsId>/<action>', (
+      Request r,
+      String id,
+      String smsId,
+      String action,
+    ) async {
+      final account = _account(r);
+      final view = switch (action) {
+        'approve' => await sms.approve(account, id, smsId),
+        'cancel' => await sms.cancel(account, id, smsId),
+        'retry' => await sms.retry(account, id, smsId),
+        _ => throw HubError.notFound('bulunamadı'),
+      };
+      return jsonResponse(200, view);
+    })
     ..post('/classes/<id>/events', (Request r, String id) async {
       service.requireTeacherOf(_account(r), id);
       final raw = (await _body(r))['events'];
@@ -341,7 +467,8 @@ Handler createApiHandler(HubRuntime hub) {
 
   final api = Cascade().add(public.call).add(authed).handler;
 
-  final root = Router(notFoundHandler: _notFound)
+  // [A] Web öğretmen masaüstü (ADR-030): API dışı yollar web dosyalarıdır.
+  final root = Router(notFoundHandler: createWebHandler(fallback: _notFound))
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
     ..mount('/api/v1/', api);
 
