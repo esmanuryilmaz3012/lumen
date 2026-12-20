@@ -171,18 +171,35 @@ dart run tool/build.dart
 ### Okul CA'sına güven (bilgisayar başına bir kez)
 Çevrimdışı mod (service worker) yalnızca güvenilen HTTPS'te çalışır (ADR-009). Sertifika uyarısını
 geçmek yetmez; CA'nın Windows'a eklenmesi gerekir.
-1. `http://<hub-ip>:8080/` adresinden **Android / Windows (.crt)** düğmesiyle `lumen-ca.crt` dosyasını indirin.
+1. CA dosyasını **yalnızca** hub'ın HTTP CA sayfasından alın: `http://<hub-ip>:8080/` →
+   **Android / Windows (.crt)** düğmesi ya da doğrudan:
+   ```powershell
+   Invoke-WebRequest http://<hub-ip>:8080/ca.crt -OutFile .\lumen-ca.crt
+   ```
+   Tarayıcının sertifika uyarısından ya da 8443 adresinden kaydedilen dosya hub'ın **sunucu**
+   sertifikasıdır (`lumen-hub.local`); onu eklemek işe yaramaz.
 2. Parmak izini denetleyin. Çıkan değer, `serve` çıktısındaki ve CA sayfasındaki
-   `CA parmak izi` ile aynı olmalı (iki nokta üst üste olmadan):
+   `CA parmak izi` ile aynı olmalı (iki nokta üst üste olmadan). Farklıysa eklemeyin:
    ```powershell
    (Get-FileHash .\lumen-ca.crt -Algorithm SHA256).Hash
    ```
-3. Yalnızca kendi Windows hesabınız için ekleyin (yönetici yetkisi gerekmez; Windows bir onay
-   penceresi gösterir):
+3. Yalnızca kendi Windows hesabınız için ekleyin (yönetici yetkisi gerekmez). Windows'un onay
+   penceresinde konu **Lumen Yerel CA** olmalı:
    ```powershell
    Import-Certificate -FilePath .\lumen-ca.crt -CertStoreLocation Cert:\CurrentUser\Root
    ```
-4. Tarayıcıyı tamamen kapatıp açın. Durum çubuğunda "Çevrimdışı kullanıma hazır" görünmelidir.
+4. Tarayıcıyı tamamen kapatıp açın (arka planda kalan pencereler dahil). Durum çubuğunda
+   "Çevrimdışı kullanıma hazır" görünmelidir.
+
+Deneme hub'ının CA'sını iş bitince kaldırın (anahtarı deneme klasöründedir). Parmak izini (Thumbprint)
+listeden alın:
+```powershell
+Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -like '*Lumen Yerel CA*'
+```
+```powershell
+Remove-Item Cert:\CurrentUser\Root\<Thumbprint>
+```
+Silme ve ekleme sırasında Windows ayrı bir onay penceresi açar; pencere arkada kalırsa komut onu bekler.
 
 Geliştirmede `http://localhost:<port>/` de güvenli bağlam sayılır; CA eklemeden denenebilir.
 
@@ -193,7 +210,8 @@ flutter test
 ```
 Testler gerçek hub API'siyle süreç içinde (ağsız) konuşur: giriş, roster kuralları, PIN kilidi,
 toplu yoklama, eşitleme, risk tablosunun core ile aynı sonucu vermesi, sınav içe aktarma (CSV, Excel),
-SMS kuyruğu, sınıf raporu ve iki tarayıcı arasında `.lumen` aktarımı.
+SMS kuyruğu, sınıf raporu, iki tarayıcı arasında `.lumen` aktarımı, YZ çıktıları, okul kurulum
+sihirbazı ve Üyeler sekmesi. `test/rtl_test.dart` her ekranı Arapçada dar ve geniş pencerede çizer.
 
 ### Sahte veri
 Deneme için uydurma verili bir hub (2 sınıf, 50 öğrenci, her risk rengi):
@@ -203,6 +221,29 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
 ```
 Betik parolaları ve PIN'leri sorar, hiçbir yere yazmaz. Ayrıntılar: `scripts/seed-data/README.md`.
 `hub-data/` klasörleri `.gitignore`'dadır; repoya girmez.
+
+### Uçtan uca deneme (sahte veriyle)
+Sunumdan önce elle denenecek akış. Her adımın sonunda beklenen yazılıdır.
+1. **Kurulum:** yukarıdaki iki komut; `serve` çıktısındaki CA parmak izini not edin, CA'yı ekleyin.
+   `https://<hub-ip>:8443/` giriş ekranını açar; durum çubuğu "Hub bağlı".
+2. **Müdür:** "Okul kurulumu (müdür)" → `mudur` ile girin. Öğretmenler adımında 2 deneme öğretmeni
+   görünür; yeni bir öğretmen ekleyin. Sınıflar adımında yeni bir sınıf açıp ona atayın.
+   "Kurulumdan çık" sonrası tarayıcıda müdüre ait hiçbir şey kalmaz.
+3. **Yeni öğretmen:** ilk girişi kullanıcı adı, şifre ve PIN'le yapın. Yeni sınıf 0 öğrenciyle
+   görünür; risk sekmesi öğrencilerin "Üyeler" sekmesinden ekleneceğini söyler.
+4. **Üyeler:** öğrenci ekleyin (6 haneli davet kodu bir kez görünür); SMS tercihli veli ekleyin
+   (numara yalnızca maskeli görünür, uygulama kodu üretilmez).
+5. **Yoklama ve eşitleme:** öğrenciyi "Gelmedi" kaydedin; risk ışığı hemen değişir, "Hub'a gitmemiş
+   kayıt: 1". "Eşitle" → "1 kayıt gönderildi".
+6. **SMS:** "Veliye SMS hazırla" → yeni velinin rızası olmadığı için taslak oluşmaz ("Veli rızası
+   yok"). `ogretmen1` ile 5-A'da rızalı veliler için taslak oluşur; hiçbiri onaysız gitmez.
+7. **`ogretmen1` ile 5-A:** 25 öğrenci, üç renk de var; öğrenci adına tıklayınca risk görünümü ve YZ
+   düğmeleri ("Kaynak: şablon" etiketi). Sınavlar sekmesinden CSV/Excel içe aktarma, "Sınıf raporu".
+8. **Dil:** sağ üstten العربية; her ekran sağdan sola, telefon numaraları soldan sağa.
+9. **Çevrimdışı:** sayfa bir kez "Çevrimdışı kullanıma hazır" dedikten sonra hub'ı durdurun ve sayfayı
+   yenileyin: PIN'le girilir, kayıtlar yerelde birikir; hub açılınca "Eşitle" onları gönderir.
+   Claude uygulamasının tarayıcı bölmesi gibi gömülü tarayıcılar service worker kuramaz; bu adımı
+   Chrome ya da Edge'de deneyin.
 
 ## Hub, SMS, YZ (Ş)
 

@@ -1,9 +1,20 @@
 # apps/web — Öğretmen masaüstü (Flutter Web PWA)
 
 Hub'ın HTTPS adresinden sunulan, internet olmadan çalışan öğretmen uygulaması (ADR-030).
-Kurulum, derleme ve CA güveni: `scripts/setup.md` → "Web (A)".
+Kurulum, derleme, CA güveni ve sahte veriyle uçtan uca deneme: `scripts/setup.md` → "Web (A)".
 
-## Şu an olanlar (A-1, A-2, A-3)
+## Hızlı başlangıç
+```powershell
+cd apps/web
+dart run tool/build.dart
+cd ../..
+dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
+dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
+```
+Sonra okul CA'sını ekleyip `https://<hub-ip>:8443/` adresini Chrome ya da Edge'de açın. Müdür `mudur`,
+öğretmenler `ogretmen1` ve `ogretmen2`; parolaları betik sorar, hiçbir yere yazılmaz.
+
+## Özellikler (A-1, A-2, A-3)
 - **Giriş:** ilk giriş hub'a (kullanıcı adı + şifre + PIN); sonra hub kapalıyken yalnızca PIN.
   Her girişte imzalı roster doğrulanır; roster'da olmayan öğretmen giremez. 5 hatalı PIN → 5 dakika kilit.
 - **Sınıflarım:** sınıf başına öğrenci sayısı, kırmızı/sarı/yeşil sayıları, hub'a gitmemiş kayıtlar.
@@ -59,5 +70,18 @@ Metinler `packages/core/lib/src/i18n/keys_web.dart` dosyasındadır (`web.` öne
 - **Arapça (RTL):** `test/rtl_test.dart` her ekranı Arapçada dar (800 px) ve geniş (1440 px) pencerede
   çizer; taşma testi düşürür. Telefon numarası her dilde soldan sağa çizilir (`PhoneText`).
 
-## Sonraki adımlar
-- Web belgeleri ve sahte veriyle uçtan uca deneme (A-4).
+## Neler hub ister, neler istemez
+| Hub kapalıyken de çalışır | Hub bağlantısı gerekir |
+| --- | --- |
+| PIN'le giriş (daha önce bu tarayıcıda girilmişse) | İlk giriş, okul kurulumu (müdür) |
+| Risk ışıkları, toplu yoklama, sınav içe aktarma | Üyeler sekmesi (roster'ı hub imzalar) |
+| Sınıf raporu, `.lumen` aktarımı | SMS kuyruğu, YZ önerileri |
+| Kayıtlar yerelde birikir | Eşitleme |
+
+## Bilinen sınırlar
+- Çevrimdışı mod yalnızca güvenilen HTTPS'te ve service worker destekleyen tarayıcıda çalışır
+  (Chrome, Edge). Gizli pencerede ve uygulama içine gömülü tarayıcılarda (ör. Claude uygulamasının
+  tarayıcı bölmesi) kurulmaz; durum çubuğu bunu söyler, uygulama hub açıkken yine çalışır.
+- Tarayıcı verisi silinirse yerel kayıtlar da silinir; eşitlenmemiş kayıtlar kaybolur. "Sınıflarım"
+  tablosundaki "Bekleyen kayıt" sıfır değilse tarayıcı temizlenmeden önce eşitleyin.
+- Rapor PDF'i tarayıcının yazdırma penceresiyle kaydedilir ("PDF olarak kaydet").

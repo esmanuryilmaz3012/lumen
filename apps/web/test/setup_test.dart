@@ -273,6 +273,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(isolated('3-A')));
       await settle(tester);
+      // Öğrencisiz sınıf: boş tablo yerine Üyeler sekmesine yönlendirir.
+      expect(find.byKey(const Key('class-no-students')), findsOneWidget);
+      expect(find.byKey(const Key('risk-table')), findsNothing);
       await tap(tester, 'tab-members');
 
       await tap(tester, 'member-add-student');
@@ -285,6 +288,11 @@ void main() {
           .firstWhere((m) => m.displayName == 'Deniz Ak')
           .id;
       expect(find.byKey(Key('member-$id')), findsOneWidget);
+
+      // Öğrenci eklenince risk tablosu çıkar.
+      await tap(tester, 'tab-risk');
+      expect(find.byKey(const Key('class-no-students')), findsNothing);
+      expect(find.byKey(Key('student-$id')), findsOneWidget);
     });
   });
 }

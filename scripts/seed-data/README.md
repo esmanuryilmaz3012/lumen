@@ -9,6 +9,7 @@ Depo kökünden, boş bir klasörle:
 dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
 ```
+Sonra web'de denenecek akış: `scripts/setup.md` → "Web (A)" → "Uçtan uca deneme".
 - Betik hub anahtar deposu parolasını, müdür (admin) şifresi ve PIN'ini, deneme öğretmenlerinin şifresi
   ve PIN'ini sorar. Bunlar hiçbir dosyaya yazılmaz; belgelerde de yer almaz. Hub parolası
   `LUMEN_HUB_PASSPHRASE` ortam değişkeninden de okunabilir (yalnızca geliştirme).
@@ -16,8 +17,6 @@ dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
 - `--today YYYY-AA-GG`: verinin biteceği gün (varsayılan bugün). Dönem core'daki `termFor`'dan gelir;
   yoklama dönem başından bu güne kadardır.
 - `hub-data/` klasörleri `.gitignore`'dadır.
-- Windows'ta betik ara sıra "Erişim engellendi" (`PathAccessException`) ile yarıda kalabilir; bu hub'ın
-  dosya yazımıyla ilgili bilinen bir sorundur (issue #26). Klasörü silip yeniden çalıştırın.
 
 ## Üretilen veri
 Sabit tohumla üretilir; her çalıştırmada aynı okul çıkar.

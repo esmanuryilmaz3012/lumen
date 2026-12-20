@@ -27,6 +27,7 @@ abstract final class WebKeys {
   static const attSaved = 'web.att.saved';
   static const attNothing = 'web.att.nothing';
   static const pendingCount = 'web.pendingCount';
+  static const classNoStudents = 'web.classNoStudents';
   static const firstLogin = 'web.firstLogin';
   static const firstLoginHint = 'web.firstLoginHint';
   static const pinLogin = 'web.pinLogin';
@@ -168,6 +169,8 @@ const Map<String, String> webTr = {
       '{count} kayıt kaydedildi. Bir sonraki eşitlemede hub\'a gider.',
   'web.att.nothing': 'Değişiklik yok.',
   'web.pendingCount': 'Hub\'a gitmemiş kayıt: {count}',
+  'web.classNoStudents':
+      'Bu sınıfta henüz öğrenci yok. Öğrencileri "Üyeler" sekmesinden ekleyin.',
   'web.firstLogin': 'İlk giriş',
   'web.firstLoginHint':
       'İlk giriş için okul hub\'ına bağlı olmalısınız. Sonraki girişler '
@@ -339,6 +342,8 @@ const Map<String, String> webAr = {
   'web.att.saved': 'تم حفظ {count} سجل. سيُرسل إلى الخادم في المزامنة التالية.',
   'web.att.nothing': 'لا توجد تغييرات.',
   'web.pendingCount': 'سجلات لم تُرسل إلى الخادم: {count}',
+  'web.classNoStudents':
+      'لا يوجد طلاب في هذا الصف بعد. أضف الطلاب من تبويب "الأعضاء".',
   'web.firstLogin': 'الدخول الأول',
   'web.firstLoginHint':
       'يجب أن تكون متصلاً بخادم المدرسة للدخول الأول. بعد ذلك يتم الدخول '
@@ -510,6 +515,8 @@ const Map<String, String> webEn = {
       '{count} records saved. They go to the hub at the next sync.',
   'web.att.nothing': 'No changes.',
   'web.pendingCount': 'Records not yet sent to the hub: {count}',
+  'web.classNoStudents':
+      'This class has no students yet. Add them in the "Members" tab.',
   'web.firstLogin': 'First sign-in',
   'web.firstLoginHint':
       'The first sign-in needs the school hub. After that you sign in with '
