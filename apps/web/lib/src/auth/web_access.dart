@@ -37,6 +37,19 @@ enum SignInProblem {
   invalidEvent,
 }
 
+/// Müdür oturumu: yalnızca bellekte tutulur.
+class AdminToken {
+  const AdminToken({
+    required this.token,
+    required this.displayName,
+    required this.schoolName,
+  });
+
+  final String token;
+  final String displayName;
+  final String schoolName;
+}
+
 class SignInError implements Exception {
   SignInError(this.problem, [this.detail]);
   final SignInProblem problem;
@@ -266,6 +279,45 @@ class WebAccess {
       }
       final fresh = data.account(id) ?? account;
       return ActiveSession(fresh, tokenState(fresh));
+    } on HubApiError catch (e) {
+      throw switch (e.code) {
+        'locked' => SignInError(SignInProblem.hubLocked, e),
+        'invalid_credentials' => SignInError(
+          SignInProblem.invalidCredentials,
+          e,
+        ),
+        _ => SignInError(SignInProblem.unreachable, e),
+      };
+    } on HubUnreachable catch (e) {
+      throw SignInError(SignInProblem.unreachable, e);
+    }
+  }
+
+  /// Okul yöneticisi (müdür) girişi: yalnızca hub'a bağlıyken, kurulum
+  /// sihirbazı için. Tarayıcıya hiçbir şey kaydedilmez; belirteç yalnızca
+  /// bellekte, sayfa kapanınca gider (ADR-035).
+  Future<AdminToken> adminLogin(
+    String username,
+    String password,
+    String pin,
+  ) async {
+    if (!isValidPin(pin)) throw SignInError(SignInProblem.invalidPin);
+    try {
+      await _pinHub();
+      final login = await client.login(
+        username.trim().toLowerCase(),
+        password,
+        pin,
+      );
+      final acc = login['account']! as Map<String, Object?>;
+      if (acc['role'] != 'admin') {
+        throw SignInError(SignInProblem.wrongRole);
+      }
+      return AdminToken(
+        token: login['token']! as String,
+        displayName: acc['displayName']! as String,
+        schoolName: data.hub?.schoolName ?? '',
+      );
     } on HubApiError catch (e) {
       throw switch (e.code) {
         'locked' => SignInError(SignInProblem.hubLocked, e),

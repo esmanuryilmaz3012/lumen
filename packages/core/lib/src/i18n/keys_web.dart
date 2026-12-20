@@ -119,6 +119,30 @@ abstract final class WebKeys {
   static const aiTextRequired = 'web.ai.textRequired';
   static const aiTextTooLong = 'web.ai.textTooLong';
   static const aiTargetLanguage = 'web.ai.targetLanguage';
+  static const setupLink = 'web.setup.link';
+  static const setupTitle = 'web.setup.title';
+  static const setupAdminLogin = 'web.setup.adminLogin';
+  static const setupAdminHint = 'web.setup.adminHint';
+  static const setupIntro = 'web.setup.intro';
+  static const setupDoneTitle = 'web.setup.doneTitle';
+  static const setupDoneText = 'web.setup.doneText';
+  static const setupNext = 'web.setup.next';
+  static const setupBack = 'web.setup.back';
+  static const setupExit = 'web.setup.exit';
+  static const setupClassTeachers = 'web.setup.classTeachers';
+  static const setupTeacherCount = 'web.setup.teacherCount';
+  static const tabMembers = 'web.tab.members';
+  static const membersHint = 'web.members.hint';
+  static const membersStudents = 'web.members.students';
+  static const membersGuardians = 'web.members.guardians';
+  static const membersRenewInvite = 'web.members.renewInvite';
+  static const membersEdit = 'web.members.edit';
+  static const membersPhone = 'web.members.phone';
+  static const membersPhoneSet = 'web.members.phoneSet';
+  static const membersPhoneDelete = 'web.members.phoneDelete';
+  static const membersPhoneNone = 'web.members.phoneNone';
+  static const membersInvalidPhone = 'web.members.invalidPhone';
+  static const membersRejected = 'web.members.rejected';
 }
 
 const Map<String, String> webTr = {
@@ -263,6 +287,34 @@ const Map<String, String> webTr = {
   'web.ai.textRequired': 'Metin girin.',
   'web.ai.textTooLong': 'Metin en fazla {max} karakter olabilir.',
   'web.ai.targetLanguage': 'Hedef dil',
+  'web.setup.link': 'Okul kurulumu (müdür)',
+  'web.setup.title': 'Okul kurulum sihirbazı',
+  'web.setup.adminLogin': 'Müdür girişi',
+  'web.setup.adminHint':
+      'Okul yöneticisi hesabıyla girin. Hub bağlantısı gerekir. Bu tarayıcıya hiçbir şey kaydedilmez; sayfa kapanınca oturum biter.',
+  'web.setup.intro':
+      'Öğretmen hesaplarını açın, sınıfları kurun ve öğretmenleri atayın. Öğrenci bilgileri burada görünmez.',
+  'web.setup.doneTitle': 'Sonraki adımlar',
+  'web.setup.doneText':
+      'Her öğretmen web masaüstüne ya da telefonuna kendi kullanıcı adı, şifresi ve PIN\'iyle girer. Sınıf ekranındaki "Üyeler" sekmesinden öğrencileri ve velileri ekler, davet kodlarını dağıtır.',
+  'web.setup.next': 'İleri',
+  'web.setup.back': 'Geri',
+  'web.setup.exit': 'Kurulumdan çık',
+  'web.setup.classTeachers': 'Öğretmen: {names}',
+  'web.setup.teacherCount': '{teachers} öğretmen, {classes} sınıf',
+  'web.tab.members': 'Üyeler',
+  'web.members.hint':
+      'Öğrenci ve velileri buradan ekleyin. Değişiklik hub\'a hemen gider; hub bağlantısı gerekir.',
+  'web.members.students': 'Öğrenciler',
+  'web.members.guardians': 'Veliler',
+  'web.members.renewInvite': 'Yeni davet kodu',
+  'web.members.edit': 'Dil ve iletişim',
+  'web.members.phone': 'Telefon (ör. 0532 123 45 67)',
+  'web.members.phoneSet': 'Numara kaydet',
+  'web.members.phoneDelete': 'Numarayı sil',
+  'web.members.phoneNone': 'Numara yok',
+  'web.members.invalidPhone': 'Numara geçersiz.',
+  'web.members.rejected': 'Hub işlemi kabul etmedi ({code}).',
 };
 
 const Map<String, String> webAr = {
@@ -405,6 +457,34 @@ const Map<String, String> webAr = {
   'web.ai.textRequired': 'أدخل النص.',
   'web.ai.textTooLong': 'يجب ألا يتجاوز النص {max} حرف.',
   'web.ai.targetLanguage': 'اللغة الهدف',
+  'web.setup.link': 'إعداد المدرسة (المدير)',
+  'web.setup.title': 'معالج إعداد المدرسة',
+  'web.setup.adminLogin': 'دخول المدير',
+  'web.setup.adminHint':
+      'ادخل بحساب مدير المدرسة. يلزم الاتصال بالخادم المحلي. لا يُحفظ شيء في هذا المتصفح، وتنتهي الجلسة عند إغلاق الصفحة.',
+  'web.setup.intro':
+      'أنشئ حسابات المعلمين والفصول وعيّن المعلمين. لا تظهر بيانات الطلاب هنا.',
+  'web.setup.doneTitle': 'الخطوات التالية',
+  'web.setup.doneText':
+      'يدخل كل معلم إلى سطح المكتب على الويب أو إلى هاتفه باسم المستخدم وكلمة المرور والرمز الخاص به، ثم يضيف الطلاب وأولياء الأمور من تبويب "الأعضاء" ويوزّع رموز الدعوة.',
+  'web.setup.next': 'التالي',
+  'web.setup.back': 'رجوع',
+  'web.setup.exit': 'الخروج من الإعداد',
+  'web.setup.classTeachers': 'المعلم: {names}',
+  'web.setup.teacherCount': '{teachers} معلم، {classes} فصل',
+  'web.tab.members': 'الأعضاء',
+  'web.members.hint':
+      'أضف الطلاب وأولياء الأمور من هنا. يصل التغيير إلى الخادم فورًا؛ يلزم الاتصال بالخادم المحلي.',
+  'web.members.students': 'الطلاب',
+  'web.members.guardians': 'أولياء الأمور',
+  'web.members.renewInvite': 'رمز دعوة جديد',
+  'web.members.edit': 'اللغة والتواصل',
+  'web.members.phone': 'الهاتف (مثلًا 0532 123 45 67)',
+  'web.members.phoneSet': 'حفظ الرقم',
+  'web.members.phoneDelete': 'حذف الرقم',
+  'web.members.phoneNone': 'لا يوجد رقم',
+  'web.members.invalidPhone': 'الرقم غير صالح.',
+  'web.members.rejected': 'لم يقبل الخادم العملية ({code}).',
 };
 
 const Map<String, String> webEn = {
@@ -553,4 +633,32 @@ const Map<String, String> webEn = {
   'web.ai.textRequired': 'Enter the text.',
   'web.ai.textTooLong': 'The text can be at most {max} characters.',
   'web.ai.targetLanguage': 'Target language',
+  'web.setup.link': 'School setup (principal)',
+  'web.setup.title': 'School setup wizard',
+  'web.setup.adminLogin': 'Principal sign-in',
+  'web.setup.adminHint':
+      'Sign in with the school administrator account. Needs the hub. Nothing is stored in this browser; the session ends when the page closes.',
+  'web.setup.intro':
+      'Create teacher accounts, set up classes and assign teachers. Student data is not shown here.',
+  'web.setup.doneTitle': 'Next steps',
+  'web.setup.doneText':
+      'Each teacher signs in to the web desktop or their phone with their own username, password and PIN, then adds students and guardians in the class "Members" tab and hands out invite codes.',
+  'web.setup.next': 'Next',
+  'web.setup.back': 'Back',
+  'web.setup.exit': 'Leave setup',
+  'web.setup.classTeachers': 'Teacher: {names}',
+  'web.setup.teacherCount': '{teachers} teachers, {classes} classes',
+  'web.tab.members': 'Members',
+  'web.members.hint':
+      'Add students and guardians here. Changes go to the hub at once; the hub must be reachable.',
+  'web.members.students': 'Students',
+  'web.members.guardians': 'Guardians',
+  'web.members.renewInvite': 'New invite code',
+  'web.members.edit': 'Language and contact',
+  'web.members.phone': 'Phone (e.g. 0532 123 45 67)',
+  'web.members.phoneSet': 'Save number',
+  'web.members.phoneDelete': 'Delete number',
+  'web.members.phoneNone': 'No number',
+  'web.members.invalidPhone': 'The number is not valid.',
+  'web.members.rejected': 'The hub did not accept the change ({code}).',
 };

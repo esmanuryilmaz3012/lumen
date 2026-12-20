@@ -172,6 +172,21 @@ class _WideTableState extends State<WideTable> {
 /// "3-A" gibi adlar "A-3" diye ters dizilmez; Arapça adlar da doğru akar.
 String isolated(String s) => '\u2068$s\u2069';
 
+/// Telefon numarası her dilde soldan sağa çizilir. Harf içermediği için
+/// Arapça arayüzde sağdan sola dizilirdi ("+90 5**" → "**5 90+"); yön
+/// yalıtım işaretlerini (LRI/PDI) web'in metin motoru uygulamadığından
+/// numara ayrı bir metin olarak, sabit yönle çizilir.
+class PhoneText extends StatelessWidget {
+  const PhoneText(this.phone, {super.key, this.style});
+
+  final String phone;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(phone, textDirection: TextDirection.ltr, style: style);
+}
+
 String lastSyncText(BuildContext context, LocalData data) {
   final at = data.lastSyncAt;
   if (at == null) return context.t(I18nKeys.syncNever);

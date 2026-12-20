@@ -146,6 +146,139 @@ class WebHubClient {
     token: token,
   );
 
+  // ------------------------------------------------ okul kurulumu (müdür)
+
+  Future<List<Map<String, Object?>>> adminTeachers(String token) async {
+    final b = await _send('GET', '/api/v1/admin/teachers', token: token);
+    return [
+      for (final t in b['teachers']! as List<Object?>)
+        t! as Map<String, Object?>,
+    ];
+  }
+
+  Future<Map<String, Object?>> adminCreateTeacher(
+    String token, {
+    required String username,
+    required String displayName,
+    required String password,
+    required String pin,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/teachers',
+    token: token,
+    body: {
+      'username': username,
+      'displayName': displayName,
+      'password': password,
+      'pin': pin,
+    },
+  );
+
+  Future<Map<String, Object?>> createClass(
+    String token,
+    String name,
+    List<String> teacherIds,
+  ) => _send(
+    'POST',
+    '/api/v1/classes',
+    token: token,
+    body: {'name': name, 'teacherIds': teacherIds},
+  );
+
+  Future<Map<String, Object?>> addClassTeacher(
+    String token,
+    String classId,
+    String teacherId,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/teachers',
+    token: token,
+    body: {'teacherId': teacherId},
+  );
+
+  // ------------------------------------------- sınıf üyeleri (öğretmen)
+
+  /// Öğrenci/veli ekler: `{member, rosterVersion, inviteCode?, inviteExpiresAt?}`.
+  Future<Map<String, Object?>> addMember(
+    String token,
+    String classId,
+    Map<String, Object?> body,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/members',
+    token: token,
+    body: body,
+  );
+
+  Future<Map<String, Object?>> removeMember(
+    String token,
+    String classId,
+    String personId,
+  ) => _send(
+    'DELETE',
+    '/api/v1/classes/$classId/members/$personId',
+    token: token,
+  );
+
+  /// Yalnızca veli: `language` ve/veya `contactMode`.
+  Future<Map<String, Object?>> updateGuardian(
+    String token,
+    String classId,
+    String personId,
+    Map<String, Object?> body,
+  ) => _send(
+    'PATCH',
+    '/api/v1/classes/$classId/members/$personId',
+    token: token,
+    body: body,
+  );
+
+  /// Yeni davet kodu: `{inviteCode, inviteExpiresAt}`.
+  Future<Map<String, Object?>> renewInvite(
+    String token,
+    String classId,
+    String personId,
+  ) => _send(
+    'POST',
+    '/api/v1/classes/$classId/members/$personId/invite',
+    token: token,
+  );
+
+  /// Maskeli veli numaraları: `{kişi: "+90 5** *** **67"}`.
+  Future<Map<String, String>> phones(String token, String classId) async {
+    final b = await _send(
+      'GET',
+      '/api/v1/classes/$classId/phones',
+      token: token,
+    );
+    return {
+      for (final e in (b['phones']! as Map<String, Object?>).entries)
+        e.key: e.value! as String,
+    };
+  }
+
+  Future<Map<String, Object?>> setPhone(
+    String token,
+    String classId,
+    String personId,
+    String phone,
+  ) => _send(
+    'PUT',
+    '/api/v1/classes/$classId/members/$personId/phone',
+    token: token,
+    body: {'phone': phone},
+  );
+
+  Future<Map<String, Object?>> deletePhone(
+    String token,
+    String classId,
+    String personId,
+  ) => _send(
+    'DELETE',
+    '/api/v1/classes/$classId/members/$personId/phone',
+    token: token,
+  );
+
   /// Katman 2a durumu: `{enabled, model, available}` (ADR-043).
   Future<Map<String, Object?>> aiStatus(String token) =>
       _send('GET', '/api/v1/ai/status', token: token);

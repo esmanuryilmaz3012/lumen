@@ -164,6 +164,9 @@ dart run tool/build.dart
    çevrimdışı mod çalışmaz.
 3. İlk giriş: hub'daki öğretmen kullanıcı adı, şifresi ve bir PIN. Sonraki girişler hub kapalıyken de
    yalnızca PIN'le yapılır.
+4. Okul kurulumu: giriş ekranındaki "Okul kurulumu (müdür)" ile müdür hesabı (hub kurulumunda
+   oluşturulan admin) girer, öğretmen hesaplarını ve sınıfları açar. Öğrenci ve velileri öğretmen,
+   sınıf ekranındaki "Üyeler" sekmesinden ekler (ADR-035).
 
 ### Okul CA'sına güven (bilgisayar başına bir kez)
 Çevrimdışı mod (service worker) yalnızca güvenilen HTTPS'te çalışır (ADR-009). Sertifika uyarısını
