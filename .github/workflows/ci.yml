@@ -37,6 +37,13 @@ jobs:
       - name: packages/core testleri
         working-directory: packages/core
         run: dart test
+      # §16: aynı risk vektörleri web derlemesinde de (JS ve wasm) aynı sonucu
+      # vermeli. Vektör dosyası VM testindekiyle aynıdır.
+      - name: Risk vektörleri tarayıcıda (JS ve wasm)
+        working-directory: packages/core
+        run: |
+          dart test -p chrome test/risk_vectors_browser_test.dart
+          dart test -p chrome -c dart2wasm test/risk_vectors_browser_test.dart
       - name: Hub testleri
         working-directory: apps/hub
         run: dart test
@@ -49,6 +56,9 @@ jobs:
       - name: Android derlemesi (debug APK)
         working-directory: apps/mobile
         run: flutter build apk --debug
+      # §16: istemci build'inde API anahtarı olmamalı.
+      - name: APK'da API anahtarı olmamalı
+        run: scripts/check-build-secrets.sh apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
 
   # [A] Web derleme işi (Adım 7) buraya, ayrı bir iş olarak eklenir.
   web:
@@ -86,6 +96,9 @@ jobs:
           grep -q '"useLocalCanvasKit":true' flutter_bootstrap.js || { echo "CanvasKit CDN'den yükleniyor."; exit 1; }
           test -f lumen_sw.js
           test -f lumen_kdf_worker.js || { echo ".lumen işçisi derlenmemiş (ADR-032)."; exit 1; }
+      # [Ş] §16: web build'inde API anahtarı olmamalı.
+      - name: Web derlemesinde API anahtarı olmamalı
+        run: scripts/check-build-secrets.sh apps/web/build/web
 
   # ---
 
@@ -113,6 +126,8 @@ jobs:
       - name: Android derlemesi (debug APK)
         working-directory: apps/sms_gateway
         run: flutter build apk --debug
+      - name: Gateway APK'sında API anahtarı olmamalı
+        run: scripts/check-build-secrets.sh apps/sms_gateway/build/app/outputs/flutter-apk/app-debug.apk
 
   secrets-guard:
     name: Sır ve model dosyası kontrolü
