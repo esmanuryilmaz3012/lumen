@@ -269,16 +269,8 @@ class HubService {
     final displayName = (body['displayName'] as String?)?.trim() ?? '';
     if (displayName.isEmpty) throw HubError.badRequest('ad boş olamaz');
 
-    final language = (body['language'] as String?) ?? defaultLocale.code;
-    if (!supportedLocales.any((l) => l.code == language)) {
-      throw HubError.badRequest('desteklenmeyen dil: $language');
-    }
-    final contactMode = switch (body['contactMode'] ?? 'app') {
-      'app' => ContactMode.app,
-      'sms' => ContactMode.sms,
-      _ =>
-        throw HubError.badRequest('iletişim tercihi "app" veya "sms" olmalı'),
-    };
+    final language = _language(body['language'] ?? defaultLocale.code);
+    final contactMode = _contactMode(body['contactMode'] ?? 'app');
     if (role == MemberRole.student && contactMode == ContactMode.sms) {
       throw HubError.badRequest('SMS tercihi yalnızca veliler içindir');
     }
@@ -342,6 +334,155 @@ class HubService {
         ],
         version: current.version + 1);
     return AddMemberResult(member, signed, code, expiresAt);
+  }
+
+  /// Dil kodu desteklenen dillerden biri mi (tr/ar/en, ADR-012)?
+  static String _language(Object? value) {
+    if (value is! String || !supportedLocales.any((l) => l.code == value)) {
+      throw HubError.badRequest('desteklenmeyen dil: $value');
+    }
+    return value;
+  }
+
+  static ContactMode _contactMode(Object? value) => switch (value) {
+        'app' => ContactMode.app,
+        'sms' => ContactMode.sms,
+        _ =>
+          throw HubError.badRequest('iletişim tercihi "app" veya "sms" olmalı'),
+      };
+
+  /// Davet kodunu yeniler (#9, ADR-042). Kişinin aktif davetleri geçersiz
+  /// olur. SMS tercihli veli giriş yapmadığı için ona kod üretilmez. Mevcut
+  /// oturumlar kapanmaz.
+  Future<(String, DateTime)> renewInvite(
+    String classId,
+    String personId,
+  ) async {
+    final target = roster(classId).roster.member(personId);
+    if (target == null) throw HubError.notFound('kişi roster\'da yok');
+    if (target.role == MemberRole.teacher) {
+      throw HubError.badRequest('öğretmene davet kodu üretilmez');
+    }
+    if (target.role == MemberRole.guardian &&
+        target.contactMode == ContactMode.sms) {
+      throw HubError.badRequest('SMS tercihli veliye davet kodu üretilmez');
+    }
+    _dropActiveInvites(classId, personId);
+    final (code, codeHash) = await _uniqueInviteCode();
+    final expiresAt = _clock().add(inviteLifetime);
+    state.invites.add(
+      Invite(
+        codeHash: codeHash,
+        classId: classId,
+        personId: personId,
+        expiresAt: expiresAt,
+      ),
+    );
+    await _stateStore.save();
+    return (code, expiresAt);
+  }
+
+  /// Velinin dilini ve iletişim tercihini günceller (#9, ADR-042). Değişiklik
+  /// yoksa roster yeniden imzalanmaz.
+  Future<(RosterMember, SignedRoster)> updateGuardian(
+    String classId,
+    String personId,
+    Map<String, Object?> body,
+  ) async {
+    final current = roster(classId);
+    final target = current.roster.member(personId);
+    if (target == null) throw HubError.notFound('kişi roster\'da yok');
+    if (target.role != MemberRole.guardian) {
+      throw HubError.badRequest('yalnızca veli bilgisi güncellenir');
+    }
+    final unknown = body.keys.toSet().difference({'language', 'contactMode'});
+    if (unknown.isNotEmpty) {
+      throw HubError.badRequest('güncellenemeyen alan: ${unknown.join(', ')}');
+    }
+    final language = body.containsKey('language')
+        ? _language(body['language'])
+        : target.language;
+    final contactMode = body.containsKey('contactMode')
+        ? _contactMode(body['contactMode'])
+        : target.contactMode;
+    if (language == target.language && contactMode == target.contactMode) {
+      return (target, current);
+    }
+    final updated = RosterMember(
+      id: target.id,
+      role: target.role,
+      displayName: target.displayName,
+      language: language,
+      contactMode: contactMode,
+      linkedStudentIds: target.linkedStudentIds,
+    );
+    if (contactMode == ContactMode.sms) _dropActiveInvites(classId, personId);
+    final signed = await _publishRoster(
+      classId,
+      [
+        for (final m in current.roster.members) m.id == personId ? updated : m,
+      ],
+      version: current.roster.version + 1,
+    );
+    return (updated, signed);
+  }
+
+  void _dropActiveInvites(String classId, String personId) {
+    final now = _clock();
+    state.invites.removeWhere(
+      (i) => i.classId == classId && i.personId == personId && i.isActive(now),
+    );
+  }
+
+  // ------------------------------------------------------- müdür görünümü
+
+  /// Müdür için sınıf listesi (#8): yalnızca ad ve öğrenci sayısı.
+  List<Map<String, Object?>> adminClasses() => [
+        for (final c in state.classes)
+          {
+            'id': c.id,
+            'name': c.name,
+            'studentCount': roster(c.id)
+                .roster
+                .members
+                .where((m) => m.role == MemberRole.student)
+                .length,
+          },
+      ];
+
+  /// Müdür için sınıfın risk girdileri (#8, ADR-018, ADR-042). Ham olay,
+  /// veli veya iletişim bilgisi dönmez; yalnızca üç parametrenin girdileri.
+  Map<String, Object?> classRiskInputs(String classId) {
+    final store = _stores[classId];
+    if (state.classById(classId) == null || store == null) {
+      throw HubError.notFound('sınıf bulunamadı');
+    }
+    final asOf = dayOf(_clock());
+    final term = termFor(asOf);
+    final students = roster(classId)
+        .roster
+        .members
+        .where((m) => m.role == MemberRole.student)
+        .toList()
+      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+    return {
+      'classId': classId,
+      'term': {'start': formatDay(term.start), 'end': formatDay(term.end)},
+      'asOf': formatDay(asOf),
+      'students': [
+        for (final m in students)
+          {
+            'studentId': m.id,
+            'displayName': m.displayName,
+            'inputs': riskInputsFromLog(
+              store.log,
+              m.id,
+              term: term,
+              asOf: asOf,
+            ).toJson(),
+          },
+      ],
+    };
   }
 
   Future<SignedRoster> removeMember(String classId, String personId) async {
@@ -543,6 +684,117 @@ class HubService {
     }
     writer.observe(events);
     return AppendSummary(added, duplicates, store.lastSeq);
+  }
+
+  // -------------------------------------------------- kurtarma (ADR-044)
+
+  /// Hub'ın kendi yazdığı ve kurtarmada cihazdan geri alınabilen olay türleri.
+  static const hubAuthoredTypes = {
+    EventTypes.rosterChange,
+    EventTypes.smsApproval,
+  };
+
+  /// Etkin kurtarma dönemi; yoksa veya süresi dolduysa `null`.
+  RecoveryInfo? get activeRecovery {
+    final r = state.recovery;
+    return r != null && r.isActive(_clock()) ? r : null;
+  }
+
+  /// Yedekten geri yüklemeden sonra çağrılır: yeni bir kurtarma dönemi açar.
+  Future<RecoveryInfo> startRecovery() async {
+    final epoch = [
+      for (final b in randomBytes(12)) b.toRadixString(16).padLeft(2, '0'),
+    ].join();
+    final r = RecoveryInfo(epoch: epoch, startedAt: _clock());
+    state.recovery = r;
+    await _stateStore.save();
+    return r;
+  }
+
+  Future<void> endRecovery() async {
+    state.recovery = null;
+    await _stateStore.save();
+  }
+
+  void _requireRecovery() {
+    if (activeRecovery == null) {
+      throw HubError(409, 'not_in_recovery',
+          'hub kurtarma döneminde değil (yalnızca yedekten geri yüklemeden sonra)');
+    }
+  }
+
+  /// Cihazın elindeki son imzalı roster. İmza hub'ın kendi anahtarıyla
+  /// doğrulanır; sürüm büyükse olduğu gibi benimsenir. Döner: (sürüm, benimsendi).
+  Future<(int, bool)> recoverRoster(String classId, SignedRoster signed) async {
+    _requireRecovery();
+    final current = roster(classId);
+    if (signed.roster.classId != classId) {
+      throw HubError.badRequest('roster başka bir sınıfa ait');
+    }
+    try {
+      await RosterVerifier(signer.publicKey).verify(signed);
+    } on RosterVerificationError catch (e) {
+      throw HubError.badRequest('roster doğrulanamadı: ${e.reason}');
+    }
+    if (signed.roster.version <= current.roster.version) {
+      return (current.roster.version, false);
+    }
+    state.rosters[classId] = signed;
+    await _stateStore.save();
+    return (signed.roster.version, true);
+  }
+
+  /// Cihazın sınıf günlüğündeki olaylar. Her olay ayrı değerlendirilir: kurala
+  /// uyan cihaz olayı veya hub'ın kendi yazdığı olay kabul edilir.
+  Future<({int added, int duplicates, List<RejectedEvent> rejected})>
+      recoverEvents(String classId, List<Event> events) async {
+    _requireRecovery();
+    final store = _stores[classId];
+    if (store == null) throw HubError.notFound('sınıf bulunamadı');
+    final r = roster(classId).roster;
+    final batch = {for (final e in events) e.id};
+    var added = 0;
+    var duplicates = 0;
+    final rejected = <RejectedEvent>[];
+    final ok = <Event>[];
+    for (final e in events) {
+      final existing = store.log[e.id];
+      if (existing != null) {
+        if (existing.canonical == e.canonical) {
+          duplicates++;
+        } else {
+          rejected
+              .add(RejectedEvent(e.id, 'aynı id ile farklı içerikte olay var'));
+        }
+        continue;
+      }
+      final String? problem;
+      if (e.deviceId == writer.deviceId) {
+        problem = hubAuthoredTypes.contains(e.type)
+            ? null
+            : 'hub kimliğiyle izin verilmeyen tür "${e.type}"';
+      } else {
+        problem = clientEventProblem(r, e,
+            exists: (id) => store.log.contains(id) || batch.contains(id));
+      }
+      if (problem != null) {
+        rejected.add(RejectedEvent(e.id, problem));
+        continue;
+      }
+      try {
+        if (await store.append(e) == AppendOutcome.added) {
+          added++;
+          ok.add(e);
+        } else {
+          duplicates++;
+        }
+      } on EventConflictError {
+        rejected
+            .add(RejectedEvent(e.id, 'aynı id ile farklı içerikte olay var'));
+      }
+    }
+    writer.observe(ok);
+    return (added: added, duplicates: duplicates, rejected: rejected);
   }
 
   /// Öğretmen cihazının LAN eşitlemesi (ADR-016): gönderir ve alır.

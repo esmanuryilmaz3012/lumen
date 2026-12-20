@@ -9,6 +9,9 @@ dart run bin/lumen_hub.dart setup     # ilk kurulum: okul adı, admin hesabı, a
 dart run bin/lumen_hub.dart serve     # parola sorar; HTTPS 8443, CA indirme sayfası HTTP 8080
                                       # çalışırken "gateway" yazın: SMS gateway eşleşme QR'ı (ADR-041)
 dart run bin/lumen_hub.dart pairing   # cihaz eşleşmesi için QR içeriği (JSON)
+dart run bin/lumen_hub.dart serve --backup-dir <klasör>   # sürekli şifreli yedek (ADR-044)
+dart run bin/lumen_hub.dart backup --to <klasör>          # hub kapalıyken tek seferlik yedek
+dart run bin/lumen_hub.dart restore --from <klasör>       # yedek hub: başka bilgisayara kur
 dart test
 ```
 Ortak seçenek: `--data-dir <klasör>`. Varsayılan veri klasörü:
@@ -46,6 +49,8 @@ Bu klasör repoya girmez.
 | `POST /me/sync` | üye oturumu | şifreli zarf (ADR-016). Yanıt: güncel imzalı roster kesiti ve olay kesiti; roster'dan çıkarılmışsa her istekte 403 `not_in_roster` |
 | `POST /sync` | öğretmen | şifreli zarf (ADR-016). Bekleyen olayları gönderir, `sinceSeq` sonrasını alır; tüm sınıflar için imzalı roster; kurala uymayan olay tek başına reddedilir. İstek `devicePublicKey` (Ed25519) taşırsa yanıt hub imzalı cihaz sertifikası döner; QR ve `.lumen` göndermek için gerekir |
 | `GET /me`, `POST /auth/logout` | oturum | |
+| `GET /admin/classes` | admin | sınıf listesi: `id`, `name`, `studentCount` (ADR-042) |
+| `GET /admin/classes/{id}/risk` | admin | müdür risk görünümü: `term`, `asOf`, öğrenci başına `studentId`, `displayName`, `inputs` (üç parametrenin girdileri). Ham olay ve veli bilgisi dönmez (ADR-042) |
 | `GET /admin/teachers` | admin | öğretmen hesapları (özetsiz) |
 | `POST /admin/teachers` | admin | öğretmen hesabı; kullanıcı adı alınmışsa 409 `username_taken` |
 | `GET /classes` | oturum | admin hepsini, öğretmen kendi sınıflarını görür |
@@ -54,8 +59,15 @@ Bu klasör repoya girmez.
 | `GET /classes/{id}/roster` | sınıfın öğretmeni | Ed25519 imzalı roster |
 | `POST /classes/{id}/members` | sınıfın öğretmeni | öğrenci/veli ekler; yeni roster sürümü; 6 haneli davet kodu |
 | `DELETE /classes/{id}/members/{kişi}` | sınıfın öğretmeni | çıkarır; yeni roster sürümü |
+| `PATCH /classes/{id}/members/{kişi}` | sınıfın öğretmeni | yalnızca veli: `language` (tr/ar/en) ve/veya `contactMode` (`app`/`sms`). Değişiklik varsa yeni roster sürümü; yanıt `member`, `roster`. SMS'e geçişte açık davet geçersiz olur (ADR-042) |
+| `POST /classes/{id}/members/{kişi}/invite` | sınıfın öğretmeni | yeni davet kodu (`inviteCode`, `inviteExpiresAt`); eski açık kod geçersiz olur. SMS velisi ve öğretmen için 400 (ADR-042) |
 | `POST /classes/{id}/events` | sınıfın öğretmeni | `{"events": [...]}`; aynı id farklı içerik: 409 |
 | `GET /classes/{id}/events?since=<seq>` | sınıfın öğretmeni | geliş sırasıyla en fazla 1000 olay, `lastSeq`, `hasMore` |
+| `GET /ai/status` | oturum | `{enabled, model, available}`: Katman 2a açık mı, model hazır mı (ADR-043) |
+| `POST /classes/{id}/ai` | sınıfın öğretmeni | `{task, locale?, studentId?, title?, text?, targetLocale?}` → `{task, source, locale, data}`. Görevler: `examAnalysis`, `absenceChecklist`, `guardianDraft` (`studentId` gerekli), `lessonExplain`, `translate` (`text` ≤ 4000, `targetLocale`). `source`: `template` veya `hubModel`. Çıktı saklanmaz (ADR-043) |
+| `POST /classes/{id}/recovery/roster` | sınıfın öğretmeni, yalnızca kurtarma döneminde | cihazın son imzalı roster'ı; hub'ın kendi anahtarıyla doğrulanır, sürüm büyükse benimsenir → `{rosterVersion, adopted}`. Başka anahtar: 400; kurtarma yoksa 409 `not_in_recovery` (ADR-044) |
+| `POST /classes/{id}/recovery/events` | sınıfın öğretmeni, yalnızca kurtarma döneminde | `{"events": [...]}` (≤ 1000): cihazın tüm günlüğü; her olay ayrı değerlendirilir → `{added, duplicates, rejected, lastSeq}`. Hub kimliğiyle yalnızca `roster_change` ve `sms_approval` kabul edilir |
+| `GET /admin/recovery`, `POST /admin/recovery/end` | admin | kurtarma dönemi durumu (`active`, `epoch`, `expiresAt`) ve bitirme |
 
 ### SMS (Adım 8, ADR-040, ADR-041)
 | Uç nokta | Yetki | İş |
@@ -81,16 +93,40 @@ length {encoding, units, segments, needsWarning}`.
   `smsStatusKey(status)` ile çevrilir (`keys_sms_ai.dart`).
 - `skipped[].reason`: `no_consent | no_phone | no_sms_guardian | already_queued`; ekranda `sms.skip.<kod>`.
 - `failureReason`: iptal için `consent_withdrawn | not_in_roster | no_phone` (`sms.cancelled.<kod>`),
-  gateway hatası için kod (ör. `no_service`, `generic_failure`; `sms.failed.reason`).
+  gateway hatası için kod (ör. `no_service`, `generic_failure`); ekranda `smsFailureKey(kod)` ile
+  çevrilir (`sms.failed.<kod>`, bilinmeyen kod için `sms.failed.other`; ADR-045).
 - Metin yalnızca Katman 1 risk şablonundan üretilir; öğretmen metni değiştiremez (ADR-040).
+- Risk SMS'i `sms.risk.message` şablonundan kurulur; gün sayısı dile göre biçimlenir ("1 day",
+  "2 يومان"). Arapça SMS'te FSI/PDI yerine her parametreden sonra RLM (U+200F) konur; Arapça ve
+  Türkçe risk SMS'i UCS-2'de 2 parçadır ve uzunluk uyarısı gösterilir (ADR-045).
 - E (mobil) ve A (web) için: taslak → öğretmene metin ve uzunluk uyarısı gösterilir → onay.
   Onaysız hiçbir mesaj gateway'e gitmez.
 
-Hatalar: `{"error": {"code", "message"}}`. Admin öğrenci verisini, SMS'leri ve numaraları görmez (KVKK).
+Hatalar: `{"error": {"code", "message"}}`. Admin ham öğrenci verisini, SMS'leri ve numaraları görmez (KVKK);
+yalnızca `/admin/classes/{id}/risk` ile risk girdilerini görür (ADR-018, ADR-042).
 Üye belirteci yalnızca `/me/*` uç noktalarını açar; hesap belirteci `/me/*`'yi açmaz.
 Gateway belirteci yalnızca `/gateway/*` uç noktalarını açar; başka belirteç `/gateway/*`'yi açmaz.
 
 Düz HTTP portu (8080) yalnızca `/`, `/ca.pem`, `/ca.crt` ve `/health` sunar.
+
+## Yedek hub (§16, ADR-044)
+Hub bozulursa başka bir bilgisayar aynı kimlikle hub olur ve veri kaybolmaz.
+
+1. **Yedek:** `serve --backup-dir <klasör>` (ör. USB bellek). Hub açılışta, her değişiklikten 30 sn
+   sonra ve kapanırken `<klasör>/lumen-hub-backup/` altına yedek yazar; bir öncekini
+   `lumen-hub-backup-prev/` olarak tutar. Yedekteki dosyalar zaten şifrelidir; hub parolası olmadan
+   açılmaz. Sunucu sertifikası yedeklenmez, yeni bilgisayarda yeniden üretilir. Yedek yazılamazsa hub
+   durmaz, uyarı yazar.
+2. **Geri yükleme:** yeni bilgisayarda `restore --from <klasör>`, eski hub'ın parolasıyla. Hedef veri
+   klasörü boş olmalıdır. Manifestteki SHA-256 özetleri doğrulanır; parola yanlışsa kopyalananlar
+   silinir. Hub aynı hub id, CA ve anahtarlarla açılır: cihazlar yeniden eşleşmez, yalnızca yeni
+   adresi mDNS ya da `pairing` QR'ı ile bulur.
+3. **Kurtarma dönemi (30 gün ya da admin bitirene kadar):** `/hub-info` `restoreEpoch` döner.
+   Öğretmen cihazları son imzalı roster'ı ve tüm günlüğü `recovery/*` uçlarına gönderir; yedekten
+   sonraki olaylar böylece geri gelir.
+
+**Eski hub bilgisayarını bir daha açmayın:** iki hub aynı kimlikle çalışmamalı. Yedekten sonra açılan
+hesaplar, sınıflar, üye oturumları ve davet kodları kaybolur; sürekli yedek bu pencereyi ~30 sn'ye indirir.
 
 ## Yerel ağ duyurusu (mDNS)
 `serve`, hub'ı UDP 5353'te `_lumen._tcp.local` olarak duyurur (PTR, SRV, TXT, A). TXT'de yalnızca
@@ -98,13 +134,31 @@ hub kimliği, CA parmak izinin ilk 16 hanesi ve okul adı vardır. Port açılam
 çalışmaya devam eder; cihazlar QR ile eşleşir. Kapatmak için `serve --no-mdns`. mDNS yalnızca adres
 verir; cihazlar hub'ın kimliğini sabitlenmiş CA ile doğrular (ADR-016).
 
+## Yapay zeka (ADR-005, ADR-043)
+Katman 1 şablonları her zaman çalışır; internet ve model gerekmez. Katman 2a (yerel model) varsayılan
+olarak **kapalıdır** ve yalnızca bayrakla açılır:
+
+```
+scripts/download-model.sh            # Ollama + gemma3:4b (isteğe bağlı)
+lumen_hub serve --ai-model gemma3:4b [--ollama-url http://127.0.0.1:11434]
+```
+
+- Model yalnızca bu bilgisayarda çalışır; `--ollama-url` loopback değilse hub açılmaz.
+- Modele yalnızca kimliksizleştirilmiş olgular gider: adlar `[STUDENT-1]` gibi kodlara, telefon, TC ve
+  e-posta `[PHONE]`, `[ID]`, `[EMAIL]` işaretlerine çevrilir; kişi id'si gitmez.
+- Çıktı JSON şemasıyla istenir ve doğrulanır. Sağlık veya aile terimi geçen, uydurma kod içeren ya da
+  geç gelen çıktı atılır, şablon döner.
+- Sonuç hub'da saklanmaz ve günlüğe yazılmaz. Öğretmen onayı olmadan öğrenci veya veliye gitmez.
+
 ## Kod
 ```
 lib/hub.dart                 setupHub, HubRuntime, startHub
 lib/src/pki/                 DER kodlayıcı, X.509 üreticisi, yerel CA (ADR-009)
 lib/src/crypto/              anahtar deposu, AES-GCM yardımcıları, şifre/PIN özetleri
 lib/src/store/               şifreli olay günlüğü, hub durumu
+lib/src/backup/              sürekli yedek, doğrulama, geri yükleme (ADR-044)
 lib/src/auth/                giriş, kilit, oturumlar
+lib/src/ai/                  Katman 2a yerel model istemcisi (Ollama), yapay zeka servisi
 lib/src/hub_service.dart     sınıf, roster işlemleri, olay ekleme ve LAN eşitlemesi
 lib/src/net/                 mDNS yanıtlayıcı (DNS kodlayıcı core'da)
 lib/src/sms/sms_service.dart veli telefonları, SMS kuyruğu, gateway eşleşmesi ve kira (Adım 8)

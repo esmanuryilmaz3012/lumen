@@ -172,7 +172,13 @@ Handler createApiHandler(HubRuntime hub) {
   final public = Router()
     ..get('/health', (Request _) => jsonResponse(200, healthJson()))
     ..get(
-        '/hub-info', (Request _) => jsonResponse(200, hub.info.toPublicJson()))
+        '/hub-info',
+        (Request _) => jsonResponse(200, {
+              ...hub.info.toPublicJson(),
+              // Yedekten geri yüklendiyse (ADR-044); cihazlar bu değer
+              // değişince olaylarını ve son roster'ı bir kez geri gönderir.
+              'restoreEpoch': service.activeRecovery?.epoch,
+            }))
     ..post('/activate', (Request r) async {
       final b = await _body(r);
       final grant = await service.activate(
@@ -263,6 +269,65 @@ Handler createApiHandler(HubRuntime hub) {
     ..post('/auth/logout', (Request r) async {
       await service.auth.logout(_bearer(r)!);
       return jsonResponse(200, {'ok': true});
+    })
+    // Müdür: salt-okunur sınıf listesi ve risk girdileri (#8, ADR-042).
+    ..get('/admin/classes', (Request r) {
+      _requireAdmin(r);
+      return jsonResponse(200, {'classes': service.adminClasses()});
+    })
+    ..get('/admin/classes/<id>/risk', (Request r, String id) {
+      _requireAdmin(r);
+      return jsonResponse(200, service.classRiskInputs(id));
+    })
+    ..get('/admin/recovery', (Request r) {
+      _requireAdmin(r);
+      final rec = service.activeRecovery;
+      return jsonResponse(200, {
+        'active': rec != null,
+        if (rec != null) ...{
+          'epoch': rec.epoch,
+          'startedAt': rec.startedAt.toUtc().toIso8601String(),
+          'expiresAt': rec.expiresAt.toUtc().toIso8601String(),
+        },
+      });
+    })
+    ..post('/admin/recovery/end', (Request r) async {
+      _requireAdmin(r);
+      await service.endRecovery();
+      return jsonResponse(200, {'active': false});
+    })
+    ..post('/classes/<id>/recovery/roster', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final SignedRoster signed;
+      try {
+        signed = SignedRoster.fromJson(await _body(r));
+      } on HubError {
+        rethrow;
+      } on Object {
+        throw HubError.badRequest('imzalı roster bekleniyordu');
+      }
+      final (version, adopted) = await service.recoverRoster(id, signed);
+      return jsonResponse(200, {'rosterVersion': version, 'adopted': adopted});
+    })
+    ..post('/classes/<id>/recovery/events', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final raw = (await _body(r))['events'];
+      if (raw is! List<Object?>) {
+        throw HubError.badRequest('"events" listesi gerekli');
+      }
+      if (raw.length > maxEventsPerPage) {
+        throw HubError.badRequest(
+            'tek istekte en fazla $maxEventsPerPage olay');
+      }
+      final res = await service.recoverEvents(id, [
+        for (final e in raw) Event.fromJson(e! as Map<String, Object?>),
+      ]);
+      return jsonResponse(200, {
+        'added': res.added,
+        'duplicates': res.duplicates,
+        'rejected': [for (final x in res.rejected) x.toJson()],
+        'lastSeq': service.lastSeq(id),
+      });
     })
     ..get('/admin/teachers', (Request r) {
       _requireAdmin(r);
@@ -359,6 +424,33 @@ Handler createApiHandler(HubRuntime hub) {
       final signed = await service.removeMember(id, personId);
       return jsonResponse(200, {'rosterVersion': signed.roster.version});
     })
+    // Veli dili ve iletişim tercihi (#9, ADR-042).
+    ..patch('/classes/<id>/members/<personId>', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      service.requireTeacherOf(_account(r), id);
+      final (member, signed) =
+          await service.updateGuardian(id, personId, await _body(r));
+      return jsonResponse(200, {
+        'member': member.toJson(),
+        'roster': signed.toJson(),
+      });
+    })
+    // Davet kodunu yenileme (#9, ADR-042).
+    ..post('/classes/<id>/members/<personId>/invite', (
+      Request r,
+      String id,
+      String personId,
+    ) async {
+      service.requireTeacherOf(_account(r), id);
+      final (code, expiresAt) = await service.renewInvite(id, personId);
+      return jsonResponse(200, {
+        'inviteCode': code,
+        'inviteExpiresAt': expiresAt.toIso8601String(),
+      });
+    })
     // --- Veli telefonları ve SMS kuyruğu (Adım 8, ADR-040)
     ..get('/classes/<id>/phones', (Request r, String id) {
       return jsonResponse(200, {'phones': sms.maskedPhones(_account(r), id)});
@@ -435,6 +527,15 @@ Handler createApiHandler(HubRuntime hub) {
         'duplicates': s.duplicates,
         'lastSeq': s.lastSeq,
       });
+    })
+    ..get('/ai/status', (Request r) async {
+      _account(r);
+      return jsonResponse(200, await hub.ai.status());
+    })
+    ..post('/classes/<id>/ai', (Request r, String id) async {
+      service.requireTeacherOf(_account(r), id);
+      final result = await hub.ai.generate(id, await _body(r));
+      return jsonResponse(200, result.toJson());
     })
     ..get('/classes/<id>/events', (Request r, String id) {
       service.requireTeacherOf(_account(r), id);

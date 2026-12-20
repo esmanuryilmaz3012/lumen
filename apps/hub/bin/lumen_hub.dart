@@ -36,7 +36,24 @@ Future<void> main(List<String> args) async {
       ..addOption('advertise', help: _advertiseHelp)
       ..addFlag('mdns',
           defaultsTo: true,
-          help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)'),
+          help: 'Hub\'ı yerel ağda duyur (_lumen._tcp, UDP 5353)')
+      ..addOption('ai-model',
+          help: 'Katman 2a yerel model adı (ör. gemma3:4b). Verilmezse '
+              'yapay zeka yalnızca şablonlarla çalışır (ADR-043).')
+      ..addOption('ollama-url',
+          defaultsTo: 'http://127.0.0.1:11434',
+          help: 'Ollama adresi; yalnızca bu bilgisayar (loopback) kabul edilir')
+      ..addOption('backup-dir',
+          help: 'Sürekli şifreli yedek klasörü (ör. USB bellek, ADR-044)'),
+  );
+  parser.addCommand(
+    'backup',
+    ArgParser()
+      ..addOption('to', help: 'Yedek klasörü (hub kapalıyken çalıştırın)'),
+  );
+  parser.addCommand(
+    'restore',
+    ArgParser()..addOption('from', help: 'Yedek klasörü (başka bilgisayarda)'),
   );
   parser.addCommand(
     'pairing',
@@ -71,6 +88,10 @@ Future<void> main(List<String> args) async {
         await _serve(paths, command);
       case 'pairing':
         await _pairing(paths, command);
+      case 'backup':
+        await _backup(paths, command);
+      case 'restore':
+        await _restore(paths, command);
     }
   } on HubSetupError catch (e) {
     _fail(e.message);
@@ -86,6 +107,8 @@ Komutlar:
   setup     İlk kurulum: anahtarlar, yerel CA ve admin hesabı
   serve     Hub'ı başlatır (HTTPS 8443, CA indirme sayfası HTTP 8080)
   pairing   Cihaz eşleşmesi için QR içeriğini yazdırır
+  backup    Tek seferlik şifreli yedek (hub kapalıyken): backup --to <klasör>
+  restore   Yedeği bu bilgisayara kurar (yedek hub): restore --from <klasör>
 
 ${parser.usage}''';
 
@@ -155,7 +178,18 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
       'Bu yalnızca geliştirme içindir.',
     );
   }
-  final hub = await HubRuntime.open(paths, passphrase, warn: stderr.writeln);
+  final aiModel = _aiModel(cmd);
+  final backupDir = cmd.option('backup-dir');
+  final hub = await HubRuntime.open(
+    paths,
+    passphrase,
+    warn: stderr.writeln,
+    aiModel: aiModel,
+    backupDir: backupDir == null ? null : Directory(backupDir),
+  );
+  // Açılışta bir yedek alınır: klasör yazılamıyorsa hemen görülür.
+  await hub.backup?.flush(force: true);
+  final aiStatus = await hub.ai.status();
   final httpsPort = _port(cmd, 'https-port');
   final httpPort = _port(cmd, 'http-port');
   final addresses = await hubIpAddresses();
@@ -196,9 +230,25 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
     ..writeln(mdns == null
         ? '  Yerel ağ duyurusu:  kapalı'
         : '  Yerel ağ duyurusu:  ${mdns.service.instance}')
+    ..writeln(switch (aiStatus) {
+      {'enabled': false} => '  Yapay zeka:         şablonlar (Katman 1)',
+      {'available': true} =>
+        '  Yapay zeka:         şablonlar + yerel model ${aiModel!.name}',
+      _ => '  Yapay zeka:         şablonlar; yerel model ${aiModel!.name} '
+          'bulunamadı (Ollama çalışıyor mu? scripts/download-model)',
+    })
+    ..writeln(hub.backup == null
+        ? '  Yedek:              kapalı (--backup-dir verin; hub bozulursa '
+            'veri yalnızca cihazlardan geri toplanabilir)'
+        : '  Yedek:              ${hub.backup!.target.path} (her değişiklikten '
+            '30 sn sonra)')
     ..writeln(
         'SMS gateway eşleştirmek için buraya "gateway" yazıp Enter\'a basın.')
     ..writeln('Durdurmak için Ctrl+C.');
+  if (hub.service.activeRecovery != null) {
+    stdout.writeln('Kurtarma dönemi açık: öğretmen cihazları eşitlendikçe '
+        'yedekten sonraki veri geri toplanır (ADR-044).');
+  }
 
   // Hub konsolu: komutlar yalnızca okul bilgisayarının önündeki kişiden gelir.
   final console =
@@ -220,7 +270,61 @@ Future<void> _serve(HubPaths paths, ArgResults cmd) async {
   await console.cancel();
   await mdns?.close();
   await servers.close();
+  await hub.close();
   exit(0);
+}
+
+/// `--ai-model` verilmezse `null`: Katman 2a kapalı.
+LocalModel? _aiModel(ArgResults cmd) {
+  final name = cmd.option('ai-model');
+  if (name == null || name.trim().isEmpty) return null;
+  final url = Uri.tryParse(cmd.option('ollama-url')!);
+  if (url == null || !OllamaModel.isLoopbackUrl(url)) {
+    throw HubSetupError(
+        '--ollama-url bu bilgisayarı göstermeli (127.0.0.1, ::1 veya localhost)');
+  }
+  return OllamaModel(name: name.trim(), baseUrl: url);
+}
+
+Future<void> _backup(HubPaths paths, ArgResults cmd) async {
+  final to = cmd.option('to');
+  if (to == null || to.isEmpty) _fail('--to <klasör> gerekli');
+  final passphrase = Platform.environment[passphraseEnv] ??
+      _askSecret('Anahtar deposu parolası');
+  final m = await backupHub(
+    paths: paths,
+    passphrase: passphrase,
+    target: Directory(to),
+  );
+  stdout
+    ..writeln('Yedek yazıldı: $to/$backupDirName')
+    ..writeln('  Okul: ${m.schoolName}, ${m.files.length} dosya, '
+        '${m.createdAt.toLocal()}')
+    ..writeln('Yedek şifrelidir; açmak için hub parolası gerekir.');
+}
+
+Future<void> _restore(HubPaths paths, ArgResults cmd) async {
+  final from = cmd.option('from');
+  if (from == null || from.isEmpty) _fail('--from <klasör> gerekli');
+  stdout.writeln('Yedek doğrulanıyor ve kuruluyor — veri klasörü: '
+      '${paths.root.path}');
+  final passphrase = Platform.environment[passphraseEnv] ??
+      _askSecret('Anahtar deposu parolası (eski hub\'ın parolası)');
+  final r = await restoreHub(
+    from: Directory(from),
+    paths: paths,
+    passphrase: passphrase,
+  );
+  stdout
+    ..writeln('\nYedek hub hazır — ${r.manifest.schoolName}')
+    ..writeln('  Yedek tarihi: ${r.manifest.createdAt.toLocal()}')
+    ..writeln('  Kurtarma dönemi açıldı (30 gün): öğretmen cihazları '
+        'eşitlendikçe yedekten sonraki olaylar ve roster geri toplanır.')
+    ..writeln('  Cihazlar yeniden eşleşmez; yeni adres mDNS ile bulunur, '
+        'olmazsa "lumen_hub pairing" QR\'ını okutun.')
+    ..writeln('\nÖNEMLİ: Eski hub bilgisayarını bir daha açmayın; iki hub '
+        'aynı kimlikle çalışmamalı.')
+    ..writeln('\nBaşlatmak için: lumen_hub serve --backup-dir <yedek klasörü>');
 }
 
 void _consoleCommand(

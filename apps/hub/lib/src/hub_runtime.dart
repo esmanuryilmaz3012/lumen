@@ -6,7 +6,10 @@ import 'dart:io';
 
 import 'package:lumen_core/lumen_core.dart';
 
+import 'ai/ai_service.dart';
+import 'ai/local_model.dart';
 import 'auth/activation_limiter.dart';
+import 'backup/hub_backup.dart';
 import 'auth/auth_service.dart';
 import 'config/hub_paths.dart';
 import 'crypto/keystore.dart';
@@ -155,6 +158,55 @@ String? passphraseProblem(String passphrase) => passphrase.length < 12
 
 /// İlk kurulum. Anahtar deposu en son yazılır: yarıda kalan kurulum tekrar
 /// çalıştırılabilir, tamamlanmış kurulumun üzerine yazılmaz.
+/// `backup`: hub **kapalıyken** tek seferlik yedek (ADR-044). Önce parolayla
+/// açılarak yedeklenen verinin sağlam olduğu denetlenir.
+Future<BackupManifest> backupHub({
+  required HubPaths paths,
+  required String passphrase,
+  required Directory target,
+  KdfParams kdfParams = KdfParams.production,
+}) async {
+  await HubRuntime.open(paths, passphrase, kdfParams: kdfParams);
+  return writeBackup(paths, target);
+}
+
+/// `restore`: yedeği bu bilgisayarın boş veri klasörüne kurar ve bir kurtarma
+/// dönemi açar (ADR-044). Hub aynı kimlik, CA ve anahtarlarla açılır.
+/// Parola yanlışsa veya veri açılamazsa kopyalanan dosyalar silinir.
+Future<({BackupManifest manifest, RecoveryInfo recovery})> restoreHub({
+  required Directory from,
+  required HubPaths paths,
+  required String passphrase,
+  KdfParams kdfParams = KdfParams.production,
+  DateTime Function()? clock,
+}) async {
+  final existed = paths.root.existsSync();
+  final BackupManifest manifest;
+  try {
+    manifest = await copyBackupInto(from, paths);
+  } on BackupError catch (e) {
+    throw HubSetupError(e.message);
+  }
+  try {
+    final hub = await HubRuntime.open(paths, passphrase,
+        kdfParams: kdfParams, clock: clock);
+    if (hub.info.hubId != manifest.hubId) {
+      throw HubSetupError('yedek manifesti ile hub.json uyuşmuyor');
+    }
+    final recovery = await hub.service.startRecovery();
+    return (manifest: manifest, recovery: recovery);
+  } on Object {
+    if (existed) {
+      for (final e in paths.root.listSync()) {
+        e.deleteSync(recursive: true);
+      }
+    } else if (paths.root.existsSync()) {
+      paths.root.deleteSync(recursive: true);
+    }
+    rethrow;
+  }
+}
+
 Future<HubInfo> setupHub({
   required HubPaths paths,
   required String schoolName,
@@ -250,8 +302,10 @@ class HubRuntime {
     required this.info,
     required this.service,
     required this.ca,
+    required this.ai,
     required EcKeyPair tlsKey,
     required DateTime Function() clock,
+    this.backup,
   })  : _tlsKey = tlsKey,
         _clock = clock;
 
@@ -262,6 +316,12 @@ class HubRuntime {
   /// SMS kuyruğu ve gateway eşleşmesi (Adım 8).
   late final SmsService sms = SmsService(service);
   final LocalCa ca;
+
+  /// Yapay zeka (Katman 1 her zaman; Katman 2a yalnızca model verilirse).
+  final AiService ai;
+
+  /// Sürekli yedek (`serve --backup-dir`, ADR-044); kapalıysa `null`.
+  final BackupScheduler? backup;
   final EcKeyPair _tlsKey;
   final DateTime Function() _clock;
 
@@ -272,6 +332,9 @@ class HubRuntime {
     KdfParams kdfParams = KdfParams.production,
     DateTime Function()? clock,
     void Function(String message)? warn,
+    LocalModel? aiModel,
+    Directory? backupDir,
+    Duration backupDebounce = const Duration(seconds: 30),
   }) async {
     final now = clock ?? (() => DateTime.now().toUtc());
     if (!paths.isSetUp) {
@@ -320,9 +383,22 @@ class HubRuntime {
       deviceId: info.hubId,
       now: () => now().millisecondsSinceEpoch,
     );
-    Future<EncryptedEventStore> openStore(String classId) =>
-        EncryptedEventStore.open(paths.events, classId, key);
     final stores = <String, EncryptedEventStore>{};
+    final backup = backupDir == null
+        ? null
+        : BackupScheduler(
+            paths: paths,
+            target: backupDir,
+            stateStore: stateStore,
+            eventStores: stores,
+            debounce: backupDebounce,
+            warn: warn,
+            clock: now,
+          );
+    stateStore.onWrite = backup?.notify;
+    Future<EncryptedEventStore> openStore(String classId) async =>
+        (await EncryptedEventStore.open(paths.events, classId, key))
+          ..onWrite = backup?.notify;
     for (final c in stateStore.state.classes) {
       final store = await openStore(c.id);
       stores[c.id] = store;
@@ -353,10 +429,15 @@ class HubRuntime {
       info: info,
       service: service,
       ca: ca,
+      ai: AiService(service, model: aiModel, clock: now),
       tlsKey: EcKeyPair.fromPrivateBytes(secrets.tlsKey),
       clock: now,
+      backup: backup,
     );
   }
+
+  /// Kapanış: bekleyen yedeği yazar.
+  Future<void> close() async => backup?.flush();
 
   /// HTTPS için güvenlik bağlamı. Sunucu sertifikası yoksa, süresi
   /// azaldıysa veya hub'ın IP adresleri değiştiyse yeniden düzenlenir.

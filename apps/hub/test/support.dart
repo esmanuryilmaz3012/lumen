@@ -71,7 +71,11 @@ class Api {
 class TestHub {
   TestHub._(this.dir, this.paths);
 
-  static Future<TestHub> create({DateTime Function()? clock}) async {
+  static Future<TestHub> create({
+    DateTime Function()? clock,
+    LocalModel? aiModel,
+    Directory? backupDir,
+  }) async {
     final dir = await Directory.systemTemp.createTemp('lumen-hub-');
     final hub = TestHub._(dir, HubPaths(Directory('${dir.path}/hub-data')));
     await setupHub(
@@ -84,7 +88,21 @@ class TestHub {
       passphrase: passphrase,
       kdfParams: KdfParams.testing,
     );
-    await hub.start(clock: clock);
+    await hub.start(clock: clock, aiModel: aiModel, backupDir: backupDir);
+    return hub;
+  }
+
+  /// Yedeği yeni bir geçici klasöre geri yükleyip başlatır (yedek hub).
+  static Future<TestHub> restoreFrom(Directory backup) async {
+    final dir = await Directory.systemTemp.createTemp('lumen-hub-yedek-');
+    final hub = TestHub._(dir, HubPaths(Directory('${dir.path}/hub-data')));
+    await restoreHub(
+      from: backup,
+      paths: hub.paths,
+      passphrase: passphrase,
+      kdfParams: KdfParams.testing,
+    );
+    await hub.start();
     return hub;
   }
 
@@ -95,12 +113,19 @@ class TestHub {
   late Api api;
   late HttpClient _client;
 
-  Future<void> start({DateTime Function()? clock}) async {
+  Future<void> start({
+    DateTime Function()? clock,
+    LocalModel? aiModel,
+    Directory? backupDir,
+  }) async {
     runtime = await HubRuntime.open(
       paths,
       passphrase,
       kdfParams: KdfParams.testing,
       clock: clock,
+      aiModel: aiModel,
+      backupDir: backupDir,
+      backupDebounce: const Duration(milliseconds: 20),
     );
     servers = await startHub(
       runtime,
@@ -119,6 +144,7 @@ class TestHub {
   Future<void> stop() async {
     _client.close(force: true);
     await servers.close();
+    await runtime.close();
   }
 
   Future<void> dispose() async {
