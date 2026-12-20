@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:lumen_core/lumen_core.dart';
 import 'package:lumen_hub/src/net/mdns_responder.dart';
@@ -143,4 +144,91 @@ void main() {
     expect(s.txt.keys, unorderedEquals(['v', 'id', 'fp', 'school']));
     expect(s.host, '${hub.runtime.info.hubId}.local');
   });
+
+  test('ağ hatası hub' 'ı çökertmez: uyarı bir kez, sonra sorgu yanıtlanır',
+      () async {
+    final socket = _FakeSocket();
+    final warnings = <String>[];
+    final responder = MdnsResponder.attach(
+      service,
+      socket,
+      warn: warnings.add,
+    );
+    // Windows'ta Wi-Fi bir an kopunca soket hata olayı verir (errno 1231).
+    socket.events.addError(const SocketException(
+      'ağa ulaşılamıyor',
+      osError: OSError('network unreachable', 1231),
+    ));
+    // Okuma da aynı hatayla patlayabilir.
+    socket.failNextReceive = true;
+    socket.events.add(RawSocketEvent.read);
+    socket.events.addError(const SocketException('yine'));
+    await pumpEventQueue();
+    expect(warnings, hasLength(1));
+    expect(warnings.single, contains('Hub çalışmaya devam ediyor'));
+
+    // Ağ geri geldi: sorgu gelir, yanıt gider.
+    socket.sent.clear();
+    socket.next = Datagram(
+      const DnsMessage(
+        questions: [DnsQuestion(lumenServiceType, DnsType.ptr)],
+      ).encode(),
+      InternetAddress('192.168.1.30'),
+      mdnsPort,
+    );
+    socket.events.add(RawSocketEvent.read);
+    await pumpEventQueue();
+    expect(socket.sent, hasLength(1));
+    expect(
+        DnsMessage.decode(socket.sent.single).answers.single.type, DnsType.ptr);
+    await responder.close();
+  });
+}
+
+/// Ağ olmadan soket: olaylar elle verilir, gönderilenler kaydedilir.
+class _FakeSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {
+  final events = StreamController<RawSocketEvent>();
+  final sent = <Uint8List>[];
+  Datagram? next;
+  bool failNextReceive = false;
+
+  @override
+  StreamSubscription<RawSocketEvent> listen(
+    void Function(RawSocketEvent event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      events.stream.listen(
+        onData,
+        onError: onError,
+        onDone: onDone,
+        cancelOnError: cancelOnError,
+      );
+
+  @override
+  Datagram? receive() {
+    if (failNextReceive) {
+      failNextReceive = false;
+      throw const SocketException('okuma başarısız');
+    }
+    final d = next;
+    next = null;
+    return d;
+  }
+
+  @override
+  int send(List<int> buffer, InternetAddress address, int port) {
+    sent.add(Uint8List.fromList(buffer));
+    return buffer.length;
+  }
+
+  @override
+  int get port => mdnsPort;
+
+  @override
+  void close() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

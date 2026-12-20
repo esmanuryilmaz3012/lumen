@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:lumen_core/lumen_core.dart';
+import 'package:meta/meta.dart';
 
 import '../hub_runtime.dart' show HubInfo;
 
@@ -142,11 +143,13 @@ class LumenService {
 
 /// Çalışan yanıtlayıcı.
 class MdnsResponder {
-  MdnsResponder._(this.service, this._socket, this._port);
+  MdnsResponder._(this.service, this._socket, this._port, this._warn);
 
   final LumenService service;
   final RawDatagramSocket _socket;
   final int _port;
+  final void Function(String message)? _warn;
+  bool _warnedNetwork = false;
 
   /// Dinlenen UDP portu (üretimde 5353).
   int get port => _port;
@@ -198,15 +201,46 @@ class MdnsResponder {
       warn?.call('Uyarı: mDNS grubuna katılınamadı; hub ağda '
           'kendiliğinden bulunamayabilir. Cihazlar QR ile eşleşebilir.');
     }
-    final responder = MdnsResponder._(service, socket, socket.port);
-    responder._sub = socket.listen(responder._onEvent);
+    return attach(service, socket, warn: warn);
+  }
+
+  /// Açılmış bir soketi dinlemeye başlar. Testler sahte soketle çağırır.
+  @visibleForTesting
+  static MdnsResponder attach(
+    LumenService service,
+    RawDatagramSocket socket, {
+    void Function(String message)? warn,
+  }) {
+    final responder = MdnsResponder._(service, socket, socket.port, warn);
+    // onError olmadan soket hatası (ör. Windows'ta Wi-Fi bir an koptuğunda
+    // errno 1231) yakalanmamış istisna olur ve bütün hub'ı kapatır.
+    responder._sub = socket.listen(
+      responder._onEvent,
+      onError: responder._onError,
+      cancelOnError: false,
+    );
     responder._announce();
     return responder;
   }
 
+  /// Ağ hatası mDNS'i durdurmaz, hub'ı hiç durdurmaz: bir kez uyarılır,
+  /// ağ geri gelince sorgulara yine yanıt verilir.
+  void _onError(Object error) {
+    if (_warnedNetwork) return;
+    _warnedNetwork = true;
+    _warn?.call('Uyarı: mDNS ağ hatası ($error). Hub çalışmaya devam ediyor; '
+        'ağ geri gelince duyuru sürer. Cihazlar QR ile de eşleşebilir.');
+  }
+
   void _onEvent(RawSocketEvent event) {
     if (event != RawSocketEvent.read) return;
-    final dg = _socket.receive();
+    final Datagram? dg;
+    try {
+      dg = _socket.receive();
+    } on SocketException catch (e) {
+      _onError(e);
+      return;
+    }
     if (dg == null) return;
     final DnsMessage query;
     try {
