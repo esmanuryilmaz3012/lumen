@@ -60,6 +60,10 @@ kuyruğu ve sahte okul verisi betiği istiyor. Planlanan iki paket projeyle uyu�
   devamsızlık artmış ve son sınav belirgin düşük). Böylece her renk ve trend düzeltmesi görünür.
 - Adlar uydurmadır; telefon numaraları operatöre ayrılmamış `0500 000 …` önekindedir.
 - Parolalar ve PIN'ler betik çalışırken sorulur; hiçbir dosyaya ve belgeye yazılmaz.
+- **`--demo` (sonradan eklendi, kullanıcı kararı):** repoyu inceleyenler sistemi hemen deneyebilsin diye
+  hiçbir şey sormadan, README'de yazan herkese açık parola, şifre, PIN ve sabit davet kodlarıyla kurar.
+  Bunlar sır değildir, çünkü yalnızca uydurma veri içeren yeni bir hub'da geçerlidir. Sabit kod yalnızca
+  betikten verilebilir; hub API'si her zaman rastgele kod üretir.
 
 ## Sonuçlar
 - Yeni dış bağımlılık yok (yalnızca zaten çözülmüş `archive` ve `xml` doğrudan bağımlılık oldu).

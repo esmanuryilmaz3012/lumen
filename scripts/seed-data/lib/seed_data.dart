@@ -64,6 +64,26 @@ const schoolName = 'Lumen Deneme Ortaokulu';
 const adminUsername = 'mudur';
 const adminDisplayName = 'Okul Müdürü (deneme)';
 
+/// `--demo` kurulumunun herkese açık giriş bilgileri. README'de yazar; gizli
+/// değildir ve gerçek okulda kullanılmaz (ADR-033).
+const demoPassphrase = 'demo-anahtar-deposu-parolasi';
+const demoAdminPassword = 'admin-sifresi';
+const demoAdminPin = '9876';
+const demoTeacherPassword = 'ogretmen-sifre';
+const demoTeacherPin = '1234';
+
+/// Demo davet kodları: kod → (öğrencinin adı, kod velisi için mi).
+const demoInvites = <String, (String, bool)>{
+  '510001': ('Aylin Koç', false),
+  '510002': ('Eren Yazıcı', false),
+  '520001': ('Emir Bulut', false),
+  '520002': ('Selin Ilgaz', false),
+  '510011': ('Umut Güneş', true),
+  '510012': ('Ozan Sarı', true),
+  '520011': ('Aylin Erdem', true),
+  '520012': ('Nehir Işık', true),
+};
+
 const _first = [
   'Ada',
   'Ahmet',
@@ -376,9 +396,33 @@ Future<SeedSummary> seedHub(
         await hub.sms.setPhone(teacher, c.id!, st.guardianId!, g.phone!);
       }
     }
-    final list = classEvents(school, c);
-    await s.appendEvents(c.id!, list);
-    events += list.length;
   }
+  // Hub her olayı tek tek diske işler (ADR-013), bu yüzden uzun sürer. Her
+  // sınıfın günlüğü ayrı dosyadır; sınıflar aynı anda yazılır.
+  await Future.wait([
+    for (final c in school.classes)
+      () {
+        final list = classEvents(school, c);
+        events += list.length;
+        return s.appendEvents(c.id!, list);
+      }(),
+  ]);
   return SeedSummary(school.classes.length, students, guardians, events);
+}
+
+/// [demoInvites] kodlarını [seedHub] ile doldurulmuş hub'da açar. Kodlar her
+/// davet gibi tek kullanımlıktır ve `inviteLifetime` sonunda biter.
+Future<void> openDemoInvites(HubRuntime hub, SeedSchool school) async {
+  for (final MapEntry(key: code, value: (name, forGuardian))
+      in demoInvites.entries) {
+    for (final c in school.classes) {
+      for (final s in c.students.where((s) => s.name == name)) {
+        await hub.service.renewInvite(
+          c.id!,
+          forGuardian ? s.guardianId! : s.id!,
+          demoCode: code,
+        );
+      }
+    }
+  }
 }

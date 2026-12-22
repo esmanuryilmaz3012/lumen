@@ -49,6 +49,26 @@ void main() {
     expect(guardians.where((g) => g.language == 'ar'), isNotEmpty);
   });
 
+  test('README demo giriş bilgilerini aynen yazar', () {
+    final readme = File('../../README.md').readAsStringSync();
+    for (final v in [
+      demoPassphrase,
+      demoAdminPassword,
+      demoAdminPin,
+      demoTeacherPassword,
+      demoTeacherPin,
+      ...demoInvites.keys,
+      for (final (name, _) in demoInvites.values) name,
+    ]) {
+      expect(readme, contains(v));
+    }
+    expect(passphraseProblem(demoPassphrase), isNull);
+    expect(passwordProblem(demoAdminPassword), isNull);
+    expect(passwordProblem(demoTeacherPassword), isNull);
+    expect(pinProblem(demoAdminPin), isNull);
+    expect(pinProblem(demoTeacherPin), isNull);
+  });
+
   test('hub kurulur ve her renk ile trend düzeltmesi görünür',
       timeout: const Timeout(Duration(minutes: 5)), () async {
     final dir = await Directory.systemTemp.createTemp('lumen_seed_');
@@ -87,6 +107,21 @@ void main() {
     expect(summary.students, 50);
     expect(summary.guardians, 50);
     expect(summary.events, greaterThan(50 * 60));
+
+    // `--demo`: README'deki her kod doğru kişiyi bir kez etkinleştirir.
+    await openDemoInvites(hub, school);
+    for (final MapEntry(key: code, value: (name, forGuardian))
+        in demoInvites.entries) {
+      final student = [
+        for (final c in school.classes) ...c.students,
+      ].singleWhere((s) => s.name == name);
+      final grant = await hub.service.activate(code, clientIp: '127.0.0.1');
+      expect(grant.member.id, forGuardian ? student.guardianId : student.id);
+      await expectLater(
+        hub.service.activate(code, clientIp: '127.0.0.1'),
+        throwsException,
+      );
+    }
 
     for (final c in school.classes) {
       final log = hub.service.classLog(c.id!);
