@@ -244,5 +244,9 @@ Sorun yaşarsanız: [sık sorunlar tablosu](scripts/setup.md#sık-sorunlar)
 
 ## Lisans
 
-Bu proje [MIT Lisansı](LICENSE) ile paylaşılmaktadır.
 © 2026 Esmanur Yılmaz, Şevval Duran, Elif Azra Sarcan
+
+Bu proje [GNU Affero Genel Kamu Lisansı, sürüm 3](LICENSE) (AGPL-3.0) ile paylaşılmaktadır. Kodu
+kullanabilir, değiştirebilir ve dağıtabilirsiniz. Değiştirdiğiniz sürümü dağıtır veya ağ üzerinden
+kullanıma sunarsanız kaynak kodunu aynı lisansla paylaşmanız ve telif bilgisini korumanız gerekir.
+Bu özet bilgi içindir; geçerli olan [LICENSE](LICENSE) metnidir.
