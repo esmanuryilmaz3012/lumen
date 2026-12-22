@@ -241,3 +241,8 @@ Sorun yaşarsanız: [sık sorunlar tablosu](scripts/setup.md#sık-sorunlar)
 - [Mimari](docs/architecture.md) ve [tasarım kararları](docs/decisions/)
 - [Hub komutları ve API](apps/hub/README.md)
 - [Katkı kuralları](CONTRIBUTING.md)
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) ile paylaşılmaktadır.
+© 2026 Esmanur Yılmaz, Şevval Duran, Elif Azra Sarcan
