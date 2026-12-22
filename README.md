@@ -6,8 +6,8 @@ Lumen, eğitime erişimi zorlaşan öğrenciyi öğretmenin erken fark etmesine 
 kendi bilgisayarında çalışan **Lumen Hub** vardır: yoklama, sınav ve veli görüşmesi kayıtları burada
 toplanır, telefonlar ve web paneli buraya bağlanır. İnternet bağlantısı gerekmez, okulun yerel ağı yeter.
 Bu sistemde yapay zeka sistemi zenginleştiren bir araçtır. Ana hedefimiz ise öğretmenlerimizi sistemin
-kilit noktasına koymak ve bilinçsiz ebeveynlerle devamlı iletişimde kalmalarını sağlayarak öğrencileri
-sisteme ve ülkemize geri kazandırabilmektir.
+kilit noktasına koymak ve eğitim sürecine uzak kalmış ebeveynlerle devamlı iletişimde kalmalarını
+sağlayarak öğrencileri sisteme ve ülkemize geri kazandırabilmektir.
 
 **[⬇ Android uygulamasını indir (Lumen.apk)](https://github.com/esmanuryilmaz3012/lumen/releases/latest/download/Lumen.apk)**
 · [Kurulum](#kurulum) · [Demo giriş bilgileri](#demo-giriş-bilgileri) · [Dikkat edilmesi gerekenler](#dikkat-edilmesi-gerekenler) · [Teknolojiler](#kullanılan-teknolojiler)
