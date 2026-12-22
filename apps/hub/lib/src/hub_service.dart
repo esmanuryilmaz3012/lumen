@@ -354,10 +354,14 @@ class HubService {
   /// Davet kodunu yeniler (#9, ADR-042). Kişinin aktif davetleri geçersiz
   /// olur. SMS tercihli veli giriş yapmadığı için ona kod üretilmez. Mevcut
   /// oturumlar kapanmaz.
+  ///
+  /// [demoCode]: yalnızca demo verisi betiği içindir (`seed.dart --demo`,
+  /// ADR-033); sabit kod üretir. API bu parametreyi hiçbir zaman geçirmez.
   Future<(String, DateTime)> renewInvite(
     String classId,
-    String personId,
-  ) async {
+    String personId, {
+    String? demoCode,
+  }) async {
     final target = roster(classId).roster.member(personId);
     if (target == null) throw HubError.notFound('kişi roster\'da yok');
     if (target.role == MemberRole.teacher) {
@@ -368,7 +372,7 @@ class HubService {
       throw HubError.badRequest('SMS tercihli veliye davet kodu üretilmez');
     }
     _dropActiveInvites(classId, personId);
-    final (code, codeHash) = await _uniqueInviteCode();
+    final (code, codeHash) = await _uniqueInviteCode(demoCode);
     final expiresAt = _clock().add(inviteLifetime);
     state.invites.add(
       Invite(
@@ -548,12 +552,17 @@ class HubService {
 
   /// Davet kodu sınıf bağımsız tekildir: kişi kodu girerken sınıfını bilmez.
   /// Aktif bir davetle çakışırsa yeni kod çekilir.
-  Future<(String, String)> _uniqueInviteCode() async {
+  Future<(String, String)> _uniqueInviteCode([String? fixed]) async {
     final now = _clock();
     final active = {
       for (final i in state.invites)
         if (i.isActive(now)) i.codeHash,
     };
+    if (fixed != null) {
+      final hash = await _inviteHash(fixed);
+      if (active.contains(hash)) throw StateError('davet kodu kullanımda');
+      return (fixed, hash);
+    }
     final rnd = Random.secure();
     while (true) {
       final code = rnd.nextInt(1000000).toString().padLeft(6, '0');

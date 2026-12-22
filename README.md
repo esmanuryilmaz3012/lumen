@@ -5,9 +5,12 @@
 Lumen, eğitime erişimi zorlaşan öğrenciyi öğretmenin erken fark etmesine yardım eder. Merkezinde okulun
 kendi bilgisayarında çalışan **Lumen Hub** vardır: yoklama, sınav ve veli görüşmesi kayıtları burada
 toplanır, telefonlar ve web paneli buraya bağlanır. İnternet bağlantısı gerekmez, okulun yerel ağı yeter.
+Bu sistemde yapay zeka sistemi zenginleştiren bir araçtır. Ana hedefimiz ise öğretmenlerimizi sistemin
+kilit noktasına koymak ve bilinçsiz ebeveynlerle devamlı iletişimde kalmalarını sağlayarak öğrencileri
+sisteme ve ülkemize geri kazandırabilmektir.
 
 **[⬇ Android uygulamasını indir (Lumen.apk)](https://github.com/esmanuryilmaz3012/lumen/releases/latest/download/Lumen.apk)**
-· [Kurulum](#kurulum) · [Dikkat edilmesi gerekenler](#dikkat-edilmesi-gerekenler) · [Teknolojiler](#kullanılan-teknolojiler)
+· [Kurulum](#kurulum) · [Demo giriş bilgileri](#demo-giriş-bilgileri) · [Dikkat edilmesi gerekenler](#dikkat-edilmesi-gerekenler) · [Teknolojiler](#kullanılan-teknolojiler)
 
 ![Web panelinde bir sınıfın risk ışıkları](docs/images/web-risk.png)
 
@@ -81,12 +84,12 @@ Aşağıdaki iki yoldan **birini** seçin.
 **Denemek için, uydurma verilerle** (2 sınıf, 50 öğrenci):
 
 ```powershell
-dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
+dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data --demo
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
 ```
 
-Kullanıcı adları `mudur`, `ogretmen1` (5-A) ve `ogretmen2` (5-B) olur. Şifreleri ve PIN'leri kurulumda siz
-belirlersiniz.
+İlk komut birkaç dakika sürebilir. İkinci komut hub parolasını sorar: `demo-anahtar-deposu-parolasi`.
+Hazır hesaplar ve davet kodları [Demo giriş bilgileri](#demo-giriş-bilgileri) bölümündedir.
 
 **Kendi okulunuz için, boş olarak:**
 
@@ -128,6 +131,38 @@ telefonların okutacağı **QR kodu** görünür. Windows güvenlik duvarı sora
   [apps/sms_gateway/README.md](apps/sms_gateway/README.md)
 - **Yerel yapay zekâ modeli:** Ollama ile hub bilgisayarında çalışır:
   [scripts/setup.md](scripts/setup.md#hub-modeli-opsiyonel-katman-2a-adr-043)
+
+## Demo giriş bilgileri
+
+Sistemi hesap açmadan incelemek için hazır girişler. Yalnızca kendi bilgisayarınızda
+[`--demo` ile kurduğunuz hub'da](#3-hubı-kurun) çalışırlar.
+
+**Müdür ve öğretmenler** (web paneli ve telefon)
+
+| Kim | Kullanıcı adı | Şifre | PIN |
+|---|---|---|---|
+| Müdür | `mudur` | `admin-sifresi` | `9876` |
+| 5-A öğretmeni | `ogretmen1` | `ogretmen-sifre` | `1234` |
+| 5-B öğretmeni | `ogretmen2` | `ogretmen-sifre` | `1234` |
+
+**Öğrenci ve veli davet kodları** (telefon)
+
+| Kim | Sınıf | Davet kodu |
+|---|---|---|
+| Öğrenci Aylin Koç | 5-A | `510001` |
+| Öğrenci Eren Yazıcı | 5-A | `510002` |
+| Öğrenci Emir Bulut | 5-B | `520001` |
+| Öğrenci Selin Ilgaz | 5-B | `520002` |
+| Umut Güneş'in velisi | 5-A | `510011` |
+| Ozan Sarı'nın velisi (Arapça) | 5-A | `510012` |
+| Aylin Erdem'in velisi | 5-B | `520011` |
+| Nehir Işık'ın velisi (Arapça) | 5-B | `520012` |
+
+- Her kod **bir kez** kullanılır ve kurulumdan sonra 7 gün geçerlidir. Yeni kod için öğretmen hesabıyla
+  web panelindeki **Üyeler** sekmesinden **Yeni davet kodu**'nu seçin veya demo hub'ını boş bir klasöre
+  yeniden kurun.
+- Bu bilgiler herkese açıktır. Demo hub'ına **gerçek öğrenci bilgisi girmeyin**; kendi okulunuz için
+  `setup` ile yeni bir hub kurun.
 
 ## Dikkat edilmesi gerekenler
 

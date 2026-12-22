@@ -10,6 +10,8 @@ dart run scripts/seed-data/bin/seed.dart --data-dir ./demo/hub-data
 dart run apps/hub/bin/lumen_hub.dart --data-dir ./demo/hub-data serve
 ```
 Sonra web'de denenecek akış: `scripts/setup.md` → "Web (A)" → "Uçtan uca deneme".
+- `--demo`: hiçbir şey sormaz; ana [README](../../README.md#demo-giriş-bilgileri)'deki herkese açık giriş
+  bilgilerini ve davet kodlarını kullanır. Aşağıdaki maddeler `--demo` kullanılmadığında geçerlidir.
 - Betik hub anahtar deposu parolasını, müdür (admin) şifresi ve PIN'ini, deneme öğretmenlerinin şifresi
   ve PIN'ini sorar. Bunlar hiçbir dosyaya yazılmaz; belgelerde de yer almaz. Hub parolası
   `LUMEN_HUB_PASSPHRASE` ortam değişkeninden de okunabilir (yalnızca geliştirme).

@@ -6,7 +6,8 @@
 ///     dart run scripts/seed-data/bin/seed.dart --data-dir <boş klasör>
 ///
 /// Hub anahtar deposu parolası, admin ve öğretmen şifre/PIN'leri sorulur ve
-/// hiçbir yere yazılmaz. Sonra: `lumen_hub --data-dir <klasör> serve`.
+/// hiçbir yere yazılmaz. `--demo` ile hiçbir şey sorulmaz: README'deki herkese
+/// açık demo girişleri ve davet kodları kullanılır. Sonra: `lumen_hub --data-dir <klasör> serve`.
 library;
 
 import 'dart:convert';
@@ -22,6 +23,10 @@ Future<void> main(List<String> args) async {
     ..addOption('data-dir', help: 'Yeni hub klasörü (boş olmalı)')
     ..addOption('today',
         help: 'Verinin biteceği gün, YYYY-AA-GG (varsayılan: bugün)')
+    ..addFlag('demo',
+        negatable: false,
+        help: 'README\'deki herkese açık giriş bilgileri ve davet kodlarıyla '
+            'kurar (yalnızca deneme)')
     ..addFlag('help', abbr: 'h', negatable: false);
   final ArgResults opts;
   try {
@@ -47,18 +52,27 @@ Future<void> main(List<String> args) async {
 
   stdout.writeln('Sahte veri: uydurma adlar ve numaralar. Gerçek okulda '
       'kullanmayın.\n');
-  final passphrase = Platform.environment['LUMEN_HUB_PASSPHRASE'] ??
-      _askNew(
-          'Hub anahtar deposu parolası (en az 12 karakter)', passphraseProblem);
-  final adminPassword =
-      _askNew('Müdür (admin) şifresi (en az 8 karakter)', passwordProblem);
-  final adminPin = _askNew('Müdür PIN (4–6 rakam)', pinProblem);
-  final teacherPassword = _askNew(
-      'Deneme öğretmenlerinin şifresi (en az 8 karakter)', passwordProblem);
-  final teacherPin =
-      _askNew('Deneme öğretmenlerinin PIN\'i (4–6 rakam)', pinProblem);
+  final demo = opts.flag('demo');
+  final passphrase = demo
+      ? demoPassphrase
+      : Platform.environment['LUMEN_HUB_PASSPHRASE'] ??
+          _askNew('Hub anahtar deposu parolası (en az 12 karakter)',
+              passphraseProblem);
+  final adminPassword = demo
+      ? demoAdminPassword
+      : _askNew('Müdür (admin) şifresi (en az 8 karakter)', passwordProblem);
+  final adminPin =
+      demo ? demoAdminPin : _askNew('Müdür PIN (4–6 rakam)', pinProblem);
+  final teacherPassword = demo
+      ? demoTeacherPassword
+      : _askNew(
+          'Deneme öğretmenlerinin şifresi (en az 8 karakter)', passwordProblem);
+  final teacherPin = demo
+      ? demoTeacherPin
+      : _askNew('Deneme öğretmenlerinin PIN\'i (4–6 rakam)', pinProblem);
 
-  stdout.writeln('\nHub kuruluyor ve dolduruluyor…');
+  stdout.writeln('\nHub kuruluyor ve dolduruluyor. '
+      'Bu birkaç dakika sürebilir, pencereyi kapatmayın…');
   await setupHub(
     paths: paths,
     schoolName: schoolName,
@@ -76,6 +90,7 @@ Future<void> main(List<String> args) async {
     teacherPassword: teacherPassword,
     teacherPin: teacherPin,
   );
+  if (demo) await openDemoInvites(hub, school);
   stdout
     ..writeln('\nHazır: ${summary.classes} sınıf, ${summary.students} öğrenci, '
         '${summary.guardians} veli, ${summary.events} olay.')
@@ -83,6 +98,10 @@ Future<void> main(List<String> args) async {
     ..writeln('Öğretmenler: ${[
       for (final c in school.classes) '${c.teacherUsername} (${c.name})',
     ].join(', ')}')
+    ..writeln(demo
+        ? 'Hub parolası: $passphrase\n'
+            'Şifreler, PIN\'ler ve davet kodları: README, "Demo giriş bilgileri"'
+        : '')
     ..writeln('\nBaşlatmak için: lumen_hub --data-dir $dir serve');
   exit(0);
 }
